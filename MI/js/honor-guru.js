@@ -686,11 +686,12 @@
     // ujian / events = rekaman check-in yang SUDAH disaring bulan & tahun ajaran (sama seperti yang dijumlahkan rekap). Dinas Luar Kepala ('kepsek') dilewati.
     // Hasil: { total, perGuru: { guruKey: [pasangan] }, daftar: [ { gk, nama, tanggal, a, b } ] }, a/b = { label, jamMulai, jamSelesai, honor }.
     function honorJamKeMenit(t) { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; }
-    // Jam pelajaran ke-N -> jam dinding, dibaca dari node `jam_settings/<jam>` ({mulai, selesai, label, isEkstra}); dimuat sekali lalu disimpan.
+    // Jam pelajaran ke-N -> jam dinding. Sumber: global `jamSettings` (app.js); bila kosong, baca node `jam_settings/<jam>` ({mulai, selesai, label, isEkstra}) sekali.
     // Selama belum termuat (atau gagal), jurnal mengajar TIDAK ikut dibandingkan (tidak ada tuduhan palsu). `ulang` dipanggil sekali setelah termuat.
     let _honorJamMap = null, _honorJamMuat = false;
     function honorJamMap(ulang) {
       try { if (typeof jamSettings !== 'undefined' && jamSettings && Object.keys(jamSettings).length) return jamSettings; } catch (e) {}   // sama dengan yang dipakai Setting Jam (app.js), sudah tersinkron
+      if (typeof jamSettings !== 'undefined' && jamSettings && Object.keys(jamSettings).length) return jamSettings;   // global dari app.js (sudah dimuat) -> tanpa baca ulang
       if (_honorJamMap) return _honorJamMap;
       if (!_honorJamMuat && typeof db !== 'undefined' && db) {
         _honorJamMuat = true;

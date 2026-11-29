@@ -6418,6 +6418,20 @@
       document.getElementById('journalJadwalPilihanWrap').style.display = ''; document.getElementById('journalManualWrap').style.display = 'none';
       lookupJadwalUntukJurnal(); document.getElementById('journalActivity').value = ''; updateJournalActivityCounter(); document.getElementById('btnSaveJournal').textContent = '💾 Simpan Jurnal'; document.getElementById('btnSaveJournal').className = 'btn btn-success'; document.getElementById('btnCancelEditJournal').style.display = 'none'; toast('✖️ Edit dibatalkan', false, 2000);
     }
+    // ===== HARI UJIAN: semua jurnal mengajar diblokir =====
+    // Hari ujian = tanggal yang punya sesi ujian jenis 'Pengawas' (sesi honor dari Administrasi Ujian, memuat `allUjian`).
+    // Berlaku untuk Guru & Wali Kelas (jurnal biasa, susulan, dan ubah tanggal jurnal); Admin/Kepsek dikecualikan agar bisa mengoreksi data.
+    // Catatan: ini pagar di aplikasi; bila daftar sesi belum termuat atau sesi honor belum dibuat, jurnal tidak diblokir.
+    function sesiUjianPadaTanggal(tanggal) {
+      if (!tanggal || typeof allUjian === 'undefined' || !allUjian) return null;
+      return allUjian.find(u => u && u.jenis === 'Pengawas' && u.tanggal === tanggal) || null;
+    }
+    function blokirJurnalHariUjian(tanggal) {
+      if (isAdmin() || isKepsek()) return false;
+      const u = sesiUjianPadaTanggal(tanggal); if (!u) return false;
+      toast('⛔ Tanggal ' + tanggal + ' adalah hari ujian' + (u.nama ? ' (' + String(u.nama).split(' · ')[0] + ')' : '') + '. Jurnal mengajar tidak diisi pada hari ujian.', true, 6000);
+      return true;
+    }
     function saveJournal() {
       if (!isTeacher() && !isWaliKelas() && !isAdmin() && !isKepsek()) return toast('Hanya Guru, Wali Kelas, Admin & Kepsek!', true);
       if (isBusy('saveJournal')) return toast('⏳ Sedang menyimpan, mohon tunggu...', false, 2000);
@@ -6425,6 +6439,7 @@
       const jumlahJamTersedia = Object.keys(jamSettings).length || 4;
       const isManualOverride = (isAdmin() || isKepsek()) && document.getElementById('journalOverrideManual') && document.getElementById('journalOverrideManual').checked;
       if (!tanggal) return toast('Pilih tanggal!', true); if (!jam_ke) return toast('Pilih jam!', true); if (!kelas) return toast('Pilih kelas!', true); if (!subject) return toast('Pilih mata pelajaran!', true); if (!activity) return toast('Kegiatan wajib diisi!', true); if (activity.length > JOURNAL_ACTIVITY_MAX_LEN) return toast(`Kegiatan pembelajaran maksimal ${JOURNAL_ACTIVITY_MAX_LEN} karakter!`, true); const journalKataList = journalPecahKata(activity); if (journalKataList.length < JOURNAL_ACTIVITY_MIN_WORDS) return toast(`Kegiatan pembelajaran terlalu singkat, minimal ${JOURNAL_ACTIVITY_MIN_WORDS} kata (sekarang ${journalKataList.length} kata). Tulis kegiatan lebih lengkap, misal: "Menjelaskan penjumlahan pecahan dan latihan soal halaman 12".`, true); if (!journalPunyaKataKerja(journalKataList)) return toast(`Kegiatan pembelajaran wajib memuat kata kerja, mis. "menjelaskan", "melatih", "membimbing", "mempraktikkan". Tulis APA yang dilakukan, bukan cuma nama topiknya.`, true); if (jam_ke < 1 || jam_ke > jumlahJamTersedia) return toast(`Jam pelajaran hanya 1-${jumlahJamTersedia}!`, true);
+      if (blokirJurnalHariUjian(tanggal)) return;   // hari ujian: semua jurnal Guru/Wali Kelas diblokir
       // ===== VALIDASI: Guru yang sudah lapor Izin/Sakit hari itu tidak bisa isi jurnal =====
       if (!isAdmin() && !isKepsek()) {
         const izinSakitHariIniJurnal = allTeacherAttendance.find(a => a.tanggal === tanggal && (a.guruKey ? a.guruKey === currentUser.key : a.guru === currentUser.name) && (a.type === 'Izin' || a.type === 'Sakit'));
@@ -6784,6 +6799,7 @@
     }
     function submitJournalSusulan() {
       if (!pendingSusulanData) return toast('Data tidak lengkap, silakan isi ulang form jurnal.', true);
+      if (blokirJurnalHariUjian(pendingSusulanData.tanggal)) return;   // hari ujian: jurnal susulan juga diblokir
       if (isBusy('saveJournal')) return toast('⏳ Sedang menyimpan, mohon tunggu...', false, 2000);
       const btnSusulan = document.getElementById('btnAjukanSusulan');
       const data = pendingSusulanData;

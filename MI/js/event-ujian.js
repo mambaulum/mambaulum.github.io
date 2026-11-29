@@ -11,7 +11,7 @@
     // LEMBUR & RAPAT (acara di luar jam pelajaran, ada honornya)
     // ============================================================
     // Jendela waktu check-in (acara & ujian). Ubah dua angka ini sesuai kebijakan madrasah.
-    const CHECKIN_SEBELUM_MENIT = 30;   // boleh check-in mulai N menit sebelum jam mulai
+    const CHECKIN_SEBELUM_MENIT = 15;   // boleh check-in mulai N menit sebelum jam mulai
     const CHECKIN_SESUDAH_MENIT = 0;    // dan sampai N menit setelah jam selesai
     // Catatan: ini memakai jam perangkat, jadi hanya pagar untuk pemakaian normal. Pagar sungguhan harus
     // di Firebase Rules (validasi waktu & honor) -- lihat catatan audit.

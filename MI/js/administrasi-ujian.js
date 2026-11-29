@@ -77,7 +77,7 @@ const AUJ_TATIB_PESERTA_DEFAULT = [
   'Peserta yang melanggar tata tertib dikenai sanksi sesuai ketentuan madrasah.'
 ].join('\n');
 const AUJ_TATIB_PENGAWAS_DEFAULT = [
-  'Pengawas hadir di madrasah paling lambat 30 menit sebelum ASAS/ASAT dimulai dan mengambil naskah soal, lembar jawaban, daftar hadir, dan berita acara dari panitia.',
+  'Pengawas hadir di madrasah paling lambat 15 menit sebelum ASAS/ASAT dimulai dan mengambil naskah soal, lembar jawaban, daftar hadir, dan berita acara dari panitia.',
   'Pengawas berpakaian rapi dan sopan serta menjadi teladan bagi peserta.',
   'Pengawas memeriksa kebersihan ruangan, denah tempat duduk, nomor peserta, dan kelengkapan bahan ASAS/ASAT sebelum peserta masuk.',
   'Pengawas mempersilakan peserta masuk, memeriksa kartu peserta, dan memastikan tidak ada peserta yang membawa HP atau catatan.',
