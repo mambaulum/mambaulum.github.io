@@ -45,7 +45,7 @@
    index.html serta PRECACHE_URLS di bawah. Angka ?v= di kedua tempat harus sama.
 ============================================================ */
 
-const APP_VERSION = 'v8.627';
+const APP_VERSION = 'v8.629';
 const SHELL_CACHE = `si-mamba-shell-${APP_VERSION}`;
 const RUNTIME_CACHE = `si-mamba-runtime-${APP_VERSION}`;
 const ALL_CACHES = [SHELL_CACHE, RUNTIME_CACHE];
@@ -105,8 +105,8 @@ const PRECACHE_URLS = [
   './js/angket-keunggulan.js?v=11',          // Angket Keunggulan Madrasah: tab ke-3 halaman Angket + kartu Portal Ortu (dimuat SESUDAH angket.js)
   './js/kpi.js?v=30',
   './js/docx-mini.js?v=1',                 // pembuat berkas Word tanpa pustaka luar (dimuat SEBELUM dokumen-kepala.js)
-  './js/dokumen-kepala-data.js?v=6',       // daftar dokumen, bidang RKT, kerangka RKJM/RKT/Laporan RKT + SK tugas, jadwal, struktur, kalender, EDM
-  './js/dokumen-kepala.js?v=12',            // Dokumen Kepala Madrasah + Pemantau RKT + Kerangka Dokumen (SESUDAH app.js & kpi.js)
+  './js/dokumen-kepala-data.js?v=7',       // daftar dokumen, bidang RKT, kerangka RKJM/RKT/Laporan RKT + SK tugas, jadwal, struktur, kalender, EDM
+  './js/dokumen-kepala.js?v=13',            // Dokumen Kepala Madrasah + Pemantau RKT + Kerangka Dokumen (SESUDAH app.js & kpi.js)
   './js/dokumen-kepala-audit.js?v=5',      // tab Audit: pemeriksaan otomatis, hasil EDM/SKPM, riwayat perubahan (SESUDAH dokumen-kepala.js)
   './js/nilai-harian.js?v=7',               // Catatan Nilai Harian -> NH1/NH2/NH3 (dimuat SESUDAH app.js)                        // KPI Madrasah: dashboard Admin & Kepala (dimuat SESUDAH app.js & infaq.js)
   './js/ortu-akun-admin.js?v=6',            // Akun Portal Ortu sisi Admin + Reset PIN (dipecah dari app.js; dimuat SESUDAH app.js)
@@ -129,7 +129,7 @@ const PRECACHE_URLS = [
   './js/pkg.js?v=99',                     // menu PKG Guru (halaman dibuat JS; dimuat SESUDAH app.js & menu-hub.js)
   './js/pkg-surat.js?v=4',                // surat PKG berQR Kepala (dimuat SESUDAH pkg.js)
   './js/pkg-analisis.js?v=3',             // tab Analisis PKG (dimuat SESUDAH pkg.js)
-  './js/bukti-pkkm.js?v=2',               // menu Bukti PKKM (Admin & Kepala; dimuat SESUDAH app.js & menu-hub.js)
+  './js/bukti-pkkm.js?v=4',               // menu Bukti PKKM (Admin & Kepala; dimuat SESUDAH app.js & menu-hub.js)
   './js/data-tp-mi.js?v=5',
   './js/data-tp-umum.js?v=1',            // bank TP mapel umum (dimuat sesudah data-tp-mi.js)
   './js/data-soal-semua.js?v=4',          // bank soal gabungan semua mapel (menggantikan data-soal-mi.js)
