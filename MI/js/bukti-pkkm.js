@@ -1,9 +1,10 @@
 /* ============================================================
-   SI MAMBA - js/bukti-pkkm.js  (v1)
+   SI MAMBA - js/bukti-pkkm.js  (v2)
    Menu "Bukti PKKM" (grup Sistem; hanya Admin & Kepala Madrasah).
    Satu halaman berisi seluruh daftar bukti untuk Pengawas Madrasah (PKKM):
    tombol "Buka & cetak" membawa Anda ke menu/tab yang tepat dan menyorot tombol cetaknya,
    kolom "Untuk indikator" dan centang "Siap" bisa diisi, lalu seluruh daftar bisa dicetak (A4 lanskap).
+   v2: tombol "Cetak Matriks per Unsur" - 25 unsur Kompetensi A-D berurutan, bukti pendukung per unsur (dari kolom indikator), centang siap, kolom catatan pengawas.
 
    WAJIB dimuat SESUDAH js/app.js dan js/menu-hub.js. Halaman (#page-bukti-pkkm) dan item menu dibuat sendiri oleh file ini.
    Tidak membaca/menulis Firebase, tidak butuh Rules. Centang & isian indikator disimpan di perangkat ini (localStorage).
@@ -120,7 +121,7 @@
     var tot = semua().length, sp = jmlSiap();
     var h = '<div class="card"><h3 style="margin:0 0 6px">📁 Bukti PKKM untuk Pengawas Madrasah</h3>' +
       '<p style="margin:0 0 8px;font-size:13px">Klik <b>Buka &amp; cetak</b> pada baris bukti: aplikasi membuka menu/tab yang tepat dan menyorot tombol cetaknya (berkedip jeda oranye). Klik tombol itu untuk mencetak. Angka dan data tercetak langsung dari data madrasah di aplikasi.</p>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn btn-success" data-bp="cetak-daftar">🖨️ Cetak Daftar Bukti + Ceklis</button>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn btn-success" data-bp="cetak-daftar">🖨️ Cetak Daftar Bukti + Ceklis</button><button type="button" class="btn btn-success" data-bp="cetak-matriks">🖨️ Cetak Matriks per Unsur</button>' +
       '<span id="bpkProg" style="font-size:13px"><b>' + sp + ' / ' + tot + '</b> bukti sudah siap</span></div>' +
       '<div class="bpk-bar"><i id="bpkBar" style="width:' + (tot ? Math.round(sp * 100 / tot) : 0) + '%"></i></div></div>';
     BAGIAN.forEach(function (b) {
@@ -215,6 +216,96 @@
     w.document.open(); w.document.write(dok); w.document.close();
   }
 
+  // ---------- cetak matriks bukti per unsur (urut seperti instrumen) ----------
+  var KOMP = [
+    { k: 'A', t: 'Usaha Pengembangan Madrasah', p: '1', n: 7 },
+    { k: 'B', t: 'Pelaksanaan Tugas Manajerial', p: '2', n: 10 },
+    { k: 'C', t: 'Pengembangan Kewirausahaan', p: '3', n: 5 },
+    { k: 'D', t: 'Supervisi kepada Guru dan Tenaga Kependidikan', p: '4', n: 3 }
+  ];
+  // Nama unsur mengikuti Instrumen PKKM Manual (empat tahunan), kolom "Unsur Tugas Utama".
+  var NAMA_UNSUR = {
+    '1.1': 'Mengembangkan madrasah sesuai dengan kebutuhan',
+    '1.2': 'Mengelola perubahan dan pengembangan madrasah menuju organisasi pembelajar yang efektif',
+    '1.3': 'Mengelola hubungan antara madrasah dan masyarakat dalam rangka pencarian dukungan ide, sumber belajar, dan pembiayaan',
+    '1.4': 'Mengelola proses pencapaian 8 SNP sesuai dengan arah dan tujuan pendidikan nasional',
+    '1.5': 'Mengelola unit layanan khusus madrasah dalam mendukung kegiatan pembelajaran dan kegiatan peserta didik di madrasah',
+    '1.6': 'Mengelola sistem informasi madrasah dalam mendukung penyusunan program dan pengambilan keputusan',
+    '1.7': 'Memanfaatkan kemajuan teknologi informasi bagi peningkatan pembelajaran dan manajemen madrasah',
+    '2.1': 'Menyusun perencanaan madrasah untuk berbagai tingkatan perencanaan',
+    '2.2': 'Memimpin madrasah dalam rangka pendayagunaan sumber daya madrasah secara optimal',
+    '2.3': 'Menciptakan budaya dan iklim madrasah yang kondusif dan inovatif bagi pembelajaran peserta didik',
+    '2.4': 'Mengelola guru dan staf dalam rangka pendayagunaan sumber daya manusia secara optimal',
+    '2.5': 'Mengelola sarana dan prasarana madrasah dalam rangka pendayagunaan secara optimal',
+    '2.6': 'Mengelola peserta didik dalam rangka penerimaan peserta didik baru, dan penempatan dan pengembangan kapasitas peserta didik',
+    '2.7': 'Mengelola pengembangan kurikulum dan kegiatan pembelajaran sesuai dengan arah dan tujuan pendidikan nasional',
+    '2.8': 'Mengelola keuangan madrasah sesuai dengan prinsip pengelolaan yang akuntabel, transparan, dan efisien',
+    '2.9': 'Mengelola ketatausahaan madrasah dalam mendukung pencapaian tujuan madrasah',
+    '2.10': 'Melakukan monitoring, evaluasi, dan pelaporan pelaksanaan program kegiatan madrasah dengan prosedur yang tepat, serta merencanakan tindak lanjutnya',
+    '3.1': 'Menciptakan inovasi yang bermanfaat dan tepat bagi pengembangan madrasah',
+    '3.2': 'Bekerja keras untuk mencapai keberhasilan madrasah sebagai organisasi pembelajaran yang efektif',
+    '3.3': 'Memiliki motivasi yang kuat untuk sukses dalam melaksanakan tugas pokok dan fungsinya sebagai pemimpin madrasah',
+    '3.4': 'Pantang menyerah dan selalu mencari solusi terbaik dalam menghadapi kendala yang dihadapi madrasah',
+    '3.5': 'Memiliki naluri kewirausahaan dalam mengelola kegiatan produksi/jasa madrasah sebagai sumber pembelajaran peserta didik',
+    '4.1': 'Menyusun program supervisi akademik dalam rangka peningkatan profesionalisme guru',
+    '4.2': 'Melaksanakan supervisi akademik terhadap guru dengan menggunakan pendekatan dan teknik supervisi yang tepat',
+    '4.3': 'Menilai dan menindaklanjuti kegiatan supervisi akademik dalam rangka peningkatan profesionalisme guru'
+  };
+  var MANUAL = {
+    '1.2': 'Belum ada bukti di aplikasi: disiapkan manual.',
+    '1.5': 'Belum ada bukti di aplikasi: siapkan manual (inventaris lab, perpustakaan, koperasi).',
+    '2.5': 'Belum ada bukti di aplikasi: siapkan manual (buku inventaris dan pemeliharaan).',
+    '3.1': 'Belum ada bukti di aplikasi: siapkan manual (laporan unit produksi).'
+  };
+  function petaUnsur() {
+    var m = {}, no = 0;
+    BAGIAN.forEach(function (b) {
+      b.r.forEach(function (x) {
+        no++;
+        String(ind(x)).split(/[,;\s]+/).forEach(function (t) {
+          if (!/^\d\.\d{1,2}$/.test(t)) return;
+          (m[t] = m[t] || []);
+          if (m[t].indexOf(x) < 0) m[t].push(x);
+        });
+        x._no = no;
+      });
+    });
+    return m;
+  }
+  function cetakMatriks() {
+    var w = window.open('', '_blank', 'width=1100,height=900');
+    if (!w) return pesan('Popup diblokir browser.');
+    var M = (typeof MADRASAH !== 'undefined' && MADRASAH) ? MADRASAH : { nama: 'MADRASAH' };
+    var tgl = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    var peta = petaUnsur(), ada = 0, tot = 0;
+    var o = '<table class="mx"><thead><tr><th colspan="4" class="jud">MATRIKS BUKTI SI MAMBA PER UNSUR TUGAS · PKKM TAHUN KE-1 (KOMPETENSI A–D)<div class="sub">' +
+      esc(M.nama) + (tahun() ? ' · Tahun Ajaran ' + esc(tahun()) : '') + ' · Dicetak ' + esc(tgl) + '</div></th></tr>' +
+      '<tr><th style="width:27%">Unsur tugas utama</th><th>Bukti SI MAMBA yang mendukung <span style="font-weight:400">(No. mengikuti Daftar Bukti; letak menu)</span></th><th style="width:5%">Siap</th><th style="width:16%">Catatan pengawas</th></tr></thead><tbody>';
+    KOMP.forEach(function (kp) {
+      o += '<tr class="kp"><td colspan="4">Kompetensi ' + kp.k + '. ' + esc(kp.t) + ' (' + kp.n + ' unsur)</td></tr>';
+      for (var i = 1; i <= kp.n; i++) {
+        var u = kp.p + '.' + i, bs = peta[u] || [], nm = NAMA_UNSUR[u] || '';
+        tot++;
+        var sp = bs.filter(function (x) { return D.siap[x.id]; }).length, st;
+        if (!bs.length) st = '–'; else { ada++; st = (sp === bs.length ? '☑' : '☐') + '<div class="n">' + sp + '/' + bs.length + '</div>'; }
+        var isi = bs.length ? '<ul>' + bs.map(function (x) {
+          return '<li><b>[' + x._no + ']</b> ' + esc(x.b) + ' <span class="l">— ' + esc(x.l) + (x.layar ? ' (tangkapan layar)' : '') + '</span></li>';
+        }).join('') + '</ul>' : '<span class="kos">' + esc(MANUAL[u] || 'Belum ada bukti di aplikasi: disiapkan manual.') + '</span>';
+        o += '<tr><td><b>' + u + '</b>' + (nm ? ' ' + esc(nm) : '') + '</td><td>' + isi + '</td><td class="c">' + st + '</td><td></td></tr>';
+      }
+    });
+    o += '</tbody></table><div style="display:flex;justify-content:space-between;margin-top:14px;font-size:10px;page-break-inside:avoid"><div style="text-align:center;width:40%">Pengawas Madrasah<br><br><br>(................................)</div><div style="text-align:center;width:40%">Kepala Madrasah<br><br><br>(................................)</div></div>' +
+      '<p style="font-size:8.5px;margin:8px 0 0">' + ada + ' dari ' + tot + ' unsur punya bukti di SI MAMBA. Pemetaan unsur adalah usulan (kolom &quot;Untuk indikator&quot; di menu Bukti PKKM) dan menunggu konfirmasi pengawas. &quot;Siap&quot; = semua bukti unsur itu sudah dicentang siap; angka di bawahnya jumlah bukti siap dari seluruh bukti unsur itu.</p>';
+    var css = '@page{size:A4 landscape;margin:9mm}body{font-family:Arial,sans-serif;font-size:9px;color:#000;margin:0}' +
+      'table.mx{width:100%;border-collapse:collapse}table.mx th,table.mx td{border:1px solid #000;padding:2px 4px;vertical-align:top;text-align:left}' +
+      'table.mx th{background:#e5e7eb}table.mx thead{display:table-header-group}table.mx tr{page-break-inside:avoid}' +
+      'th.jud{text-align:center;font-size:12px;border:none;background:none;padding-bottom:4px}th.jud .sub{font-weight:400;font-size:9px;margin-top:2px}' +
+      'tr.kp td{background:#d1d5db;font-weight:700;font-size:9.5px}td.c{text-align:center;font-size:13px}td.c .n{font-size:8px}' +
+      'ul{margin:0;padding:0;list-style:none}li{margin:0 0 1px}.l{color:#444}.kos{font-style:italic}';
+    var dok = '<!doctype html><html><head><meta charset="utf-8"><title>Matriks Bukti per Unsur PKKM</title><style>' + css + '</style></head><body>' + o + '<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>';
+    w.document.open(); w.document.write(dok); w.document.close();
+  }
+
   // ---------- pemasangan ----------
   function aturMenu() {
     var it = document.querySelector('#v4SidebarMenu .menu-item[data-page="' + PAGE + '"]');
@@ -232,6 +323,7 @@
         var a = el.getAttribute('data-bp');
         if (a === 'buka') buka(cari(el.getAttribute('data-i')));
         else if (a === 'cetak-daftar') cetakDaftar();
+        else if (a === 'cetak-matriks') cetakMatriks();
       });
       div.addEventListener('change', function (ev) {
         var t = ev.target, id = t.getAttribute && t.getAttribute('data-bp-siap');
