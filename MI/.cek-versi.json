@@ -1,6 +1,6 @@
 {
-  "appVersion": "v8.625",
-  "disimpan": "2026-11-30T02:09:45.193Z",
+  "appVersion": "v8.627",
+  "disimpan": "2026-11-30T03:37:40.148Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
@@ -247,8 +247,8 @@
       "hash": "7473a9ca49ee3e51d3936208f1768e01097485a7"
     },
     "js/pkg.js": {
-      "v": "v=98",
-      "hash": "77d25cea18525a7f99f79e1e4c7b50a15021fa64"
+      "v": "v=99",
+      "hash": "c72ce20b88195ca5741546401a8fd539e221ec1f"
     },
     "js/pkg-analisis.js": {
       "v": "v=3",
@@ -257,6 +257,10 @@
     "js/pkg-surat.js": {
       "v": "v=4",
       "hash": "4a4a50f55fddb13be0a9aa3fe7527449da6d8a37"
+    },
+    "js/bukti-pkkm.js": {
+      "v": "v=2",
+      "hash": "1cc582b723d82fb013763d53ccda3d1bc6be0c17"
     },
     "js/data-tp-mi.js": {
       "v": "v=5",
