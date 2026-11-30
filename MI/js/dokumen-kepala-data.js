@@ -265,6 +265,29 @@
       judul: 'Rencana Kerja Jangka Menengah (RKJM)', ringkas: 'Rencana 4 tahun: profil, hasil EDM, visi-misi, program strategis, pembiayaan, dan pemantauan.', jenisTa: 'periode',
       bangun: function (c) {
         var thn = c.periode.thn;
+        var nSis = +c.siswaTotal || 0, nRombel = (c.siswaKelas || []).length, nGuru = (c.guru || []).length;
+        // program strategis dari Pemantau RKT: satu baris per program, kolom tahun berisi target tahun tsb (bila RKT tahun itu sudah diisi)
+        var pMap = {}, pUrut = [];
+        (c.programTh || []).forEach(function (lst, yi) {
+          (lst || []).forEach(function (p) {
+            var kk = (p.bidang || '') + '|' + (p.program || '');
+            if (!pMap[kk]) { pMap[kk] = { bidang: p.bidang || '', program: p.program || '', indikator: '', t: ['', '', '', ''] }; pUrut.push(kk); }
+            if (!pMap[kk].indikator && p.indikator) pMap[kk].indikator = p.indikator;
+            pMap[kk].t[yi] = p.target || '\u2022';
+          });
+        });
+        var progRows = [], adaProg = pUrut.length > 0;
+        c.bidang.forEach(function (bd) {
+          var ada = false;
+          pUrut.forEach(function (kk) { var q = pMap[kk]; if (q.bidang === bd) { ada = true; progRows.push([bd, q.program, q.indikator].concat(q.t)); } });
+          if (!ada) progRows.push([bd, '', '', '', '', '', '']);
+        });
+        pUrut.forEach(function (kk) { var q = pMap[kk]; if (c.bidang.indexOf(q.bidang) < 0) progRows.push([q.bidang, q.program, q.indikator].concat(q.t)); });
+        var kpiB = (c.kpi || []).length ? [
+          { t: 'h2', x: 'C. Capaian Indikator KPI Madrasah (Kondisi Awal)' },
+          { t: 'tabel', head: ['No', 'Indikator', 'Capaian', 'Target', 'Status'], lebar: [6, 42, 17, 17, 18], rows: nomor(c.kpi.map(function (k) { return [k.nama, k.nilai == null ? '-' : String(k.nilai).replace('.', ','), k.targetTeks || '-', k.statusTeks || '-']; })) },
+          { t: 'petunjuk', x: '[Terisi otomatis dari KPI Madrasah' + (c.kpiPeriode ? ' periode ' + c.kpiPeriode : '') + ' saat berkas diunduh. Periksa dan sesuaikan.]' }
+        ] : [];
         var B = sampul(c, 'RENCANA KERJA JANGKA MENENGAH (RKJM)', 'Periode ' + c.periode.label).concat(pengesahan(c));
         B.push({ t: 'h1', x: 'BAB I  PENDAHULUAN' },
           { t: 'h2', x: 'A. Latar Belakang' }, { t: 'petunjuk', x: '[Uraikan kondisi madrasah, tantangan pendidikan di wilayah, dan alasan perlunya perencanaan 4 tahun.]' },
@@ -275,24 +298,26 @@
         B.push({ t: 'h1', x: 'BAB II  PROFIL MADRASAH' }, { t: 'h2', x: 'A. Identitas Madrasah' },
           { t: 'tabel', head: ['Data', 'Keterangan'], lebar: [35, 65], rows: [['Nama madrasah', dot(c.nama, '')], ['NSM / NPSN', dot(c.nsm, '') + ' / ' + dot(c.npsn, '')], ['Alamat', dot(c.alamat, '')], ['Kepala madrasah', dot(c.kepala, '')], ['Status / akreditasi', ''], ['Tahun berdiri', '']] },
           { t: 'h2', x: 'B. Peserta Didik' },
-          { t: 'tabel', head: ['Tahun ajaran', 'Jumlah rombel', 'Laki-laki', 'Perempuan', 'Total'], lebar: [28, 18, 18, 18, 18], rows: [[c.ta, '', '', '', '']], kosong: 3 },
+          { t: 'tabel', head: ['Tahun ajaran', 'Jumlah rombel', 'Laki-laki', 'Perempuan', 'Total'], lebar: [28, 18, 18, 18, 18], rows: [[c.ta, nRombel ? String(nRombel) : '', '', '', nSis ? String(nSis) : '']], kosong: 3 },
+          { t: 'petunjuk', x: nSis ? '[Jumlah rombel dan siswa terisi otomatis dari data siswa aplikasi saat berkas diunduh. Rincian laki-laki/perempuan dan tahun ajaran lain diisi manual.]' : '[Isi jumlah rombel dan siswa per tahun ajaran.]' },
           { t: 'h2', x: 'C. Pendidik dan Tenaga Kependidikan' },
-          { t: 'tabel', head: ['Kelompok', 'ASN', 'Non-ASN', 'Sertifikasi', 'Total'], lebar: [32, 17, 17, 17, 17], rows: [['Guru', '', '', '', ''], ['Tenaga kependidikan', '', '', '', '']] },
+          { t: 'tabel', head: ['Kelompok', 'ASN', 'Non-ASN', 'Sertifikasi', 'Total'], lebar: [32, 17, 17, 17, 17], rows: [['Guru', '', '', '', nGuru ? String(nGuru) : ''], ['Tenaga kependidikan', '', '', '', '']] },
+          { t: 'petunjuk', x: nGuru ? '[Jumlah guru terisi otomatis dari Data Guru (tanpa akun Admin/Kepala). Status ASN/non-ASN, sertifikasi, dan tenaga kependidikan diisi manual.]' : '[Isi jumlah pendidik dan tenaga kependidikan.]' },
           { t: 'h2', x: 'D. Sarana dan Prasarana' }, { t: 'petunjuk', x: '[Ringkas kondisi ruang kelas, perpustakaan, laboratorium, sanitasi, dan fasilitas lain.]' }, { t: 'br' });
         B.push({ t: 'h1', x: 'BAB III  HASIL EVALUASI DIRI MADRASAH' },
           { t: 'h2', x: 'A. Capaian per Standar' },
           { t: 'tabel', head: ['No', 'Standar', 'Skor/Capaian', 'Kekuatan', 'Kelemahan', 'Rekomendasi'], lebar: [6, 24, 14, 18, 18, 20], rows: nomor(['Kompetensi Lulusan', 'Isi', 'Proses', 'Penilaian', 'Pendidik dan Tenaga Kependidikan', 'Sarana dan Prasarana', 'Pengelolaan', 'Pembiayaan'].map(function (s) { return [s, '', '', '', '']; })) },
           { t: 'h2', x: 'B. Analisis SWOT' },
-          { t: 'tabel', head: ['Kekuatan (S)', 'Kelemahan (W)', 'Peluang (O)', 'Ancaman (T)'], lebar: [25, 25, 25, 25], kosong: 4 }, { t: 'br' });
+          { t: 'tabel', head: ['Kekuatan (S)', 'Kelemahan (W)', 'Peluang (O)', 'Ancaman (T)'], lebar: [25, 25, 25, 25], kosong: 4 });
+        B = B.concat(kpiB); B.push({ t: 'br' });
         var VM = profilTeks(c);
         B.push({ t: 'h1', x: 'BAB IV  VISI, MISI, DAN TUJUAN' },
           { t: 'h2', x: 'A. Visi' }, VM.visi ? { t: 'p', x: VM.visi } : { t: 'petunjuk', x: '[Tuliskan visi madrasah. Isi sekali di kartu Visi, Misi, dan Tujuan (tab Kerangka Dokumen) agar terisi otomatis.]' },
           { t: 'h2', x: 'B. Misi' }, { t: 'daftar', nomor: true, items: VM.misi.length ? VM.misi : ['[Misi 1]', '[Misi 2]', '[Misi 3]'] },
           { t: 'h2', x: 'C. Tujuan dan Sasaran 4 Tahun' },
           { t: 'tabel', head: ['Tujuan', 'Indikator'].concat(thn.map(function (t) { return 'Target ' + t; })), lebar: [26, 24, 12.5, 12.5, 12.5, 12.5], rows: VM.tujuan.length ? VM.tujuan.map(function (x) { return [x, '', '', '', '', '']; }) : null, kosong: VM.tujuan.length ? 0 : 4 }, { t: 'br' });
-        var progRows = c.bidang.map(function (b) { return [b, '', '', '', '', '', '']; });
         B.push({ t: 'h1', x: 'BAB V  PROGRAM STRATEGIS' },
-          { t: 'petunjuk', x: '[Satu baris per bidang sudah disediakan; tambah baris bila program lebih dari satu.]' },
+          { t: 'petunjuk', x: adaProg ? '[Program terisi otomatis dari menu Pemantau RKT pada tahun ajaran yang sudah diisi; kolom tahun berisi target tahun tersebut. Lengkapi program tahun berikutnya setelah RKT-nya dibuat.]' : '[Satu baris per bidang sudah disediakan; tambah baris bila program lebih dari satu.]' },
           { t: 'tabel', head: ['Bidang', 'Program strategis', 'Indikator'].concat(thn.map(function (t) { return t; })), lebar: [20, 24, 18, 9.5, 9.5, 9.5, 9.5], rows: progRows, kosong: 3 },
           { t: 'br' },
           { t: 'h1', x: 'BAB VI  RENCANA PEMBIAYAAN' },
