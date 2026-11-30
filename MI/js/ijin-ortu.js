@@ -6,6 +6,7 @@
      2) Absensi Sholat Dhuha & Dzuhur (activity_attendance_v4) ikut tercatat I/S
         pada hari yang memang ada sholatnya (Dhuha Sen-Sab, Dzuhur Sen-Kam).
    Node: ijin_ortu/{id}, ijin_ortu_foto/{id} (foto surat dokter, opsional, base64 kecil)
+   v8: tab Rekap Bulanan punya tombol Cetak / Simpan PDF (A4, rekap per anak + rincian tanggal, tanpa keterangan sakit) untuk bukti PKKM 1.6/2.6; tombol tab diberi data-ijintab.
    v7: batal setuju mengembalikan catatan sholat guru yang sempat tertimpa (statusAwal) & tidak menghapus bila status sudah diubah guru; batas ukuran foto 8 MB.
    v6: tombol Admin "Bersihkan foto lama" (hapus foto surat > 60 hari; data pengajuan tetap).
    v5: tab Lama (pengajuan basi), penanda belum diproses 07:30 WIB, penyetuju PENGGANTI per hari (node ijin_ortu_pengganti).
@@ -199,7 +200,7 @@
     var bar = document.getElementById('ijinTabBar'), isi = document.getElementById('ijinOrtuTabIsi');
     if (!bar || !isi) return;
     bar.innerHTML = [['antrean', '📥 Antrean'], ['rekap', '📊 Rekap Bulanan'], ['input', '➕ Input atas nama Ortu']].concat(isAdmin() ? [['pengganti', '🔁 Penyetuju Pengganti']] : []).map(function (x) {
-      return '<button class="btn ' + (x[0] === t ? 'btn-primary' : 'btn-secondary') + '" style="font-size:12px;padding:6px 12px;" onclick="ijinOrtuTab(\'' + x[0] + '\')">' + x[1] + '</button>';
+      return '<button class="btn ' + (x[0] === t ? 'btn-primary' : 'btn-secondary') + '" data-ijintab="' + x[0] + '" style="font-size:12px;padding:6px 12px;" onclick="ijinOrtuTab(\'' + x[0] + '\')">' + x[1] + '</button>';
     }).join('');
     if (t === 'rekap') return ijinOrtuRekapUI(isi);
     if (t === 'input') return ijinOrtuInputUI(isi);
@@ -523,7 +524,7 @@
   /* ---------- 4) REKAP BULANAN ---------- */
   function ijinOrtuRekapUI(isi) {
     var bulan = hariIni().slice(0, 7);
-    isi.innerHTML = '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;"><input type="month" id="ijinRekapBulan" class="field" style="max-width:180px;" value="' + bulan + '" onchange="ijinOrtuRekapHitung()"><span class="text-muted" style="font-size:12px;">Hanya pengajuan yang disetujui. Hari Minggu tidak dihitung.</span></div><div id="ijinRekapIsi"></div>';
+    isi.innerHTML = '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;"><input type="month" id="ijinRekapBulan" class="field" style="max-width:180px;" value="' + bulan + '" onchange="ijinOrtuRekapHitung()"><button class="btn btn-primary" id="ijinRekapCetak" style="font-size:12px;padding:6px 12px;" onclick="ijinOrtuRekapCetak()">🖨️ Cetak / Simpan PDF</button><span class="text-muted" style="font-size:12px;">Hanya pengajuan yang disetujui. Hari Minggu tidak dihitung.</span></div><div id="ijinRekapIsi"></div>';
     ijinOrtuRekapHitung();
   }
   window.ijinOrtuRekapHitung = function () {
@@ -537,14 +538,17 @@
       var per = {};
       snap.forEach(function (c) {
         var v = c.val() || {}; if (v.status !== 'disetujui' || v.tglSelesai < awal || v.tglMulai > akhir || (ks && ks.indexOf(v.kelas) < 0)) return;
-        var o = per[v.siswaKey] || (per[v.siswaKey] = { nama: v.siswaNama, kelas: v.kelas, S: 0, I: 0, nS: 0 });
-        daftarTanggal(v.tglMulai, v.tglSelesai).forEach(function (t) { if (t.slice(0, 7) === ym) o[v.jenis]++; });
+        var o = per[v.siswaKey] || (per[v.siswaKey] = { nama: v.siswaNama, kelas: v.kelas, S: 0, I: 0, nS: 0, rinci: [] });
+        var hr = 0; daftarTanggal(v.tglMulai, v.tglSelesai).forEach(function (t) { if (t.slice(0, 7) === ym) { o[v.jenis]++; hr++; } });
+        if (hr) o.rinci.push({ jenis: v.jenis, tgl: rentangTxt(v), hari: hr });
         if (v.jenis === 'S') o.nS++;
       });
       var arr = Object.keys(per).map(function (k) { return per[k]; });
       arr.sort(function (a, b) { return (b.S + b.I) - (a.S + a.I) || String(a.nama).localeCompare(String(b.nama)); });
+      window._ijinRekapData = null;
       if (!arr.length) { box.innerHTML = '<p class="text-muted" style="text-align:center;padding:14px;">Tidak ada ijin/sakit disetujui pada bulan ini.</p>'; return; }
       var tS = 0, tI = 0; arr.forEach(function (o) { tS += o.S; tI += o.I; });
+      window._ijinRekapData = { ym: ym, arr: arr, tS: tS, tI: tI, kelas: ks ? ks.join(', ') : '' };
       box.innerHTML = '<p style="font-size:13px;margin:0 0 8px;"><strong>' + arr.length + '</strong> anak · Sakit <strong>' + tS + '</strong> hari · Ijin <strong>' + tI + '</strong> hari</p>' +
         '<div style="overflow-x:auto;"><table class="table" style="width:100%;font-size:13px;"><thead><tr><th>Nama</th><th>Kelas</th><th>Sakit</th><th>Ijin</th><th>Total</th><th></th></tr></thead><tbody>' +
         arr.map(function (o) {
@@ -553,6 +557,39 @@
         }).join('') + '</tbody></table></div>' +
         '<p class="text-muted" style="font-size:11px;margin-top:6px;">Penanda "perlu perhatian": sakit ≥ 3 hari, total ≥ 5 hari, atau sakit diajukan ≥ 2 kali dalam bulan itu. Silakan ditindaklanjuti lewat Buku Penghubung.</p>';
     }).catch(function (e) { box.innerHTML = '<p style="color:#dc2626;padding:12px;">❌ Gagal memuat: ' + esc(e && e.message) + '</p>'; });
+  };
+
+  /* ---------- 4b) CETAK REKAP BULANAN (bukti PKKM 1.6 / 2.6) ---------- */
+  function namaBulan(ym) {
+    var b = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'], p = String(ym || '').split('-');
+    return p.length === 2 ? (b[parseInt(p[1], 10) - 1] + ' ' + p[0]) : (ym || '');
+  }
+  window.ijinOrtuRekapCetak = function () {
+    var d = window._ijinRekapData;
+    if (!d || !d.arr || !d.arr.length) { if (typeof toast === 'function') toast('Belum ada data rekap untuk dicetak. Pilih bulan yang ada datanya.', true); return; }
+    var w = window.open('', '_blank', 'width=900,height=900');
+    if (!w) { if (typeof toast === 'function') toast('Popup diblokir browser.', true); return; }
+    var M = (typeof MADRASAH !== 'undefined') ? MADRASAH : { nama: 'MADRASAH', alamat: '' };
+    var logo = ''; try { logo = new URL('logo/logo-lembaga.png', location.href).href; } catch (e) { }
+    var tgl = tglId(hariIni());
+    var kop = '<div style="display:flex;gap:12px;align-items:center;border-bottom:3px double #000;padding-bottom:8px;margin-bottom:12px">' +
+      (logo ? '<img src="' + esc(logo) + '" style="width:64px;height:64px;object-fit:contain" onerror="this.style.display=\'none\'">' : '') +
+      '<div style="text-align:center;flex:1"><div style="font-weight:700;font-size:15px">' + esc(M.nama) + '</div><div style="font-size:11px">' + esc(M.alamat || M.jalan || '') + '</div></div></div>';
+    var baris = d.arr.map(function (o, i) {
+      var rinci = o.rinci.map(function (r) { return (r.jenis === 'S' ? 'Sakit' : 'Ijin') + ' ' + esc(r.tgl) + ' (' + r.hari + ' hari)'; }).join('; ');
+      return '<tr><td style="text-align:center">' + (i + 1) + '</td><td>' + esc(o.nama) + '</td><td style="text-align:center">' + esc(o.kelas) + '</td><td style="text-align:center">' + o.S + '</td><td style="text-align:center">' + o.I + '</td><td style="text-align:center"><b>' + (o.S + o.I) + '</b></td><td style="font-size:10pt">' + rinci + '</td></tr>';
+    }).join('');
+    var ta = ''; try { ta = (typeof currentTahunAjaran === 'function') ? currentTahunAjaran() : (typeof currentTahunAjaran !== 'undefined' ? currentTahunAjaran : ''); } catch (e) { }
+    var kepala = M.kepala_sekolah || '';
+    var html = '<!doctype html><html><head><meta charset="utf-8"><title>Rekap Ijin-Sakit Siswa ' + esc(namaBulan(d.ym)) + '</title>' +
+      '<style>@page{size:A4 landscape;margin:15mm}body{font-family:Arial,sans-serif;font-size:11pt;color:#000}table{width:100%;border-collapse:collapse}th,td{border:1px solid #000;padding:4px 6px;vertical-align:top}th{background:#eee}h3{text-align:center;margin:4px 0 2px}tr{page-break-inside:avoid}.ttd{margin-top:24px;display:flex;justify-content:flex-end}.ttd div{width:260px;text-align:center}</style></head><body>' + kop +
+      '<h3>REKAP IJIN DAN SAKIT SISWA (PENGAJUAN ORANG TUA)</h3>' +
+      '<div style="text-align:center;margin-bottom:10px;font-size:11pt">Bulan ' + esc(namaBulan(d.ym)) + (ta ? ' · Tahun Ajaran ' + esc(ta) : '') + (d.kelas ? ' · Kelas ' + esc(d.kelas) : ' · Semua kelas') + '</div>' +
+      '<p style="margin:0 0 8px">Jumlah anak: <b>' + d.arr.length + '</b> · Sakit: <b>' + d.tS + '</b> hari · Ijin: <b>' + d.tI + '</b> hari. Hanya pengajuan berstatus disetujui; hari Minggu tidak dihitung.</p>' +
+      '<table><thead><tr><th style="width:30px">No</th><th>Nama</th><th style="width:50px">Kelas</th><th style="width:50px">Sakit</th><th style="width:50px">Ijin</th><th style="width:50px">Total</th><th>Rincian tanggal</th></tr></thead><tbody>' + baris + '</tbody></table>' +
+      '<div class="ttd"><div>' + esc(tgl) + '<br>Kepala Madrasah,<br><br><br><br><b>' + esc(kepala) + '</b></div></div>' +
+      '<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>';
+    w.document.open(); w.document.write(html); w.document.close();
   };
 
   /* ---------- 5) INPUT ATAS NAMA ORANG TUA ---------- */

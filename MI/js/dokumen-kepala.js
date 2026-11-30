@@ -641,13 +641,14 @@
     var M = (typeof MADRASAH !== 'undefined' && MADRASAH) ? MADRASAH : {}, y = +String(taLbl).slice(0, 4) || taAktif();
     var thn = [0, 1, 2, 3].map(function (i) { return taLabel(y + i); });
     var snap = ringan ? null : kpiSnap(), kpi = [];
-    if (snap && snap.items) DD.KPI_LINK.forEach(function (k) { var it = snap.items[k[0]]; if (it) kpi.push({ nama: k[1], nilai: it.nilai, target: it.target, mode: it.mode, targetTeks: targetTeks(it), statusTeks: it.status || '' }); });
+    if (snap && snap.items) DD.KPI_LINK.forEach(function (k) { var it = snap.items[k[0]]; if (it) kpi.push({ id: k[0], nama: k[1], nilai: it.nilai, target: it.target, mode: it.mode, targetTeks: targetTeks(it), statusTeks: it.status || '' }); });
     var prog = ringan ? [] : daftarProgram(taLbl).map(function (p) { return { bidang: p.bidang, program: p.program, indikator: p.indikator, target: p.target, pj: p.pj, tenggat: p.tenggat, status: WARNA_RKT[p.status] ? p.status : 'belum', progres: p.progres, catatan: p.catatan }; });
     var X = ringan ? dataSekolahKosong() : dataSekolah(y);
+    var progLalu = ringan ? [] : daftarProgram(taLabel(y - 1)).map(function (p) { return { bidang: p.bidang, program: p.program, target: p.target, status: WARNA_RKT[p.status] ? p.status : 'belum', progres: p.progres, catatan: p.catatan }; });
     var progTh = ringan ? [] : [0, 1, 2, 3].map(function (i) { return daftarProgram(taLabel(y + i)).map(function (p) { return { bidang: p.bidang, program: p.program, indikator: p.indikator, target: p.target }; }); });
     return { angket: (S.angket && S.angket[taLbl]) || null, profil: profilDariData(), pkg: S.pkgCtx || { periode: {}, guru: [], kendali: {} }, guru: X.guru, waliKelas: X.waliKelas, jadwal: X.jadwal, beban: X.beban, kelasJadwal: X.kelasJadwal, kalender: X.kalender, siswaKelas: X.siswaKelas, siswaTotal: X.siswaTotal,
       nama: M.nama || '', alamat: M.alamat || '', npsn: M.npsn || '', nsm: M.nsm || '', kota: M.kota || M.kabupaten || '', kepala: M.kepala_sekolah || '', nip: M.nip_kepala_sekolah || '',
-      ta: taLbl, tahun: kode === 'rkjm' ? (y + '–' + (y + 3)) : (y + '/' + (y + 1)), periode: { label: thn[0] + ' – ' + thn[3], thn: thn }, bidang: DD.BIDANG, program: prog, programTh: progTh, kpi: kpi, kpiPeriode: snap ? snap.periode : '', tglCetak: DD.tglId(hariIni()), hariIni: hariIni() };
+      ta: taLbl, tahun: kode === 'rkjm' ? (y + '–' + (y + 3)) : (y + '/' + (y + 1)), periode: { label: thn[0] + ' – ' + thn[3], thn: thn }, bidang: DD.BIDANG, program: prog, programLalu: progLalu, taLalu: taLabel(y - 1), programTh: progTh, kpi: kpi, kpiPeriode: snap ? snap.periode : '', tglCetak: DD.tglId(hariIni()), hariIni: hariIni() };
   }
   function unduhKerangka(kode) {
     if (!window.DocxMini) { pesan('Pembuat Word (docx-mini.js) belum dimuat. Muat ulang halaman.', true); return; }

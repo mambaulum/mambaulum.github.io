@@ -1,9 +1,14 @@
 /* ============================================================
-   SI MAMBA - js/bukti-pkkm.js  (v2)
+   SI MAMBA - js/bukti-pkkm.js  (v8)
    Menu "Bukti PKKM" (grup Sistem; hanya Admin & Kepala Madrasah).
    Satu halaman berisi seluruh daftar bukti untuk Pengawas Madrasah (PKKM):
    tombol "Buka & cetak" membawa Anda ke menu/tab yang tepat dan menyorot tombol cetaknya,
    kolom "Untuk indikator" dan centang "Siap" bisa diisi, lalu seluruh daftar bisa dicetak (A4 lanskap).
+   v8: Ijin/Sakit Ortu kini punya cetakan (tab Rekap Bulanan → Cetak / Simpan PDF); bukti e5 bukan lagi tangkapan layar.
+   v7: cara cetak Rapat, Buku Tamu, Ijin/Sakit (hanya layar), dan Angket Kurikulum disesuaikan dengan kode menunya;
+       tombol Buka & unduh Angket membuka tab Rekap dan menyorot Cetak / Simpan PDF.
+   v6: petunjuk manual Kompetensi C dibetulkan (3.1 inovasi, 3.5 unit produksi, 3.2-3.4 ditambah); jumlah bukti cetak vs tangkapan layar ditampilkan;
+       nama menu disamakan dengan sidebar; Kalender Akademik & Buku Tamu dipindah ke kelompok D.
    v2: tombol "Cetak Matriks per Unsur" - 25 unsur Kompetensi A-D berurutan, bukti pendukung per unsur (dari kolom indikator), centang siap, kolom catatan pengawas.
 
    WAJIB dimuat SESUDAH js/app.js dan js/menu-hub.js. Halaman (#page-bukti-pkkm) dan item menu dibuat sendiri oleh file ini.
@@ -29,50 +34,50 @@
       { id: 'a9', ik: '4.3', b: 'Rekap Bukti Otomatis (PDF)', l: 'PKG Guru → tab Rekap Bukti', c: 'Tombol Cetak / PDF', pg: 'pkg', pk: ['rekapoto'], ac: 'rk-pdf' }
     ] },
     { k: 'B', t: 'Pembelajaran dan penilaian siswa', r: [
-      { id: 'b1', ik: '1.4, 2.7', b: 'Perangkat pembelajaran (ATP, modul ajar, bank soal, kartu soal)', l: 'Pembelajaran → Perangkat Pembelajaran dan Modul Pembelajaran', c: 'Cetak dari masing-masing menu', pg: 'perangkat-v4' },
-      { id: 'b2', ik: '1.4, 2.7', b: 'Jurnal mengajar', l: 'Menu Jurnal Mengajar / Rekap Jurnal', c: 'Laporan Resmi / rekap jurnal', pg: 'rekap-jurnal' },
-      { id: 'b3', ik: '1.4', b: 'Raport dan dokumen siswa', l: 'Penilaian & Raport → Raport & Dokumen', c: 'PDF raport per siswa atau per kelas', pg: 'raport-v4' },
-      { id: 'b4', ik: '1.4', b: 'Nilai dan catatan nilai harian', l: 'Penilaian & Raport → Nilai & Sikap, Catatan Nilai Harian', c: 'Rekap Nilai', pg: 'rekap-nilai' },
-      { id: 'b5', ik: '1.4, 2.3', b: 'Sikap dan kedisiplinan siswa', l: 'Menu Sikap Siswa', c: 'Rekap dan grafik di Dashboard', pg: 'sikap-siswa' },
-      { id: 'b6', ik: '2.6, 2.9', b: 'Buku Induk siswa', l: 'Menu Buku Induk', c: 'Cetak urutan A–F', pg: 'buku-induk' }
+      { id: 'b1', ik: '1.2, 1.4, 2.7', b: 'Perangkat pembelajaran (ATP, modul ajar, bank soal, kartu soal)', l: 'Pembelajaran → Perangkat Pembelajaran dan Modul Pembelajaran', c: 'Cetak dari masing-masing menu', pg: 'perangkat-v4' },
+      { id: 'b2', ik: '1.4, 2.7', b: 'Jurnal mengajar', l: 'Pembelajaran → Rekap Jurnal', c: 'Laporan Resmi / rekap jurnal', pg: 'rekap-jurnal' },
+      { id: 'b3', ik: '1.4', b: 'Raport dan dokumen siswa', l: 'Penilaian & Raport → Raport', c: 'PDF raport per siswa atau per kelas', pg: 'raport-v4' },
+      { id: 'b4', ik: '1.4', b: 'Nilai dan catatan nilai harian', l: 'Penilaian & Raport → Nilai, Rekap Nilai', c: 'Rekap Nilai', pg: 'rekap-nilai' },
+      { id: 'b5', ik: '1.4, 2.3', b: 'Sikap dan kedisiplinan siswa', l: 'Penilaian & Raport → Sikap Siswa', c: 'Rekap dan grafik di Dashboard', pg: 'sikap-siswa' },
+      { id: 'b6', ik: '2.6, 2.9', b: 'Buku Induk siswa', l: 'Siswa & Orang Tua → Buku Induk', c: 'Cetak urutan A–F', pg: 'buku-induk' }
     ] },
     { k: 'C', t: 'Kegiatan ujian', r: [
-      { id: 'c1', ik: '1.4', b: 'Jadwal ujian ASAS/ASAT', l: 'Penilaian & Raport → Ujian → Administrasi Ujian → Jadwal Ujian', c: 'Cetak jadwal', pg: 'administrasi-ujian' },
+      { id: 'c1', ik: '1.4', b: 'Jadwal ujian ASAS/ASAT', l: 'Penilaian & Raport → Administrasi Ujian → Jadwal Ujian', c: 'Cetak jadwal', pg: 'administrasi-ujian' },
       { id: 'c2', ik: '1.4', b: 'SK Panitia ujian', l: 'Administrasi Ujian → SK Panitia', c: 'Cetak SK', pg: 'administrasi-ujian' },
       { id: 'c3', ik: '1.4', b: 'Daftar hadir, tata tertib, denah, kartu peserta, berita acara', l: 'Administrasi Ujian (tab masing-masing)', c: 'Cetak Semua Berkas', pg: 'administrasi-ujian', re: 'cetak semua' },
       { id: 'c4', ik: '1.4', b: 'Pemantauan kehadiran pengawas dan siswa saat ujian', l: 'Administrasi Ujian → Pantau', c: 'Tampilan layar (tidak ada cetakan): siapkan tangkapan layar', pg: 'administrasi-ujian', layar: true }
     ] },
     { k: 'D', t: 'Administrasi dan pengelolaan madrasah', r: [
-      { id: 'd1', ik: '2.10, 2.1', b: 'KPI Madrasah (indikator, target, arsip bulanan)', l: 'Menu KPI Madrasah', c: 'Cetak / PDF', pg: 'kpi' },
-      { id: 'd2', ik: '2.2, 2.7', b: 'Absensi guru dan kehadiran', l: 'Menu Absen Guru, Kelola Absen Guru', c: 'Laporan Resmi / rekap', pg: 'kelola-absen-guru' },
-      { id: 'd3', ik: '2.4, 2.1', b: 'Rapat dan daftar hadir rapat', l: 'Menu Rapat', c: 'Data rapat dan kehadiran', pg: 'rapat' },
-      { id: 'd4', ik: '2.9', b: 'Surat, agenda surat, dan surat tugas', l: 'Menu Surat dan Agenda Surat', c: 'Cetak dengan penomoran otomatis', pg: 'surat' },
+      { id: 'd1', ik: '2.10, 2.1', b: 'KPI Madrasah (indikator, target, arsip bulanan)', l: 'Sistem → KPI Madrasah', c: 'Cetak / PDF', pg: 'kpi' },
+      { id: 'd2', ik: '2.2, 2.7', b: 'Absensi guru dan kehadiran', l: 'Guru & Madrasah → Absen Guru, Kelola Absen Guru', c: 'Laporan Resmi / rekap', pg: 'kelola-absen-guru' },
+      { id: 'd3', ik: '2.2, 2.4, 2.1', b: 'Rapat dan daftar hadir rapat', l: 'Guru & Madrasah → Rapat', c: 'Buka rapat yang dimaksud, lalu tombol Cetak daftar hadir (F4); Surat Undangan ada di rapat yang sama', pg: 'rapat' },
+      { id: 'd4', ik: '2.9', b: 'Surat, agenda surat, dan surat tugas', l: 'Guru & Madrasah → Surat & Ijin (surat dan agenda surat)', c: 'Cetak dengan penomoran otomatis', pg: 'surat' },
       { id: 'd5', ik: '2.8', b: 'Kas Madrasah dan infaq (Kas Umum, Kas Infaq, Setoran Infaq)', l: 'Keuangan → Kas Madrasah, Infaq', c: 'Rekap dan unduhan PDF/Excel', pg: 'kas-umum' },
-      { id: 'd6', ik: '2.8', b: 'Honor guru dan pengawas ujian', l: 'Menu Honor', c: 'Slip dan rekap honor', pg: 'honor' }
+      { id: 'd6', ik: '2.8', b: 'Honor guru dan pengawas ujian', l: 'Keuangan → Honor', c: 'Slip dan rekap honor', pg: 'honor' },
+      { id: 'e1', ik: '2.7, 2.1', b: 'Kalender akademik dan profil madrasah', l: 'Menu Kalender Akademik, Profil Madrasah', c: 'Tampilan layar / cetak', pg: 'kalender-akademik' },
+      { id: 'e2', ik: '2.9', b: 'Buku tamu', l: 'Guru & Madrasah → Buku Tamu', c: 'Tombol CSV atau Cetak (mengikuti filter rentang); poster QR tamu juga bisa dicetak', pg: 'buku-tamu', re: 'Cetak$' }
     ] },
     { k: 'E', t: 'Keterlibatan orang tua', r: [
-      { id: 'e1', ik: '2.7, 2.1', b: 'Kalender akademik dan profil madrasah', l: 'Menu Kalender Akademik, Profil Madrasah', c: 'Tampilan layar / cetak', pg: 'kalender-akademik' },
-      { id: 'e2', ik: '1.3, 2.9', b: 'Buku tamu', l: 'Menu Buku Tamu', c: 'Data buku tamu', pg: 'buku-tamu' },
       { id: 'e3', ik: '1.6, 1.7', b: 'Portal Orang Tua (nilai, amalan harian, jadwal, infaq)', l: 'Portal Orang Tua', c: 'Tangkapan layar atau demonstrasi langsung (masuk lewat akun Portal Orang Tua)', pg: null, layar: true },
       { id: 'e4', ik: '1.6, 2.9', b: 'Persetujuan orang tua', l: 'Buku Induk → tab Persetujuan', c: 'Rekap persetujuan', pg: 'buku-induk' },
-      { id: 'e5', ik: '1.6, 2.6', b: 'Ijin dan sakit siswa dari orang tua', l: 'Menu Ijin/Sakit Ortu', c: 'Rekap ijin', pg: 'ijin-ortu' },
-      { id: 'e6', ik: '2.10, 1.3', b: 'Angket (peserta didik, orang tua, sejawat)', l: 'Menu Angket', c: 'Hasil angket per guru', pg: 'angket' }
+      { id: 'e5', ik: '1.6, 2.6', b: 'Ijin dan sakit siswa dari orang tua', l: 'Siswa & Orang Tua → Ijin/Sakit Ortu', c: 'Tab Rekap Bulanan: pilih bulan, lalu tombol Cetak / Simpan PDF (rekap per anak dan rincian tanggal, hanya pengajuan yang disetujui)', pg: 'ijin-ortu', tb: 'ijin', pk: ['rekap'], sel: '#ijinRekapCetak' },
+      { id: 'e6', ik: '2.10', b: 'Angket Kurikulum (guru, kepala, orang tua, siswa)', l: 'Angket → tab Kurikulum → Rekap (Admin dan Kepala)', c: 'Tombol Cetak / Simpan PDF atau Unduh CSV. Angket per guru (peserta didik, orang tua, sejawat) ada di PKG Guru → tab Angket → Rekap hasil', pg: 'angket', tb: 'akq', pk: ['rekap'], sel: '#akqCetak' }
     ] },
     { k: 'F', t: 'Dokumen Kepala Madrasah (RKJM, RKT, dan dokumen perencanaan lain)', r: [
-      { id: 'f1', ik: '1.1, 2.1, 2.7, 2.10', b: 'Daftar Dokumen Kepala (status, tautan, tanggal pengesahan tiap dokumen)', l: 'Dokumen Kepala → tab Daftar Dokumen', c: 'Tombol Unduh CSV; isi status dan tautan tiap dokumen lebih dulu', pg: 'dokumen-kepala', tb: 'dtab', pk: ['dokumen'], sel: '#dkCsv' },
-      { id: 'f2', ik: '2.1, 2.8, 2.10', b: 'Rencana Kerja Jangka Menengah (RKJM)', l: 'Dokumen Kepala → tab Kerangka Dokumen', c: 'Unduh Word (.docx), isi dan sesuaikan, lalu cetak', pg: 'dokumen-kepala', tb: 'dtab', pk: ['kerangka'], sel: '[data-unduhker="rkjm"]' },
-      { id: 'f3', ik: '2.1, 2.8', b: 'Rencana Kerja Tahunan (RKT)', l: 'Dokumen Kepala → tab Kerangka Dokumen', c: 'Unduh Word (.docx), isi dan sesuaikan, lalu cetak', pg: 'dokumen-kepala', tb: 'dtab', pk: ['kerangka'], sel: '[data-unduhker="rkt"]' },
-      { id: 'f4', ik: '2.10', b: 'Laporan Pelaksanaan RKT', l: 'Dokumen Kepala → tab Kerangka Dokumen', c: 'Unduh Word (.docx), isi dan sesuaikan, lalu cetak', pg: 'dokumen-kepala', tb: 'dtab', pk: ['kerangka'], sel: '[data-unduhker="laporan_rkt"]' },
-      { id: 'f5', ik: '2.1', b: 'Visi, misi, dan tujuan madrasah', l: 'Dokumen Kepala → tab Kerangka Dokumen', c: 'Unduh Word (.docx), lalu cetak', pg: 'dokumen-kepala', tb: 'dtab', pk: ['kerangka'], sel: '[data-unduhker="visi_misi"]' },
-      { id: 'f6', ik: '2.1', b: 'Data pendukung Evaluasi Diri Madrasah (EDM)', l: 'Dokumen Kepala → tab Kerangka Dokumen', c: 'Unduh Word (.docx), lalu cetak', pg: 'dokumen-kepala', tb: 'dtab', pk: ['kerangka'], sel: '[data-unduhker="edm"]' },
-      { id: 'f7', ik: '1.1', b: 'Struktur organisasi madrasah', l: 'Dokumen Kepala → tab Kerangka Dokumen', c: 'Unduh Word (.docx), terisi dari Data Guru, lalu cetak', pg: 'dokumen-kepala', tb: 'dtab', pk: ['kerangka'], sel: '[data-unduhker="struktur"]' },
-      { id: 'f8', ik: '1.1, 2.7', b: 'SK pembagian tugas guru dan tenaga kependidikan', l: 'Dokumen Kepala → tab Kerangka Dokumen', c: 'Unduh Word (.docx), lalu cetak', pg: 'dokumen-kepala', tb: 'dtab', pk: ['kerangka'], sel: '[data-unduhker="sk_tugas"]' },
-      { id: 'f9', ik: '2.7', b: 'Pembagian tugas mengajar dan jadwal pelajaran', l: 'Dokumen Kepala → tab Kerangka Dokumen', c: 'Unduh Word (.docx), terisi dari menu Jadwal, lalu cetak', pg: 'dokumen-kepala', tb: 'dtab', pk: ['kerangka'], sel: '[data-unduhker="jadwal"]' },
-      { id: 'f10', ik: '2.7', b: 'Kalender pendidikan', l: 'Dokumen Kepala → tab Kerangka Dokumen', c: 'Unduh Word (.docx), terisi dari Kalender Akademik, lalu cetak', pg: 'dokumen-kepala', tb: 'dtab', pk: ['kerangka'], sel: '[data-unduhker="kalender"]' },
-      { id: 'f11', ik: '4.1', b: 'Program supervisi akademik', l: 'Dokumen Kepala → tab Kerangka Dokumen', c: 'Pilih periode PKG, Unduh Word (.docx), lalu cetak', pg: 'dokumen-kepala', tb: 'dtab', pk: ['kerangka'], sel: '[data-unduhker="prog_supervisi"]' },
-      { id: 'f12', ik: '4.3', b: 'Laporan hasil supervisi dan tindak lanjut', l: 'Dokumen Kepala → tab Kerangka Dokumen', c: 'Pilih periode PKG, Unduh Word (.docx), lalu cetak', pg: 'dokumen-kepala', tb: 'dtab', pk: ['kerangka'], sel: '[data-unduhker="lap_supervisi"]' },
-      { id: 'f13', ik: '2.1, 2.10', b: 'Pemantau RKT (program per bidang, progres, tenggat)', l: 'Dokumen Kepala → tab Pemantau RKT', c: 'Tampilan layar (tidak ada cetakan): siapkan tangkapan layar', pg: 'dokumen-kepala', tb: 'dtab', pk: ['rkt'], layar: true },
-      { id: 'f14', ik: '2.10', b: 'Audit kepatuhan data dan hasil EDM/SKPM', l: 'Dokumen Kepala → tab Audit', c: 'Tombol Unduh CSV', pg: 'dokumen-kepala', tb: 'dtab', pk: ['audit'], sel: '#dkAudCsv' }
+      { id: 'f1', ik: '1.1, 2.1, 2.7, 2.10', b: 'Daftar Dokumen Kepala (status, tautan, tanggal pengesahan tiap dokumen)', l: 'Sistem → Dokumen Kepala → tab Daftar Dokumen', c: 'Tombol Unduh CSV; isi status dan tautan tiap dokumen lebih dulu', pg: 'dokumen-kepala', tb: 'dtab', pk: ['dokumen'], sel: '#dkCsv' },
+      { id: 'f2', ik: '2.1, 2.8, 2.10', b: 'Rencana Kerja Jangka Menengah (RKJM)', l: 'Sistem → Dokumen Kepala → tab Kerangka Dokumen', c: 'Unduh Word (.docx), isi dan sesuaikan, lalu cetak', pg: 'dokumen-kepala', tb: 'dtab', pk: ['kerangka'], sel: '[data-unduhker="rkjm"]' },
+      { id: 'f3', ik: '2.1, 2.8', b: 'Rencana Kerja Tahunan (RKT)', l: 'Sistem → Dokumen Kepala → tab Kerangka Dokumen', c: 'Unduh Word (.docx), isi dan sesuaikan, lalu cetak', pg: 'dokumen-kepala', tb: 'dtab', pk: ['kerangka'], sel: '[data-unduhker="rkt"]' },
+      { id: 'f4', ik: '2.10', b: 'Laporan Pelaksanaan RKT', l: 'Sistem → Dokumen Kepala → tab Kerangka Dokumen', c: 'Unduh Word (.docx), isi dan sesuaikan, lalu cetak', pg: 'dokumen-kepala', tb: 'dtab', pk: ['kerangka'], sel: '[data-unduhker="laporan_rkt"]' },
+      { id: 'f5', ik: '1.2, 2.1', b: 'Visi, misi, dan tujuan madrasah', l: 'Sistem → Dokumen Kepala → tab Kerangka Dokumen', c: 'Unduh Word (.docx), lalu cetak', pg: 'dokumen-kepala', tb: 'dtab', pk: ['kerangka'], sel: '[data-unduhker="visi_misi"]' },
+      { id: 'f6', ik: '2.1', b: 'Data pendukung Evaluasi Diri Madrasah (EDM)', l: 'Sistem → Dokumen Kepala → tab Kerangka Dokumen', c: 'Unduh Word (.docx), lalu cetak', pg: 'dokumen-kepala', tb: 'dtab', pk: ['kerangka'], sel: '[data-unduhker="edm"]' },
+      { id: 'f7', ik: '1.1, 1.2', b: 'Struktur organisasi madrasah', l: 'Sistem → Dokumen Kepala → tab Kerangka Dokumen', c: 'Unduh Word (.docx), terisi dari Data Guru, lalu cetak', pg: 'dokumen-kepala', tb: 'dtab', pk: ['kerangka'], sel: '[data-unduhker="struktur"]' },
+      { id: 'f8', ik: '1.1, 2.7', b: 'SK pembagian tugas guru dan tenaga kependidikan', l: 'Sistem → Dokumen Kepala → tab Kerangka Dokumen', c: 'Unduh Word (.docx), lalu cetak', pg: 'dokumen-kepala', tb: 'dtab', pk: ['kerangka'], sel: '[data-unduhker="sk_tugas"]' },
+      { id: 'f9', ik: '2.7', b: 'Pembagian tugas mengajar dan jadwal pelajaran', l: 'Sistem → Dokumen Kepala → tab Kerangka Dokumen', c: 'Unduh Word (.docx), terisi dari menu Jadwal, lalu cetak', pg: 'dokumen-kepala', tb: 'dtab', pk: ['kerangka'], sel: '[data-unduhker="jadwal"]' },
+      { id: 'f10', ik: '1.2, 2.7', b: 'Kalender pendidikan', l: 'Sistem → Dokumen Kepala → tab Kerangka Dokumen', c: 'Unduh Word (.docx), terisi dari Kalender Akademik, lalu cetak', pg: 'dokumen-kepala', tb: 'dtab', pk: ['kerangka'], sel: '[data-unduhker="kalender"]' },
+      { id: 'f11', ik: '4.1', b: 'Program supervisi akademik', l: 'Sistem → Dokumen Kepala → tab Kerangka Dokumen', c: 'Pilih periode PKG, Unduh Word (.docx), lalu cetak', pg: 'dokumen-kepala', tb: 'dtab', pk: ['kerangka'], sel: '[data-unduhker="prog_supervisi"]' },
+      { id: 'f12', ik: '4.3', b: 'Laporan hasil supervisi dan tindak lanjut', l: 'Sistem → Dokumen Kepala → tab Kerangka Dokumen', c: 'Pilih periode PKG, Unduh Word (.docx), lalu cetak', pg: 'dokumen-kepala', tb: 'dtab', pk: ['kerangka'], sel: '[data-unduhker="lap_supervisi"]' },
+      { id: 'f13', ik: '2.1, 2.10', b: 'Pemantau RKT (program per bidang, progres, tenggat)', l: 'Sistem → Dokumen Kepala → tab Pemantau RKT', c: 'Tampilan layar (tidak ada cetakan): siapkan tangkapan layar', pg: 'dokumen-kepala', tb: 'dtab', pk: ['rkt'], layar: true },
+      { id: 'f14', ik: '2.10', b: 'Audit kepatuhan data dan hasil EDM/SKPM', l: 'Sistem → Dokumen Kepala → tab Audit', c: 'Tombol Unduh CSV', pg: 'dokumen-kepala', tb: 'dtab', pk: ['audit'], sel: '#dkAudCsv' }
     ] }
   ];
 
@@ -100,6 +105,7 @@
   function semua() { var a = []; BAGIAN.forEach(function (b) { b.r.forEach(function (x) { a.push(x); }); }); return a; }
   function cari(id) { var s = semua(); for (var i = 0; i < s.length; i++) if (s[i].id === id) return s[i]; return null; }
   function ind(x) { return Object.prototype.hasOwnProperty.call(D.ind, x.id) ? D.ind[x.id] : (x.ik || ''); }   // isian pengguna menang atas usulan
+  function jmlLayar() { return semua().filter(function (x) { return x.layar; }).length; }
   function jmlSiap() { return semua().filter(function (x) { return D.siap[x.id]; }).length; }
 
   // ---------- gaya ----------
@@ -120,7 +126,7 @@
     if (!boleh()) { root.innerHTML = '<div class="card"><p>Menu ini hanya untuk Admin dan Kepala Madrasah.</p></div>'; return; }
     var tot = semua().length, sp = jmlSiap();
     var h = '<div class="card"><h3 style="margin:0 0 6px">📁 Bukti PKKM untuk Pengawas Madrasah</h3>' +
-      '<p style="margin:0 0 8px;font-size:13px">Klik <b>Buka &amp; cetak</b> pada baris bukti: aplikasi membuka menu/tab yang tepat dan menyorot tombol cetaknya (berkedip jeda oranye). Klik tombol itu untuk mencetak. Angka dan data tercetak langsung dari data madrasah di aplikasi.</p>' +
+      '<p style="margin:0 0 8px;font-size:13px">Klik <b>Buka &amp; cetak</b> pada baris bukti: aplikasi membuka menu/tab yang tepat dan menyorot tombol cetaknya (berkedip jeda oranye). Klik tombol itu untuk mencetak. Angka dan data tercetak langsung dari data madrasah di aplikasi. Dari ' + semua().length + ' bukti, ' + (semua().length - jmlLayar()) + ' berupa cetakan/unduhan dan ' + jmlLayar() + ' berupa tampilan layar (siapkan tangkapan layar atau peragaan langsung).</p>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn btn-success" data-bp="cetak-daftar">🖨️ Cetak Daftar Bukti + Ceklis</button><button type="button" class="btn btn-success" data-bp="cetak-matriks">🖨️ Cetak Matriks per Unsur</button>' +
       '<span id="bpkProg" style="font-size:13px"><b>' + sp + ' / ' + tot + '</b> bukti sudah siap</span></div>' +
       '<div class="bpk-bar"><i id="bpkBar" style="width:' + (tot ? Math.round(sp * 100 / tot) : 0) + '%"></i></div></div>';
@@ -161,7 +167,7 @@
 
   function klikTab(x, daftar, i, t0, lanjut) {
     if (i >= daftar.length) return lanjut();
-    var rootEl = $('page-' + x.pg), q = x.tb === 'dtab' ? '[data-dtab="' + daftar[i] + '"]' : '[data-act="tab"][data-tab="' + daftar[i] + '"]';
+    var rootEl = $('page-' + x.pg), q = x.tb === 'dtab' ? '[data-dtab="' + daftar[i] + '"]' : (x.tb === 'ijin' ? '[data-ijintab="' + daftar[i] + '"]' : x.tb === 'akq' ? '.akq-tab[data-tab="' + daftar[i] + '"]' : '[data-act="tab"][data-tab="' + daftar[i] + '"]');
     var tb = rootEl && rootEl.querySelector(q);
     if (tb) { if (!tb.classList.contains('on') && !tb.classList.contains('active')) tb.click(); return setTimeout(function () { klikTab(x, daftar, i + 1, t0, lanjut); }, 300); }
     if (Date.now() - t0 < 10000) setTimeout(function () { klikTab(x, daftar, i, t0, lanjut); }, 300);
@@ -200,7 +206,7 @@
       (logo ? '<img src="' + esc(logo) + '" style="width:60px;height:60px;object-fit:contain" onerror="this.style.display=\'none\'">' : '') +
       '<div style="text-align:center;flex:1"><div style="font-weight:700;font-size:15px">' + esc(M.nama) + '</div><div style="font-size:11px">' + esc(M.alamat || M.jalan || '') + '</div></div></div>' +
       '<h2 style="text-align:center;margin:6px 0 2px;font-size:15px">DAFTAR BUKTI SI MAMBA UNTUK PENGAWAS MADRASAH (PKKM)</h2>' +
-      '<div style="text-align:center;font-size:12px;margin-bottom:2px">Instrumen PKKM empat tahunan · tahun ke-1 (Kompetensi A–D)</div><div style="text-align:center;font-size:12px;margin-bottom:8px">' + esc(tahun() ? 'Tahun Ajaran ' + tahun() + ' · ' : '') + 'Dicetak ' + esc(tgl) + ' · ' + jmlSiap() + ' dari ' + semua().length + ' bukti siap</div>';
+      '<div style="text-align:center;font-size:12px;margin-bottom:2px">Instrumen PKKM empat tahunan · tahun ke-1 (Kompetensi A–D)</div><div style="text-align:center;font-size:12px;margin-bottom:8px">' + esc(tahun() ? 'Tahun Ajaran ' + tahun() + ' · ' : '') + 'Dicetak ' + esc(tgl) + ' · ' + jmlSiap() + ' dari ' + semua().length + ' bukti siap · ' + (semua().length - jmlLayar()) + ' cetak/unduh, ' + jmlLayar() + ' tangkapan layar</div>';
     var no = 0;
     BAGIAN.forEach(function (b) {
       o += '<h3 style="font-size:13px;margin:12px 0 4px">' + esc(b.k) + '. ' + esc(b.t) + '</h3><table><thead><tr><th style="width:26px">No</th><th>Bukti</th><th>Letak di SI MAMBA</th><th>Cara mendapatkan</th><th style="width:22%">Untuk indikator</th><th style="width:38px">Siap</th></tr></thead><tbody>';
@@ -252,11 +258,16 @@
     '4.3': 'Menilai dan menindaklanjuti kegiatan supervisi akademik dalam rangka peningkatan profesionalisme guru'
   };
   var MANUAL = {
-    '1.2': 'Belum ada bukti di aplikasi: disiapkan manual.',
+    '1.3': 'Belum ada bukti di aplikasi: siapkan manual (SK dan program kerja komite, MoU kerja sama, laporan kegiatan kerja sama).',
     '1.5': 'Belum ada bukti di aplikasi: siapkan manual (inventaris lab, perpustakaan, koperasi).',
     '2.5': 'Belum ada bukti di aplikasi: siapkan manual (buku inventaris dan pemeliharaan).',
-    '3.1': 'Belum ada bukti di aplikasi: siapkan manual (laporan unit produksi).'
+    '3.1': 'Belum ada bukti di aplikasi: siapkan manual (uraian dan dokumentasi inovasi yang dibuat kepala madrasah beserta manfaatnya bagi madrasah).',
+    '3.2': 'Belum ada bukti di aplikasi: siapkan manual (catatan upaya dan capaian kerja kepala madrasah menuju madrasah yang efektif).',
+    '3.3': 'Belum ada bukti di aplikasi: siapkan manual (catatan inisiatif dan upaya kepala madrasah menyelesaikan tugas pokok dan fungsinya).',
+    '3.4': 'Belum ada bukti di aplikasi: siapkan manual (catatan kendala yang dihadapi madrasah dan solusi yang ditempuh).',
+    '3.5': 'Belum ada bukti di aplikasi: siapkan manual (laporan unit produksi/jasa madrasah sebagai sumber belajar peserta didik).'
   };
+
   function petaUnsur() {
     var m = {}, no = 0;
     BAGIAN.forEach(function (b) {
@@ -296,12 +307,12 @@
     });
     o += '</tbody></table><div style="display:flex;justify-content:space-between;margin-top:14px;font-size:10px;page-break-inside:avoid"><div style="text-align:center;width:40%">Pengawas Madrasah<br><br><br>(................................)</div><div style="text-align:center;width:40%">Kepala Madrasah<br><br><br>(................................)</div></div>' +
       '<p style="font-size:8.5px;margin:8px 0 0">' + ada + ' dari ' + tot + ' unsur punya bukti di SI MAMBA. Pemetaan unsur adalah usulan (kolom &quot;Untuk indikator&quot; di menu Bukti PKKM) dan menunggu konfirmasi pengawas. &quot;Siap&quot; = semua bukti unsur itu sudah dicentang siap; angka di bawahnya jumlah bukti siap dari seluruh bukti unsur itu.</p>';
-    var css = '@page{size:A4 landscape;margin:9mm}body{font-family:Arial,sans-serif;font-size:9px;color:#000;margin:0}' +
-      'table.mx{width:100%;border-collapse:collapse}table.mx th,table.mx td{border:1px solid #000;padding:2px 4px;vertical-align:top;text-align:left}' +
+    var css = '@page{size:A4 landscape;margin:9mm}body{font-family:Arial,sans-serif;font-size:8.5px;color:#000;margin:0}' +
+      'table.mx{width:100%;border-collapse:collapse}table.mx th,table.mx td{border:1px solid #000;padding:1.5px 4px;vertical-align:top;text-align:left}' +
       'table.mx th{background:#e5e7eb}table.mx thead{display:table-header-group}table.mx tr{page-break-inside:avoid}' +
       'th.jud{text-align:center;font-size:12px;border:none;background:none;padding-bottom:4px}th.jud .sub{font-weight:400;font-size:9px;margin-top:2px}' +
       'tr.kp td{background:#d1d5db;font-weight:700;font-size:9.5px}td.c{text-align:center;font-size:13px}td.c .n{font-size:8px}' +
-      'ul{margin:0;padding:0;list-style:none}li{margin:0 0 1px}.l{color:#444}.kos{font-style:italic}';
+      'ul{margin:0;padding:0;list-style:none}li{margin:0}.l{color:#444}.kos{font-style:italic}';
     var dok = '<!doctype html><html><head><meta charset="utf-8"><title>Matriks Bukti per Unsur PKKM</title><style>' + css + '</style></head><body>' + o + '<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>';
     w.document.open(); w.document.write(dok); w.document.close();
   }
