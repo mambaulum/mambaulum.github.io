@@ -116,7 +116,7 @@
 
   <!-- Menu Administrasi Ujian (Daftar Hadir, Tata Tertib, Denah, Berita Acara) -- juga dimuat SEBELUM app.js
        supaya setupAdministrasiUjianPage() & aujCanOpenMenu() sudah ada saat app.js berjalan. -->
-  <script defer src="js/administrasi-ujian.js?v=64"></script>
+  <script defer src="js/administrasi-ujian.js?v=67"></script>
   <script defer src="js/ba-per-ruang.js?v=2"></script>
 
   <!-- Logic utama aplikasi -- defer juga (bukan lagi ditaruh di akhir <body>) supaya urutan
@@ -124,7 +124,7 @@
        jalan berurutan sesuai posisi di dokumen, tepat sebelum DOMContentLoaded). Tetap aman:
        app.js hanya mengakses elemen DOM di dalam fungsi yang dipanggil setelah halaman siap,
        bukan langsung di top-level saat script pertama kali dieksekusi. -->
-  <script defer src="js/app.js?v=177"></script>
+  <script defer src="js/app.js?v=178"></script>
   <!-- Portal Orang Tua (dipecah dari app.js). WAJIB tepat SESUDAH app.js dan sebelum skrip lain. -->
   <script defer src="js/portal-ortu.js?v=52"></script>
   <script defer src="js/mode-ortu.js?v=7"></script>
@@ -199,7 +199,7 @@
   <script defer src="js/pkg-sumber.js?v=68"></script>
   <!-- Butir angket PKG (peserta didik / orang tua / sejawat) + rumus rekap; dipakai pkg.js dan angket.html. WAJIB sebelum pkg.js. -->
   <script defer src="js/data-pkg-angket.js?v=6"></script>
-  <script defer src="js/pkg.js?v=97"></script>
+  <script defer src="js/pkg.js?v=98"></script>
   <!-- Tab Analisis PKG (dasbor, RTL, perbandingan periode, ekspor Excel). WAJIB sesudah pkg.js. -->
   <script defer src="js/pkg-analisis.js?v=3"></script>
   <!-- Surat PKG (surat tugas penilai, pemberitahuan jadwal, berita acara; QR Kepala). WAJIB sesudah pkg.js dan ttd-digital.js. -->

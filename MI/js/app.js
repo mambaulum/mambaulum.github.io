@@ -8446,6 +8446,7 @@
         items.push({ icon:'🧑‍🎓', label:'Data Siswa', onclick:"navigateTo('students')" });
       }
       if (isAdmin()) items.push({ icon:'📢', label:'Kelola Pengumuman', onclick:"document.getElementById('pengumumanAdmin').scrollIntoView({behavior:'smooth'})" });
+      if ((isAdmin() || isKepsek()) && typeof aujPantauPintasan === 'function') { const pj = aujPantauPintasan(); if (pj) items.push(pj); }
       if (items.length === 0) return;
       box.innerHTML = items.map(it => `<button type="button" class="dash-quick-btn${it.primary?' primary':''}" onclick="${it.onclick}"><span class="dash-quick-icon">${it.icon}</span><span>${it.label}</span></button>`).join('');
     }
