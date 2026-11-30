@@ -1,6 +1,6 @@
 {
-  "appVersion": "v8.616",
-  "disimpan": "2026-11-28T03:29:49.746Z",
+  "appVersion": "v8.625",
+  "disimpan": "2026-11-30T02:09:45.193Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
@@ -55,16 +55,16 @@
       "hash": "3f0afd882d3dd7aaaa3eac8049d2e28e63a7e4de"
     },
     "js/administrasi-ujian.js": {
-      "v": "v=60",
-      "hash": "ec21349ce7b85bca91976b3229ee990b8f79c65d"
+      "v": "v=67",
+      "hash": "fcc8f123a6e6f431d8e10afe9656f0c185a8f291"
     },
     "js/ba-per-ruang.js": {
       "v": "v=2",
       "hash": "5e88bdbcedde88a3a747e92ecfd64c204ac4d92c"
     },
     "js/app.js": {
-      "v": "v=176",
-      "hash": "e149b7a717ad0b711faa1576befddd6e22999ae3"
+      "v": "v=178",
+      "hash": "282427133e5ecf704146abfe16b51acf127e004f"
     },
     "js/portal-ortu.js": {
       "v": "v=52",
@@ -95,24 +95,24 @@
       "hash": "9b8bf545934ade2727eb8b9b845d34f505e9e6ae"
     },
     "js/cek-data.js": {
-      "v": "v=7",
-      "hash": "985ed552b15dfbc9206803898b1feae2f2f26917"
+      "v": "v=8",
+      "hash": "a164f9f731400efe2cdd19f69d303c0cd8ffbd90"
     },
     "js/laporan-rekap.js": {
       "v": "v=4",
       "hash": "f9c46bde31fa3ad9d85d371013bebe9b12ec7a1f"
     },
     "js/honor-guru.js": {
-      "v": "v=30",
-      "hash": "e3bdc8c037de8ff540ebb5d0915a4286f8ba30d2"
+      "v": "v=31",
+      "hash": "21e557ad418d1062b5a2f009798a2e2f8b387785"
     },
     "js/honor-kebersihan.js": {
       "v": "v=3",
       "hash": "830f74012e65391fb5dfe4ed4377815b35ba30f2"
     },
     "js/event-ujian.js": {
-      "v": "v=7",
-      "hash": "0ba0aff7ac4f0852dff9ba04cb8e2fd89aa54df6"
+      "v": "v=8",
+      "hash": "f81aeb004986a96943932e539a40a20737b3ecbd"
     },
     "js/pengingat-absen-guru.js": {
       "v": "v=4",
@@ -247,8 +247,8 @@
       "hash": "7473a9ca49ee3e51d3936208f1768e01097485a7"
     },
     "js/pkg.js": {
-      "v": "v=97",
-      "hash": "343381b1b6853bead3b1943c9a9a6d2ec6f45e86"
+      "v": "v=98",
+      "hash": "77d25cea18525a7f99f79e1e4c7b50a15021fa64"
     },
     "js/pkg-analisis.js": {
       "v": "v=3",
