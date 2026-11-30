@@ -759,6 +759,15 @@
         (r.yatim.length ? '<div style="margin-top:6px;">' + r.yatim.length + ' check-in memakai sesi yang sudah tidak ada (honor tetap terhitung):</div><ul style="margin:4px 0 0 18px;">' + r.yatim.slice(0, 10).map(a => item(a)).join('') + '</ul>' : '') +
         (r.selisih.length ? '<div style="margin-top:6px;">' + r.selisih.length + ' check-in nominalnya beda dengan sesi sekarang:</div><ul style="margin:4px 0 0 18px;">' + r.selisih.slice(0, 10).map(a => item(a, ' ≠ sesi')).join('') + '</ul>' : '') + '</div>';
     }
+    // Pengawas sudah check-in tetapi kehadiran SISWA ruangnya belum lengkap (dari aujPeriksaHonor di administrasi-ujian.js; per ruang, 2 pengawas = 1 temuan).
+    // Hanya tampil bila daftar sesi Administrasi Ujian sudah termuat (buka menu itu sekali). Penanda saja, honor tidak diubah.
+    function honorHadirBelumHtml(year, month) {
+      let r = []; try { r = (typeof aujPeriksaHonor === 'function' && typeof allAdmUjian !== 'undefined' && allAdmUjian && allAdmUjian.length) ? aujPeriksaHonor() : []; } catch (e) { r = []; }
+      r = r.filter(x => x.jenis === 'hadir' && String(x.tanggal || '').slice(0, 7) === year + '-' + month); if (!r.length) return '';
+      return '<div style="margin-bottom:10px;padding:10px 12px;background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;font-size:13px;color:#92400e;">' +
+        '<strong>📋 Kehadiran siswa belum lengkap (' + r.length + ' ruang)</strong> — pengawas sudah check-in, tetapi Daftar Hadir siswa belum terisi semua. Honor tidak berubah; Admin yang memutuskan menahan atau membayar.' +
+        '<ul style="margin:4px 0 0 18px;">' + r.slice(0, 10).map(x => '<li>' + escapeHtml(x.teks) + '</li>').join('') + '</ul>' + (r.length > 10 ? '<div>…dan ' + (r.length - 10) + ' lainnya (lihat Cek Data → Honor).</div>' : '') + '</div>';
+    }
     function honorBentrokBannerHtml(b) {
       if (!b || !b.total) return '';
       const tg = t => { const p = String(t || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] : t; };
@@ -914,7 +923,7 @@
       let totalPanjar = 0; tableData.forEach(it => { totalPanjar += panjarDari(it); });
       let htmlKas = '', htmlRincian = '';
       const panjarBanner = panjarOk ? '' : `<div style="margin-bottom:10px;padding:10px 12px;background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;font-size:13px;color:#92400e;display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><span>${panjarPesan} Kolom Panjar dan Sisa Dibayar belum dapat dihitung (tanda ⚠️ ?).</span><button class="btn btn-soft" onclick="honorPanjarInvalidate();renderHonor()">🔄 Muat ulang panjar</button></div>`;
-      let html = panjarBanner + honorUjianAnomaliHtml(filteredUjian) + honorBentrokBannerHtml(bentrokJam) + `<div style="overflow-x:auto;"><table class="honor-rekap-tbl"><thead><tr><th>No</th><th>Nama Guru</th><th>Reguler</th><th>Non-Reguler</th><th>Ekstra</th><th>☀️ Dhuha</th><th>🕌 Dzuhur</th><th>⏰ Lembur/Rapat</th><th>📝 Ujian</th><th>💰 Tunjangan</th><th>🛵 Transport</th><th>Total Honor</th><th>💵 Panjar</th><th>Sisa Dibayar</th></tr></thead><tbody>`;
+      let html = panjarBanner + honorUjianAnomaliHtml(filteredUjian) + honorHadirBelumHtml(year, month) + honorBentrokBannerHtml(bentrokJam) + `<div style="overflow-x:auto;"><table class="honor-rekap-tbl"><thead><tr><th>No</th><th>Nama Guru</th><th>Reguler</th><th>Non-Reguler</th><th>Ekstra</th><th>☀️ Dhuha</th><th>🕌 Dzuhur</th><th>⏰ Lembur/Rapat</th><th>📝 Ujian</th><th>💰 Tunjangan</th><th>🛵 Transport</th><th>Total Honor</th><th>💵 Panjar</th><th>Sisa Dibayar</th></tr></thead><tbody>`;
       let no = start + 1;
       for (const item of pageItems) {
         const isBonus = item.isBonus || false, bgStyle = isBonus ? 'style="background:#fef3c7;font-weight:600;"' : '';

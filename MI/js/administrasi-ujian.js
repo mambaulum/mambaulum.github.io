@@ -50,6 +50,7 @@ const AUJ_DURASI_MENIT = 70;
 const AUJ_STATUS = { H: 'Hadir', S: 'Sakit', I: 'Izin', A: 'Alpa' };
 const AUJ_TABS = [
   { id: 'jadwal', label: '📅 Jadwal Ujian' },
+  { id: 'pantau', label: '📡 Pantau' },
   { id: 'sk', label: '📜 SK Panitia' },
   { id: 'sesi', label: '📋 Data Sesi' },
   { id: 'hadir', label: '✅ Daftar Hadir' },
@@ -106,6 +107,12 @@ let aujMassalBuka = false, aujMassalDraft = null, aujMassalHasil = null;   // fo
 
 // ---------- Hak akses ----------
 function aujCanEdit() { return !!currentUser && isAdmin(); }
+// Pengawas boleh mengisi status HADIR PESERTA (H/S/I/A) sesinya sendiri, hanya pada tanggal sesi. Hanya field hadirPeserta (Rules membatasi sama).
+function aujPengawasSesi(rec) { const k = currentUser && currentUser.key; return !!k && !!rec && (rec.pengawas1Key === k || rec.pengawas2Key === k); }
+function aujCanEditHadir(rec) {
+  if (aujCanEdit()) return true;
+  return !!currentUser && !!rec && aujPengawasSesi(rec) && rec.tanggal === tglLokal();
+}
 function aujCanOpenMenu() { return !!currentUser && (isAdmin() || isKepsek() || (typeof v4IsTeacher === 'function' && v4IsTeacher())); }
 
 // ---------- Helper umum ----------
@@ -282,6 +289,7 @@ function aujRenderTab() {
   if (aujTabAktif === 'denah') aujTangkapDraftDenah();
   if (aujTabAktif === 'sk') { body.innerHTML = aujHtmlSk(); return; }   // SK Panitia: juga tidak butuh sesi terpilih
   if (aujTabAktif === 'jadwal') { body.innerHTML = aujHtmlJadwal(); aujIsiOpsiLibur(); return; }   // tab ini tidak butuh sesi terpilih
+  if (aujTabAktif === 'pantau') { body.innerHTML = aujHtmlPantau(); return; }   // Pantau: semua ruang pada satu tanggal, tidak butuh sesi terpilih
   if (aujTabAktif === 'siap') { body.innerHTML = aujHtmlSiap(); return; }   // Cek Kesiapan: memeriksa semua sesi, tidak butuh sesi terpilih
   const rec = aujRec();
   if (aujTabAktif !== 'sesi' && !rec) {
@@ -300,7 +308,8 @@ function aujRenderTab() {
 
 // ---------- Penyimpanan ----------
 function aujTulis(patch, pesanOk, aksiLog, sesudah) {
-  if (!aujCanEdit()) return toast('Hanya Admin yang bisa mengubah administrasi ASAS/ASAT!', true);
+  const hanyaHadir = Object.keys(patch).every(k => k === 'hadirPeserta');
+  if (!aujCanEdit() && !(hanyaHadir && aujCanEditHadir(aujRec()))) return toast('Hanya Admin (atau pengawas sesi ini pada hari ujian, khusus kehadiran peserta) yang bisa mengubah ini!', true);
   let rec = aujRec(); if (!rec) return toast('Pilih sesi ASAS/ASAT dulu.', true);
   if (isBusy('aujTulis')) return toast('Sedang menyimpan...', false, 1500);
   if (!isReallyOnline()) return toast('📡 Sedang offline. Penyimpanan administrasi ASAS/ASAT butuh koneksi internet — coba lagi setelah online.', true);
@@ -494,14 +503,14 @@ function aujHapusSesi() {
 // TAB 2 -- DAFTAR HADIR
 // =====================================================
 function aujHtmlHadir(rec) {
-  const ps = aujPeserta(rec.kelas, rec), ed = aujCanEdit();
+  const ps = aujPeserta(rec.kelas, rec), ed = aujCanEditHadir(rec), edAdm = aujCanEdit();
   const opt = v => `<option value="">— belum —</option>` + Object.keys(AUJ_STATUS).map(k => `<option value="${k}" ${v === k ? 'selected' : ''}>${AUJ_STATUS[k]}</option>`).join('');
   const barisPeserta = ps.map(p => `<tr>
       <td style="padding:5px 8px;border-bottom:1px solid #e5e7eb;text-align:center;">${p.nomor}</td>
       <td style="padding:5px 8px;border-bottom:1px solid #e5e7eb;">${escapeHtml(p.nama)}</td>
       <td style="padding:5px 8px;border-bottom:1px solid #e5e7eb;"><select class="field" style="padding:3px 6px;font-size:13px;" ${ed ? '' : 'disabled'} onchange="aujSetHadir('${escapeJs(p.key)}', this.value)">${opt(aujHadir[p.key])}</select></td></tr>`).join('');
   const ck = aujCheckinPengawas(rec);   // pengawas yang sudah check-in honor: otomatis Hadir, tidak bisa dicopot dari sini
-  const pw = (id, nama) => `<label style="display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px;flex-wrap:wrap;"><input type="checkbox" ${aujHadirPengawas[id] || ck[id] ? 'checked' : ''} ${ed && !ck[id] ? '' : 'disabled'} onchange="aujSetHadirPengawas('${escapeJs(id)}', this.checked)"> ${escapeHtml(nama)} <span style="color:#6b7280;font-size:12px;">(${id === 'p1' ? 'Pengawas 1' : 'Pengawas 2'})</span>${ck[id] ? ' <span style="color:#065f46;font-size:12px;">✓ otomatis dari check-in honor</span>' : ''}</label>`;
+  const pw = (id, nama) => `<label style="display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px;flex-wrap:wrap;"><input type="checkbox" ${aujHadirPengawas[id] || ck[id] ? 'checked' : ''} ${edAdm && !ck[id] ? '' : 'disabled'} onchange="aujSetHadirPengawas('${escapeJs(id)}', this.checked)"> ${escapeHtml(nama)} <span style="color:#6b7280;font-size:12px;">(${id === 'p1' ? 'Pengawas 1' : 'Pengawas 2'})</span>${ck[id] ? ' <span style="color:#065f46;font-size:12px;">✓ otomatis dari check-in honor</span>' : ''}</label>`;
   return `
     <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:10px;">
       <h4 style="font-weight:700;">✅ Daftar Hadir — ${escapeHtml(rec.kelas || '')} · ${escapeHtml(rec.ruang || '')}</h4>
@@ -512,6 +521,7 @@ function aujHtmlHadir(rec) {
       <button class="btn btn-soft" onclick="aujCetakKosonganHari()" title="Daftar Hadir + Berita Acara kosong untuk semua ruang pada tanggal sesi ini">📚 Kosongan Semua Ruang (tanggal ini)</button>
     </div>
     ${aujBarKosongan(rec)}
+    ${!edAdm && aujPengawasSesi(rec) ? `<p style="font-size:12px;background:${ed ? '#ecfdf5;color:#047857' : '#fffbeb;color:#b45309'};border-radius:6px;padding:6px 10px;margin-bottom:8px;">${ed ? '✅ Anda pengawas sesi ini: pilih status tiap siswa lalu tekan Simpan Kehadiran.' : 'Anda pengawas sesi ini, tetapi kehadiran hanya bisa diisi pada tanggal ujian (' + escapeHtml(aujTglIndo(rec.tanggal)) + ').'}</p>` : ''}
     <p style="font-size:12px;color:#6b7280;margin-bottom:10px;">Status di sini dipakai untuk rekap Berita Acara. Formulir cetak tetap memuat kolom tanda tangan untuk diisi langsung di ruang ASAS/ASAT.</p>
     <h5 style="font-weight:700;font-size:13px;margin:12px 0 6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">Pengawas <button class="btn btn-soft" style="font-size:11px;padding:2px 8px;font-weight:400;" onclick="aujMuatCheckin()" title="Muat ulang data check-in honor pengawas">↻ Muat check-in terbaru</button></h5>
     ${rec.pengawas1 || rec.pengawas2 ? (rec.pengawas1 ? pw('p1', rec.pengawas1) : '') + (rec.pengawas2 ? pw('p2', rec.pengawas2) : '') : '<p style="font-size:13px;color:#6b7280;">Nama pengawas belum diisi (tab Data Sesi).</p>'}
@@ -532,8 +542,12 @@ function aujHadirSemua() {
 function aujSimpanHadir() {
   const rec = aujRec(); if (!rec) return;
   const sah = {}; aujPeserta(rec.kelas, rec).forEach(p => { if (aujHadir[p.key]) sah[p.key] = aujHadir[p.key]; });   // buang siswa yang sudah tidak ada
-  const pw = {}; if (rec.pengawas1 && aujHadirPengawas.p1) pw.p1 = true; if (rec.pengawas2 && aujHadirPengawas.p2) pw.p2 = true;
-  aujTulis({ hadirPeserta: Object.keys(sah).length ? sah : null, pengawasHadir: Object.keys(pw).length ? pw : null }, '✅ Kehadiran tersimpan!', 'simpan_hadir_ujian');
+  const patch = { hadirPeserta: Object.keys(sah).length ? sah : null };
+  if (aujCanEdit()) {   // kehadiran PENGAWAS hanya diubah Admin (pengawas otomatis hadir dari check-in honor)
+    const pw = {}; if (rec.pengawas1 && aujHadirPengawas.p1) pw.p1 = true; if (rec.pengawas2 && aujHadirPengawas.p2) pw.p2 = true;
+    patch.pengawasHadir = Object.keys(pw).length ? pw : null;
+  }
+  aujTulis(patch, '✅ Kehadiran tersimpan!', 'simpan_hadir_ujian');
 }
 
 // =====================================================
@@ -1458,6 +1472,77 @@ function aujTemuanSiap() {
     });
   });
   return { kritis, peringatan, info, memuatFoto, jmlSesi: daftar.length, jmlKelas, jmlSiswa };
+}
+// =====================================================
+// PANTAU -- semua ruang pada satu tanggal: pengawas sudah check-in? kehadiran siswa sudah terisi?
+// =====================================================
+// Murni membaca data yang sudah dimuat. Penilaian per RUANG (aujGrupRuang): kehadiran siswa boleh diisi pengawas mana pun, jadi
+// 2 pengawas satu ruang = satu baris dengan dua tanda check-in dan satu angka kehadiran. Tombol Muat ulang mengambil data terbaru.
+let aujPantauTgl = '', aujPantauDimuat = '';
+function aujPantauAtur(v) { aujPantauTgl = /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : ''; aujRenderTab(); }
+function aujPantauMuat() {
+  if (!isReallyOnline()) return toast('📡 Sedang offline.', true);
+  let sisa = 2, gagal = false;
+  const beres = (ok) => { if (ok === false) gagal = true; if (--sisa > 0) return; { const m = menitWIB(); aujPantauDimuat = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); } aujRenderTab(); toast(gagal ? '⚠️ Sebagian data gagal dimuat.' : '✅ Data dimuat ulang.', gagal); };
+  let a = false, b = false;
+  aujMuat(() => { if (!a) { a = true; beres(); } });
+  const r = (typeof reloadDataset === 'function') ? reloadDataset(['ujian', 'ujianAttendance'], () => { if (!b) { b = true; beres(); } }) : null;
+  if (r && typeof r.then === 'function') r.then(() => { if (!b) { b = true; beres(); } }, () => { if (!b) { b = true; beres(false); } });
+  else if (typeof reloadDataset !== 'function') { b = true; beres(false); }
+}
+function aujHtmlPantau() {
+  const today = (typeof tglLokal === 'function') ? tglLokal() : '', tgl = aujPantauTgl || today;
+  const nowM = (typeof menitWIB === 'function') ? menitWIB() : null;
+  const att = (typeof allUjianAttendance !== 'undefined' && allUjianAttendance) || [];
+  const daftar = (allAdmUjian || []).filter(r => r.tanggal === tgl).sort((a, b) => (a.jamMulai || '').localeCompare(b.jamMulai || '') || (a.ruang || '').localeCompare(b.ruang || '', 'id'));
+  const dilihat = new Set(), baris = [];
+  daftar.forEach(r => {
+    if (dilihat.has(r.key)) return;
+    const g = aujGrupRuang(r).filter(x => x.tanggal === tgl); g.forEach(x => dilihat.add(x.key));
+    const hon = g.map(x => aujSesiHonorDari(x.key)).filter(Boolean);
+    const f = aujLipatRuang(g)[0], pw = aujPengawasDari(f);
+    const pwStat = pw.map(p => ({ nama: p.nama, ok: att.some(c => hon.some(u => u.key === c.ujianKey) && c.guruKey === p.k), jam: '' }));
+    let total = 0, belum = 0, h = 0, tdk = 0;
+    g.forEach(x => { const k = aujRekapHadir(x); total += k.total; belum += k.belum; h += k.h; tdk += k.s + k.i + k.a; });
+    const mulai = aujMenit(r.jamMulai), selesai = aujMenit(r.jamSelesai);
+    let fase = 'jalan';
+    if (tgl > today) fase = 'depan'; else if (tgl < today) fase = 'lewat';
+    else if (nowM != null && mulai != null && nowM < mulai) fase = 'depan'; else if (nowM != null && selesai != null && nowM > selesai) fase = 'lewat';
+    const lengkap = total > 0 && belum === 0, semuaCek = pw.length > 0 && pwStat.every(x => x.ok);
+    let status, warna;
+    if (!hon.length) { status = 'Sesi honor belum dibuat'; warna = '#6b7280'; }
+    else if (fase === 'depan') { status = 'Belum mulai'; warna = '#6b7280'; }
+    else if (lengkap && semuaCek) { status = '✅ Lengkap'; warna = '#16a34a'; }
+    else if (fase === 'lewat') { status = '⚠️ ' + (!pwStat.some(x => x.ok) ? 'Tidak ada check-in' : (lengkap ? 'Pengawas belum check-in' : 'Kehadiran belum lengkap')); warna = '#dc2626'; }
+    else { status = 'Berlangsung'; warna = '#d97706'; }
+    baris.push({ r, g, pwStat, total, belum, h, tdk, lengkap, fase, status, warna, ada: pw.length > 0 });
+  });
+  const nRuang = baris.length, nPw = baris.reduce((t, b) => t + b.pwStat.length, 0), nPwOk = baris.reduce((t, b) => t + b.pwStat.filter(x => x.ok).length, 0);
+  const nLengkap = baris.filter(b => b.lengkap).length, nMasalah = baris.filter(b => b.fase === 'lewat' && b.warna === '#dc2626').length;
+  const kls = b => Array.from(new Set(b.g.map(x => x.kelas).filter(Boolean))).join(' + ') || '-';
+  const sel = (ok, txt, sub) => `<div style="padding:1px 0;color:${ok ? '#166534' : '#b91c1c'};">${ok ? '✅' : '❌'} ${escapeHtml(txt)}${ok && sub ? ` <span style="color:#6b7280;">${escapeHtml(sub)}</span>` : ''}</div>`;
+  const tabel = baris.length ? `<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;"><thead><tr style="background:#f3f4f6;">
+      <th style="padding:6px 8px;text-align:left;">Jam</th><th style="padding:6px 8px;text-align:left;">Ruang</th><th style="padding:6px 8px;text-align:left;">Kelas</th><th style="padding:6px 8px;text-align:left;">Pengawas (check-in)</th><th style="padding:6px 8px;text-align:left;">Kehadiran siswa</th><th style="padding:6px 8px;text-align:left;">Status</th><th></th></tr></thead><tbody>
+      ${baris.map(b => `<tr>
+        <td style="padding:6px 8px;border-top:1px solid #e5e7eb;white-space:nowrap;">${escapeHtml((b.r.jamMulai || '') + '–' + (b.r.jamSelesai || ''))}</td>
+        <td style="padding:6px 8px;border-top:1px solid #e5e7eb;">${escapeHtml(b.r.ruang || '-')}</td>
+        <td style="padding:6px 8px;border-top:1px solid #e5e7eb;">${escapeHtml(kls(b))}</td>
+        <td style="padding:6px 8px;border-top:1px solid #e5e7eb;">${b.pwStat.length ? b.pwStat.map(x => sel(x.ok, x.nama, x.jam)).join('') : '<span style="color:#b45309;">Pengawas belum diisi</span>'}</td>
+        <td style="padding:6px 8px;border-top:1px solid #e5e7eb;">${b.total ? `<strong>${b.total - b.belum}/${b.total}</strong> terisi<div style="color:#6b7280;font-size:12px;">hadir ${b.h} · tidak hadir ${b.tdk}</div>` : '<span style="color:#b45309;">Belum ada siswa</span>'}</td>
+        <td style="padding:6px 8px;border-top:1px solid #e5e7eb;font-weight:600;color:${b.warna};">${b.status}</td>
+        <td style="padding:6px 8px;border-top:1px solid #e5e7eb;"><button class="btn btn-soft" style="font-size:11px;padding:3px 9px;" onclick="aujBukaSesiTab('${escapeHtml(b.r.key)}','hadir')">Buka</button></td></tr>`).join('')}
+      </tbody></table></div>` : `<p style="font-size:13px;color:#6b7280;">Tidak ada sesi ASAS/ASAT pada ${escapeHtml(aujTglIndo(tgl))}.</p>`;
+  return `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <h4 style="font-weight:700;">📡 Pantau — ${escapeHtml(aujTglIndo(tgl))}${tgl === today ? ' (hari ini)' : ''}</h4>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><input type="date" class="field" style="padding:4px 8px;font-size:13px;" value="${escapeHtml(tgl)}" onchange="aujPantauAtur(this.value)">
+        <button class="btn btn-soft" onclick="aujPantauAtur('')">Hari ini</button><button class="btn btn-primary" onclick="aujPantauMuat()">🔄 Muat ulang</button></div></div>
+    <p style="font-size:12px;color:#6b7280;margin-bottom:8px;">Per ruang: pengawas boleh mengisi kehadiran siswa; cukup salah satu pengawas. ${aujPantauDimuat ? 'Dimuat ulang pukul ' + escapeHtml(aujPantauDimuat) + '.' : 'Tekan Muat ulang untuk mengambil data terbaru dari server.'}</p>
+    ${nRuang ? `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-size:13px;">
+      <span style="background:#f3f4f6;border-radius:8px;padding:4px 10px;">Ruang: <strong>${nRuang}</strong></span>
+      <span style="background:#f3f4f6;border-radius:8px;padding:4px 10px;">Pengawas check-in: <strong>${nPwOk}/${nPw}</strong></span>
+      <span style="background:#f3f4f6;border-radius:8px;padding:4px 10px;">Kehadiran lengkap: <strong>${nLengkap}/${nRuang}</strong></span>
+      ${nMasalah ? `<span style="background:#fef2f2;color:#b91c1c;border-radius:8px;padding:4px 10px;">Perlu tindak lanjut: <strong>${nMasalah}</strong></span>` : ''}</div>` : ''}
+    ${tabel}`;
 }
 function aujHtmlSiap() {
   const t = aujTemuanSiap();
@@ -3795,6 +3880,21 @@ function aujPeriksaHonor() {
     if (g.length < 2) return;
     const punya = g.filter(x => auAll.some(u => u.key === AUJ_HONOR_PREFIX + x.key));
     if (punya.length > 1) hasil.push({ tingkat: 'salah', teks: `${aujLabelSesi(r)} · ${aujTglPendek(r.tanggal)}: ruang ini dipakai ${g.length} kelas tetapi punya ${punya.length} sesi honor — pengawas bisa terbayar ganda. Hapus sesi honor yang berlebih di Honor Ujian (honor dibayar sekali per ruang).` });
+  });
+  // Kehadiran SISWA belum lengkap padahal pengawas sudah check-in. Dinilai per RUANG (bukan per pengawas): kehadiran boleh diisi pengawas mana pun,
+  // jadi satu ruang dengan 2 pengawas = satu temuan, dan hilang begitu SEMUA siswa semua kelas ruang itu punya status. Hanya penanda, honor tidak berubah.
+  const dilihatHadir = new Set(), nowM = (typeof menitWIB === 'function') ? menitWIB() : null;
+  allAdmUjian.forEach(r => {
+    if (dilihatHadir.has(r.key)) return;
+    const g = aujGrupRuang(r); g.forEach(x => dilihatHadir.add(x.key));
+    const hon = g.map(x => auAll.find(u => u.key === AUJ_HONOR_PREFIX + x.key)).filter(Boolean);
+    if (!hon.length) return;
+    const selesai = (r.tanggal || '') < today || (r.tanggal === today && nowM != null && aujMenit(r.jamSelesai) != null && nowM > aujMenit(r.jamSelesai));
+    if (!selesai) return;
+    const cin = att.filter(c => hon.some(u => u.key === c.ujianKey)); if (!cin.length) return;
+    const kurang = g.map(x => ({ x, rk: aujRekapHadir(x) })).filter(o => o.rk.total > 0 && o.rk.belum > 0); if (!kurang.length) return;
+    const nama = Array.from(new Set(cin.map(c => c.guru).filter(Boolean))).join(' & ');
+    hasil.push({ tingkat: 'periksa', jenis: 'hadir', tanggal: r.tanggal, teks: `${aujLabelSesi(r)} · ${aujTglPendek(r.tanggal)}: pengawas ${nama} sudah check-in, tetapi kehadiran siswa belum lengkap (${kurang.map(o => (o.x.kelas || '-') + ': ' + o.rk.belum + ' dari ' + o.rk.total + ' belum diisi').join('; ')}). Cukup diisi oleh salah satu pengawas ruang ini; sebaiknya honor ditahan sampai lengkap.` });
   });
   const mb = aujMapelBedaSatuRuang(allAdmUjian);
   if (mb.length) hasil.push({ tingkat: 'periksa', teks: `${mb.length} ruang dipakai kelas dengan mapel berbeda pada jam yang sama (aturan: 1 sesi = 1 mapel = 1 ruang), mis. ${mb.slice(0, 2).map(aujTeksMapelBeda).join('; ')}.` });
