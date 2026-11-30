@@ -116,7 +116,27 @@
       '.bpk-flash{outline:3px solid #f59e0b!important;outline-offset:2px;animation:bpkf 1s ease-in-out 8}' +
       '#page-bukti-pkkm table{width:100%;border-collapse:collapse;font-size:13px}#page-bukti-pkkm th,#page-bukti-pkkm td{border-bottom:1px solid #e5e7eb;padding:6px 8px;text-align:left;vertical-align:top}' +
       '#page-bukti-pkkm th{background:#f3f4f6;font-size:12px}#page-bukti-pkkm input.bpk-ind{width:100%;min-width:130px;padding:5px 7px;border:1px solid #d1d5db;border-radius:6px;font-size:13px}' +
-      '#page-bukti-pkkm .bpk-bar{height:8px;background:#e5e7eb;border-radius:6px;overflow:hidden;margin-top:6px}#page-bukti-pkkm .bpk-bar i{display:block;height:100%;background:#16a34a}';
+      '#page-bukti-pkkm .bpk-bar{height:8px;background:#e5e7eb;border-radius:6px;overflow:hidden;margin-top:6px}#page-bukti-pkkm .bpk-bar i{display:block;height:100%;background:#16a34a}' +
+      /* HP: satu bukti per baris; pita kiri = status Siap; tombol selebar layar */
+      '@media (max-width:768px){' +
+      '#page-bukti-pkkm .card{overflow-x:visible!important}' +
+      '#page-bukti-pkkm table,#page-bukti-pkkm tbody{display:block;width:100%}#page-bukti-pkkm thead{display:none}' +
+      '#page-bukti-pkkm tr{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:2px;align-items:center;padding:12px 0 12px 12px;border-bottom:1px solid #e5e7eb;border-left:4px solid #e5e7eb}' +
+      '#page-bukti-pkkm tr:has(input[type=checkbox]:checked){border-left-color:#16a34a}' +
+      '#page-bukti-pkkm td{display:block;border:0!important;padding:0!important;position:static!important;width:auto!important;min-width:0!important;grid-column:1/-1}' +
+      '#page-bukti-pkkm td:nth-child(1){font-size:14px;line-height:1.35}' +
+      '#page-bukti-pkkm td:nth-child(2){font-size:12px;color:#6b7280;line-height:1.35}#page-bukti-pkkm td:nth-child(2):before{content:"Letak: "}' +
+      '#page-bukti-pkkm td:nth-child(3){grid-column:1;margin-top:8px}' +
+      '#page-bukti-pkkm td:nth-child(3):before{content:"Untuk indikator";display:block;font-size:12px;color:#6b7280;margin-bottom:2px}' +
+      '#page-bukti-pkkm td:nth-child(4){grid-column:2;margin-top:8px;align-self:end;display:flex;align-items:center;gap:6px}' +
+      '#page-bukti-pkkm td:nth-child(4):after{content:"Siap";font-size:13px;font-weight:600}' +
+      '#page-bukti-pkkm td:nth-child(4) input{width:24px!important;height:24px!important;accent-color:#16a34a}' +
+      '#page-bukti-pkkm td:nth-child(5){margin-top:10px}' +
+      '#page-bukti-pkkm td:nth-child(5) .btn{width:100%;min-height:44px!important;font-size:14px!important;justify-content:center}' +
+      '#page-bukti-pkkm input.bpk-ind{min-width:0;min-height:40px;font-size:14px}' +
+      'body.dark-mode #page-bukti-pkkm tr{border-bottom-color:#334155;border-left-color:#334155}' +
+      'body.dark-mode #page-bukti-pkkm tr:has(input[type=checkbox]:checked){border-left-color:#34d399}' +
+      'body.dark-mode #page-bukti-pkkm td:nth-child(2),body.dark-mode #page-bukti-pkkm td:nth-child(3):before{color:#94a3b8}}';
     document.head.appendChild(s);
   }
 
@@ -355,13 +375,18 @@
     aturMenu();
   }
 
+  // Judul topbar: diisi ulang sebentar karena kode lain bisa menimpanya kembali jadi "Dashboard".
+  function isiJudul() {
+    var h = $('page-' + PAGE), t = $('pageTitle');
+    if (t && h && !h.classList.contains('hidden') && t.textContent.indexOf('Bukti PKKM') !== 0) t.textContent = 'Bukti PKKM';
+  }
   var terakhirBuka = 0, navAsli = window.navigateTo;
   if (typeof navAsli === 'function') {
     window.navigateTo = function (page) {
       var hasil = navAsli.apply(this, arguments);
       if (page === PAGE) {
         var skr = Date.now();   // cegah render ganda bila klik menu juga ditangani pendengar lain
-        if (skr - terakhirBuka > 400) { terakhirBuka = skr; var t = $('pageTitle'); if (t) t.textContent = 'Bukti PKKM'; D = muat(); render(); }
+        if (skr - terakhirBuka > 400) { terakhirBuka = skr; isiJudul(); [80, 400, 1200].forEach(function (ms) { setTimeout(isiJudul, ms); }); D = muat(); render(); }
       }
       return hasil;
     };
