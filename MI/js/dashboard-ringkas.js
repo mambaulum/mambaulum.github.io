@@ -307,8 +307,8 @@
       html += kartu('🎒 Kehadiran Siswa', [
         { nama: 'Hadir', n: s.c.H, warna: HIJAU }, { nama: 'Izin', n: s.c.I, warna: BIRU },
         { nama: 'Sakit', n: s.c.S, warna: KUNING }, { nama: 'Alpha', n: s.c.A, warna: MERAH }
-      ], s.total ? Math.round(s.c.H / s.total * 100) + '%' : '-', 'hadir',
-      s.kelasTotal ? s.kelasSudah + ' dari ' + s.kelasTotal + ' kelas sudah diabsen' : '');
+      ], s.total ? Math.round(s.c.H / s.total * 100) + '%' : (hariUjian() ? 'Ujian' : '-'), 'hadir',
+      (!s.total && hariUjian()) ? 'Hari ujian: daftar hadir ada di Administrasi Ujian (tab Pantau)' : (s.kelasTotal ? s.kelasSudah + ' dari ' + s.kelasTotal + ' kelas sudah diabsen' : ''));
 
       var g = hitungGuru();
       // v8.474: sebelum jam masuk (waktu mulai paling awal di Pengaturan Jam) guru berjadwal yang belum absen berstatus "Menunggu" (abu-abu);

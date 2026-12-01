@@ -540,6 +540,49 @@ function aujHadirSemua() {
   aujPeserta(rec.kelas, rec).forEach(p => { aujHadir[p.key] = 'H'; });
   aujRenderTab();
 }
+// ---------- Salin kehadiran ujian -> ABSENSI HARIAN siswa ----------
+// Supaya kehadiran siswa di hari ujian ikut terhitung di Dashboard, KPI, Portal, dan rekap (yang membaca node `attendance`).
+// Aturan: (1) satu kelas bisa punya beberapa sesi di hari yang sama -> digabung per siswa (H > S > I > A);
+//         (2) HANYA mengisi siswa yang BELUM punya status di absensi harian kelas itu (isian wali/guru tidak ditimpa);
+//         (3) bila belum ada catatan absensi harian kelas & tanggal itu, dibuatkan baru (atas nama pengawas yang menyimpan);
+//         (4) best-effort: gagal (mis. izin akses) TIDAK menggagalkan penyimpanan daftar hadir ujian.
+// Ubah ke false untuk mematikan fitur ini.
+const AUJ_SALIN_KE_ABSENSI_HARIAN = true;
+function aujGabungHadirKelasHari(rec) {
+  const rank = { H: 4, S: 3, I: 2, A: 1 }, out = {};
+  (allAdmUjian || []).filter(x => x && x.kelas === rec.kelas && x.tanggal === rec.tanggal).forEach(x => {
+    const st = x.key === rec.key ? rec.hadirPeserta : x.hadirPeserta;
+    Object.keys(st || {}).forEach(k => { const v = st[k]; if (rank[v] && (!out[k] || rank[v] > rank[out[k]])) out[k] = v; });
+  });
+  return out;
+}
+function aujSalinKeAbsensiHarian(rec) {
+  try {
+    if (!AUJ_SALIN_KE_ABSENSI_HARIAN || !rec || !rec.kelas || !aujAdaTanggal(rec.tanggal) || typeof db === 'undefined' || !db) return;
+    const hadir = aujGabungHadirKelasHari(rec);
+    if (!Object.keys(hadir).length) return;
+    const tgl = rec.tanggal, kelas = rec.kelas;
+    const gagal = err => { console.warn('[administrasi-ujian] salin ke absensi harian gagal', err); toast('ℹ️ Kehadiran ujian tersimpan, tetapi belum bisa disalin ke absensi harian' + (err && err.message ? ' (' + err.message + ')' : '') + '.', true, 6000); };
+    const selesai = () => { try { if (typeof reloadDataset === 'function') reloadDataset('attendance', function () { if (typeof loadAttendance === 'function') loadAttendance(); }); } catch (e) { /* abaikan */ } };
+    db.ref('attendance').orderByChild('tanggal').equalTo(tgl).once('value', snap => {
+      let key = null; snap.forEach(c => { if ((c.val() || {}).kelas === kelas) key = c.key; });
+      const sekarang = new Date().toISOString();
+      if (key) {
+        db.ref('attendance/' + key).transaction(cur => {
+          if (!cur) return;   // catatan hilang di tengah jalan: batal
+          const d = Object.assign({}, cur.data || {}); let tambah = 0;
+          Object.keys(hadir).forEach(k => { if (!d[k]) { d[k] = hadir[k]; tambah++; } });
+          if (!tambah) return;   // tidak ada yang perlu diisi: jangan menulis
+          return Object.assign({}, cur, { data: d, updatedAt: sekarang });
+        }, err => { if (err) gagal(err); else selesai(); });
+      } else {
+        db.ref('attendance').push().set({ tanggal: tgl, kelas, guru: currentUser.name, guruKey: currentUser.key, data: hadir,
+          tahunAjaran: (typeof currentTahunAjaran !== 'undefined' && currentTahunAjaran) || rec.tahunAjaran || '', updatedAt: sekarang },
+        err => { if (err) gagal(err); else selesai(); });
+      }
+    }, gagal);
+  } catch (e) { console.warn('[administrasi-ujian] salin ke absensi harian', e); }
+}
 function aujSimpanHadir() {
   const rec = aujRec(); if (!rec) return;
   const sah = {}; aujPeserta(rec.kelas, rec).forEach(p => { if (aujHadir[p.key]) sah[p.key] = aujHadir[p.key]; });   // buang siswa yang sudah tidak ada
@@ -548,7 +591,7 @@ function aujSimpanHadir() {
     const pw = {}; if (rec.pengawas1 && aujHadirPengawas.p1) pw.p1 = true; if (rec.pengawas2 && aujHadirPengawas.p2) pw.p2 = true;
     patch.pengawasHadir = Object.keys(pw).length ? pw : null;
   }
-  aujTulis(patch, '✅ Kehadiran tersimpan!', 'simpan_hadir_ujian');
+  aujTulis(patch, '✅ Kehadiran tersimpan!', 'simpan_hadir_ujian', aujSalinKeAbsensiHarian);   // lalu salin ke absensi harian (hanya siswa yang belum punya status)
 }
 
 // =====================================================
