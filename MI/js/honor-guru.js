@@ -785,6 +785,43 @@
     // sumber = { journals, events, ujian, ekskulPic, religiPerGuru } -- semuanya SUDAH disaring periode & tahun ajaran (& guru, untuk slip).
     // Kunci grup = guruKey lewat honorBuatResolver() (sama untuk semua sumber supaya satu guru tidak pecah jadi 2 baris).
     // Honor "Dinas Luar Kepala" (event dengan guruKey 'kepsek') TIDAK jadi baris guru: dijumlahkan di dlKepala.
+    // ---- HONOR KEHADIRAN HARI NON-KBM ----
+    // Agenda Kalender Akademik jenis 'nonkbm' boleh punya `honorHadir` (Rp per guru per hari). Setiap guru yang punya catatan absen
+    // 'Datang' pada tanggal itu otomatis mendapat honor tersebut (satu kali per guru per tanggal), tanpa sesi Lembur/Rapat.
+    // Hasilnya berupa pseudo-event yang ikut dijumlahkan di kolom Event/Lembur lewat honorKelompokkan -> sama di Rekap, Slip, dan PDF.
+    // Libur menang bila bertumpuk; entri Non-KBM yang tumpang tindih dipakai nominal terbesar (tidak dobel). Hari Minggu tidak dihitung.
+    let _nonKbmKalenderDicoba = false;
+    function honorNonKbmEvents(year, month) {
+      try {
+        const pre = String(year) + '-' + String(month).padStart(2, '0');
+        if (!_nonKbmKalenderDicoba && typeof lazyLoadedSet !== 'undefined' && !lazyLoadedSet.has('kalenderAkademik') && typeof ensureLazyDatasets === 'function') {
+          _nonKbmKalenderDicoba = true;   // kalender dimuat malas: muat sekali, lalu gambar ulang rekap
+          ensureLazyDatasets(['kalenderAkademik'], () => { try { renderHonor(); } catch (e) { /* abaikan */ } });
+        }
+        const hari = {};   // tanggal -> nominal
+        (allKalenderAkademik || []).forEach(k => {
+          if (!k || k.jenis !== 'nonkbm') return;
+          const nom = Number(k.honorHadir); if (!(nom > 0)) return;
+          const r = rentangLiburValid(k); if (!r) return;
+          for (let t = Date.parse(r.mulai + 'T00:00:00Z'); t <= Date.parse(r.selesai + 'T00:00:00Z'); t += 86400000) {
+            const d = new Date(t).toISOString().slice(0, 10);
+            if (d.slice(0, 7) !== pre) continue;
+            if (typeof hariLiburSinkron === 'function' && hariLiburSinkron(d)) continue;   // Minggu / libur
+            hari[d] = Math.max(hari[d] || 0, nom);
+          }
+        });
+        if (!Object.keys(hari).length) return [];
+        const resolve = honorBuatResolver(), sudah = {}, out = [];
+        (allTeacherAttendance || []).forEach(a => {
+          if (!a || a.type !== 'Datang' || !hari[a.tanggal] || !sesuaiTahunAjaranTermasukDataLama(a)) return;
+          const g = (allGuru || []).find(x => a.guruKey ? x.key === a.guruKey : x.name === a.guru);
+          if (g && g.role !== 'guru' && g.role !== 'wali_kelas') return;   // hanya guru & wali kelas
+          const gk = resolve(a.guruKey, a.guru), id = gk + '|' + a.tanggal; if (sudah[id]) return; sudah[id] = 1;
+          out.push({ guruKey: a.guruKey, guru: a.guru, tanggal: a.tanggal, honor: hari[a.tanggal], nama: 'Hari Non-KBM' });
+        });
+        return out;
+      } catch (e) { console.warn('[honor] honorNonKbmEvents', e); return []; }
+    }
     function honorKelompokkan(sumber) {
       const resolveGuruKey = honorBuatResolver();
       const groupedJurnal = {}, groupedEvents = {}, groupedUjian = {}, groupedEkskulPic = {}, dlKepala = { jumlah: 0, honor: 0 };
@@ -889,7 +926,7 @@
       // tidak coba cari guruKey lewat nama via allGuru (guru itu sendiri PASTI unik by key),
       // baru fallback ke nama mentah kalau memang tidak ketemu guru manapun dgn nama itu.
       const bentrokJam = honorCariBentrok(filteredUjian, filteredEvents, filteredJournals, () => renderHonor());   // penanda saja; tidak mengubah angka honor
-      const grup = honorKelompokkan({ journals: filteredJournals, events: filteredEvents, ujian: filteredUjian, ekskulPic: filteredEkskulPic, religiPerGuru: hs.hasil.perGuru });   // religi: { gk: { nama, dluha, dzuhur } } sudah lolos check-in/jam/kelengkapan
+      const grup = honorKelompokkan({ journals: filteredJournals, events: filteredEvents.concat(honorNonKbmEvents(year, month)), ujian: filteredUjian, ekskulPic: filteredEkskulPic, religiPerGuru: hs.hasil.perGuru });   // religi: { gk: { nama, dluha, dzuhur } } sudah lolos check-in/jam/kelengkapan
       const { groupedJurnal, groupedReligi, groupedEvents, groupedUjian, groupedEkskulPic, dlKepala } = grup;
       const rates = v4GetHonorRates(), HONOR_KEPSEK = rates.kepsek, HONOR_KETUA_YAYASAN = rates.yayasan;   // diatur Admin di Tarif Honor Terpusat
       const allTeacherKeys = honorKunciGuru(grup, guruAktifTunjangan);
@@ -1301,7 +1338,7 @@
       const fEkskulPic = allEkskulPicHonor.filter(x => cocokSaya(x) && inBulan(x.tanggal) && sesuaiTahunAjaranTermasukDataLama(x));
       const rates = v4GetHonorRates();
       // Agregasi lewat util yang SAMA dengan rekap Admin & PDF (honorKelompokkan + honorRincianGuru), hanya dengan data milik guru ini.
-      const grupSaya = honorKelompokkan({ journals: fJournals, events: fEvents, ujian: fUjian, ekskulPic: fEkskulPic, religiPerGuru: { [kunciSaya]: sholatSaya } });
+      const grupSaya = honorKelompokkan({ journals: fJournals, events: fEvents.concat(honorNonKbmEvents(year, month).filter(cocokSaya)), ujian: fUjian, ekskulPic: fEkskulPic, religiPerGuru: { [kunciSaya]: sholatSaya } });
       const ring = honorRincianGuru(kunciSaya, grupSaya, rates, namaSaya);
       const reguler = ring.j.reguler, nonReguler = ring.j.nonReguler, ekstra = ring.j.ekstra, ekstraHonor = ring.j.ekstraHonor;
       const dluha = ring.r.dluha, dzuhur = ring.r.dzuhur;   // dari check-in petugas yang lolos pemeriksaan

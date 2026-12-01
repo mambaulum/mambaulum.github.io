@@ -480,7 +480,7 @@
 
       // Pengelompokan & rumus honor memakai util yang SAMA dengan layar Honor, Slip, dan PDF (js/honor-guru.js: honorKelompokkan, honorKunciGuru,
       // honorRincianGuru) -- total laporan cetak selalu sama dengan yang tampil di layar Honor untuk bulan yang sama.
-      const grup = honorKelompokkan({ journals: filteredJournals, events: filteredEvents, ujian: filteredUjian, ekskulPic: filteredEkskulPic, religiPerGuru: hs.hasil.perGuru });
+      const grup = honorKelompokkan({ journals: filteredJournals, events: filteredEvents.concat(typeof honorNonKbmEvents === 'function' ? honorNonKbmEvents(year, monthStr) : []), ujian: filteredUjian, ekskulPic: filteredEkskulPic, religiPerGuru: hs.hasil.perGuru });
       const dlKepalaReport = grup.dlKepala;   // Dinas Luar Kepala -> digabung ke baris Kepala Madrasah (sama seperti renderHonor)
 
       const rates = v4GetHonorRates(), HONOR_KEPSEK_REPORT = rates.kepsek, HONOR_KETUA_YAYASAN_REPORT = rates.yayasan;

@@ -233,11 +233,17 @@
     try { if (typeof sesiUjianPadaTanggal === 'function') return !!sesiUjianPadaTanggal(tanggalHariIni()); } catch (e) { /* abaikan */ }
     return false;
   }
+  // Hari Non-KBM (Kalender Akademik jenis 'nonkbm'): tidak ada pelajaran, guru tetap wajib masuk.
+  function hariNonKbm() {
+    try { if (typeof hariNonKbmSinkron === 'function') return !!hariNonKbmSinkron(tanggalHariIni()); } catch (e) { /* abaikan */ }
+    return false;
+  }
   function hitungJurnal() {
     var today = tanggalHariIni(), ta = tAjaran(), hari = hariIniNama(), sudahIsi = {};
     if (hariLibur()) return { c: { terisi: 0, belum: 0, akan: 0 }, total: 0, libur: true };
     // Hari ujian: jurnal mengajar memang diblokir di app.js, jadi jangan tampilkan "Belum diisi" palsu.
     if (hariUjian()) return { c: { terisi: 0, belum: 0, akan: 0 }, total: 0, libur: false, ujian: true };
+    if (hariNonKbm()) return { c: { terisi: 0, belum: 0, akan: 0 }, total: 0, libur: false, nonkbm: true };
     arr(typeof allJournals !== 'undefined' ? allJournals : []).forEach(function (j) {
       if (!j || j.tanggal !== today || (ta && j.tahunAjaran !== ta) || j.status === 'ditolak') return;
       sudahIsi[String(j.kelas) + '|' + String(j.jam_ke)] = true;
@@ -307,8 +313,8 @@
       html += kartu('🎒 Kehadiran Siswa', [
         { nama: 'Hadir', n: s.c.H, warna: HIJAU }, { nama: 'Izin', n: s.c.I, warna: BIRU },
         { nama: 'Sakit', n: s.c.S, warna: KUNING }, { nama: 'Alpha', n: s.c.A, warna: MERAH }
-      ], s.total ? Math.round(s.c.H / s.total * 100) + '%' : (hariUjian() ? 'Ujian' : '-'), 'hadir',
-      (!s.total && hariUjian()) ? 'Hari ujian: daftar hadir ada di Administrasi Ujian (tab Pantau)' : (s.kelasTotal ? s.kelasSudah + ' dari ' + s.kelasTotal + ' kelas sudah diabsen' : ''));
+      ], s.total ? Math.round(s.c.H / s.total * 100) + '%' : (hariUjian() ? 'Ujian' : (hariNonKbm() ? 'Non-KBM' : '-')), 'hadir',
+      (!s.total && hariUjian()) ? 'Hari ujian: daftar hadir ada di Administrasi Ujian (tab Pantau)' : (!s.total && hariNonKbm()) ? 'Hari Non-KBM: tidak ada pelajaran' : (s.kelasTotal ? s.kelasSudah + ' dari ' + s.kelasTotal + ' kelas sudah diabsen' : ''));
 
       var g = hitungGuru();
       // v8.474: sebelum jam masuk (waktu mulai paling awal di Pengaturan Jam) guru berjadwal yang belum absen berstatus "Menunggu" (abu-abu);
@@ -330,8 +336,8 @@
       html += kartu('📓 Jurnal Hari Ini', [
         { nama: 'Terisi', n: j.c.terisi, warna: HIJAU }, { nama: 'Belum diisi', n: j.c.belum, warna: MERAH },
         { nama: 'Akan datang', n: j.c.akan, warna: ABU }
-      ], j.libur ? 'Libur' : (j.ujian ? 'Ujian' : (j.total ? j.c.terisi + '/' + j.total : '-')), 'jam',
-      j.libur ? 'Hari libur (Kalender Akademik)' : (j.ujian ? 'Hari ujian: jurnal mengajar tidak diisi' : (j.total ? '' : 'Tidak ada jadwal hari ini')));
+      ], j.libur ? 'Libur' : (j.ujian ? 'Ujian' : (j.nonkbm ? 'Non-KBM' : (j.total ? j.c.terisi + '/' + j.total : '-'))), 'jam',
+      j.libur ? 'Hari libur (Kalender Akademik)' : (j.ujian ? 'Hari ujian: jurnal mengajar tidak diisi' : (j.nonkbm ? 'Hari Non-KBM: tidak ada pelajaran, guru tetap masuk' : (j.total ? '' : 'Tidak ada jadwal hari ini'))));
 
       var p = hitungPetugas();
       if (p) {

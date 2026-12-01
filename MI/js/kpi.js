@@ -516,8 +516,8 @@
       inf = hitungInfaq(allInfaqSiswa, allSiswa, KELAS_LIST, weeks, iuranGratis);
       if (weeks.length) infaqBerjalan = tglLokal(mingguKeTanggal(weeks[weeks.length - 1]).minggu) >= today;   // minggu terakhir belum selesai
     } catch (e) { inf = null; }
-    // Hari ujian: jurnal mengajar diblokir di app.js, jadi tanggal itu tidak dihitung sebagai jurnal yang kosong.
-    var hariLaluJurnal = hariLalu.filter(function (d) { try { return !(typeof sesiUjianPadaTanggal === 'function' && sesiUjianPadaTanggal(d)); } catch (e) { return true; } });
+    // Hari ujian & hari Non-KBM: jurnal mengajar diblokir di app.js, jadi tanggal itu tidak dihitung sebagai jurnal yang kosong.
+    var hariLaluJurnal = hariLalu.filter(function (d) { try { return !((typeof sesiUjianPadaTanggal === 'function' && sesiUjianPadaTanggal(d)) || (typeof hariNonKbmSinkron === 'function' && hariNonKbmSinkron(d))); } catch (e) { return true; } });
     var jur = hitungJurnal(allJadwal, allJournals, hariLaluJurnal, allTeacherAttendance);
     var gr = hitungGuru(allTeacherAttendance, guruList, yms, hariSetLalu);
     if (!adaAbsenGuru()) { gr.hadirPct = null; gr.telatPct = null; gr.tanpaPulangPct = null; }   // jangan tampil 0% yang menyesatkan saat datanya belum ada

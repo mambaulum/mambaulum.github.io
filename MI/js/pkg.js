@@ -1,7 +1,7 @@
 /* ============================================================
-   SI MAMBA - js/pkg.js  (v99: tab Supervisi punya tombol "Cetak Rekap Supervisi" (lanskap): tiap guru yang boleh Anda lihat, pertemuan awal, skor aspek per komponen (T/S/B), umpan balik, status, dan jumlah per komponen; v98: tombol "Cetak Laporan Ringkas" di tab Ringkasan (Admin/Kepala): satu laporan A4 tanpa nama guru berisi jumlah guru, status, nilai rata-rata, distribusi predikat, rata-rata per komponen, dan 3 komponen terendah; v97: form penilaian memuat data Supervisi dan menampilkan usulan skor dari lembar penanda pengamatan/butir Supervisi (blok "Pengamatan / supervisi", tombol Pakai saran, ikut "Pakai semua saran"); indikator yang hanya berbukti angket kini ikut dihitung pada "indikator sudah punya bukti"; v96: tombol "Pakai usulan skor" di tab Rekap Bukti: mengisi indikator kosong pada draf penilaian semua guru yang boleh dinilai (Kepala/penilai) dari usulan skor tarikan, tanpa menimpa skor/catatan yang ada, status draf; v95: tab baru "Rekap Bukti" (Admin/Kepala): tarik bukti otomatis untuk SEMUA guru sekaligus (2 guru paralel, bisa dihentikan, guru berpenilaian final dilewati), tabel rekap guru x sumber dengan usulan skor, filter "perlu perhatian", tarik ulang per guru, unduh Excel dan cetak/PDF; inti tarikan dipisah menjadi tarikInti/terapkanTarik dan dipakai bersama tombol per guru; memakai field bukti yang sudah ada, tanpa perubahan Firebase Rules; v93: kartu "Angket sejawat untuk Anda isi" membaca status sudah-isi dari server (anak 'at' pada jawaban), tidak hanya dari catatan perangkat, sehingga tidak muncul lagi bila diisi dari perangkat lain; v92: anjuran status WA merujuk tombol "Simpan bukti sebagai gambar" di angket.html; v91: teks pesan WA angket dan pengingat dipersingkat; tombol per penerima belum mengisi menjadi "Kirim ulang tautan" (tautan sekali pakai yang sama dikirim lagi ke WA); v90: antrean WA angket melewati penerima yang sudah tercatat di database (tidak ada pesan ganda untuk satu guru, lintas sesi dan lintas kelas); v89: pesan WA angket dan pengingat ke wali memuat anjuran mengunggah bukti selesai mengisi (tangkapan layar halaman konfirmasi, tanpa tautan) sebagai status WhatsApp; v88: tombol Ingatkan guru untuk dokumen luar aplikasi yang belum lengkap (notifikasi dalam aplikasi, jeda 6 jam per guru); v87: kirim angket/ingatkan ke wali memakai satu tab WhatsApp bernama tetap (kirimWaTab), fallback kirimWA; v86: pilihan Jenis dokumen (SK kegiatan, piagam, surat tugas, dst.) pada tambah bukti dokumen, disimpan sebagai awalan judul "[Jenis] judul" (tanpa field baru, tanpa perubahan Rules), tampil sebagai label di daftar bukti dan rekap jenis di kartu Bukti dokumen luar aplikasi; v84: kartu Bukti dokumen dari luar aplikasi (indikator 8.1, 10.2, 10.4, 10.7, 10.8, 14.1, 14.3; v85: nama dokumen disamakan dengan instrumen) di halaman Bukti, terisi otomatis dari bukti dokumen bertautan; tanpa perubahan Rules; v83: kartu Surat PKG di tab Pengaturan lewat js/pkg-surat.js (surat tugas penilai, pemberitahuan jadwal pengamatan, berita acara pertemuan; QR Kepala; tanpa perubahan Rules); v82: Lembar Observasi: badge komponen kini menghitung hanya catatan jenis Observasi (sama dengan bar atas) dan indikator yang belum punya catatan observasi diberi tanda; v81: Ajukan menampilkan konfirmasi bila ada indikator berskor 1-2 yang belum punya bukti (tidak memblokir); v80: hitung angket per jenis dibungkus try/catch (tarikAngket dibatalkan utuh dengan pesan jelas bila ada jenis rusak; peta angket di wawancara melewati jenis rusak), Bagi otomatis: jadwal dilewati bila periode sudah berakhir dan jadwal bentrok diberi tahu; v79: Lembar Observasi: skor usulan juga diambil dari butir Supervisi (Tahap 2) bila indikator tak punya lembar penanda, indikator yang tidak teramati diberi keterangan "dinilai dari dokumen atau wawancara", catatan pengamatan ganda tidak lagi tercetak (hanya yang terbaru) dan simpan pengamatan yang sama dua kali ditolak; v78: kolom Skor Lembar Observasi memakai skor akhir penilai (usulan penanda bertanda * bila belum dinilai), semua 37 indikator pengamatan terisi; logo/logo-lembaga.png diganti versi kecil (20 KB, sebelumnya 831 KB) sehingga kop cetak ringan; v77: tombol Cetak skor sementara (menu Lainnya di daftar guru & bar bawah form penilaian; draft/belum lengkap, tanda air, tanpa QR); v75: cetak Lembar Observasi memuat bukti dulu & mengisi kolom Skor/Catatan dari hasil pengamatan; Kesimpulan observasi kini di Firebase pkg_v4_obskes/{periodeId}/{guruKey} {baik, perbaikan, tindak, diperbarui, diperbaruiOleh} (lihat rules-obskes-pkg.txt); v73/v72: Observasi, kartu Kesimpulan observasi dengan usulan otomatis dari lembar penanda dan tercetak di Lembar Observasi; catatan kejadian di lembar penanda pengamatan kelas terisi otomatis dari penanda yang dicentang (tidak menimpa ketikan sendiri); tombol Isi otomatis pada form Tambah catatan observasi (judul + kerangka catatan dari jadwal, data SI MAMBA, indikator); v71: kolom progres khusus di tab Supervisi, Wawancara, Observasi, Angket, dan tab baru Penilaian Diri (dibaca per bagian, bukan seluruh Kelengkapan); tanda umur data ("data dimuat 25 menit lalu") di Kelengkapan dan tab; tab terakhir diingat per pengguna di perangkat; cadangan JSON per periode di tab Pengaturan; v70: kolom Teman sejawat di Kelengkapan (Ringkasan) diperbarui otomatis: saat tab Ringkasan dibuka, saat sejawat ditunjuk atau dibatalkan, dan saat form Wawancara guru itu dibuka; v69: tab Bukti (Isian Bukti langsung dari menu PKG, daftar guru + kotak cari nama); v68: tab Observasi dan tab Angket langsung dari menu PKG (daftar guru + tombol Buka, pola sama dengan Supervisi/Wawancara; halaman Observasi berisi indikator pengamatan + lembar penanda + catatan fakta, halaman Angket berisi pengelolaan angket online); tanpa perubahan Rules; v66: Kelengkapan PKG: tombol Unduh Excel, tampil kartu per guru di HP, tombol Ingatkan hanya bila ada tujuan nyata + jeda 6 jam, kolom tidak terbaca (Rules) tidak dihitung lengkap; v58-v65: pembaruan lain yang tidak dicatat di header ini; v57: tabel Kelengkapan PKG per guru di tab Ringkasan (Admin/Kepala); tab Supervisi dan Wawancara langsung dari menu PKG; bilah tombol Simpan/Cetak supervisi dan wawancara menempel di bawah layar (sticky); Tahap 1 supervisi punya pilihan cepat + isian otomatis Perangkat dan Waktu/cara pengamatan, nama sejawat tersimpan otomatis setelah Tunjuk; memilih guru di dropdown Tunjuk sejawat tidak lagi dianggap perubahan belum disimpan + nama otomatis mengisi kolom nama narasumber sejawat; v56: wawancara teman sejawat diisi sendiri oleh guru yang ditunjuk, Kepala/wakil tetap diwawancarai; v54: Pengendalian D + catatan sampel terisi dari hasil verifikasi, SK Penetapan: Ditetapkan di dari profil + dasar hukum awal; v53: usulan kalimat Tahap 3 supervisi dari nilai Tahap 2; v52: tombol Ganti Kunci Kepala + tawaran otomatis saat ditolak; v51: simpan draf ditolak -> tulis per bagian + diagnosa bagian yang ditolak; v50: cek panjang catatan sebelum simpan; v49: tombol Ingatkan, salin penilai dari periode lain; v48: penetapan massal Kepala, kotak Langkah berikutnya untuk Admin/Kepala, tombol Unduh Excel; v47: catatan indikator maks. 1000 karakter sesuai Rules; v46: formulir keberatan di halaman + Tarik Kembali pengajuan; v45: menu disederhanakan - guru/penilai tanpa tab, satu tombol utama per baris, kotak Langkah berikutnya; tanpa perubahan Rules)
+   SI MAMBA - js/pkg.js  (v100: dua versi instrumen. Instrumen baru Kemenag Jember (83 indikator, js/data-pkg-mi.js); penilaian yang sudah ditetapkan tetap memakai instrumen lama (66 indikator, js/data-pkg-mi-v1.js, wajib dimuat sebelum pkg.js); versi disimpulkan dari status + kunci skor (tanpa field baru, tanpa perubahan Rules); kartu "Instrumen PKG baru" di tab Pengaturan mengembalikan penilaian diajukan/disetujui ke draft; v99: tab Supervisi punya tombol "Cetak Rekap Supervisi" (lanskap): tiap guru yang boleh Anda lihat, pertemuan awal, skor aspek per komponen (T/S/B), umpan balik, status, dan jumlah per komponen; v98: tombol "Cetak Laporan Ringkas" di tab Ringkasan (Admin/Kepala): satu laporan A4 tanpa nama guru berisi jumlah guru, status, nilai rata-rata, distribusi predikat, rata-rata per komponen, dan 3 komponen terendah; v97: form penilaian memuat data Supervisi dan menampilkan usulan skor dari lembar penanda pengamatan/butir Supervisi (blok "Pengamatan / supervisi", tombol Pakai saran, ikut "Pakai semua saran"); indikator yang hanya berbukti angket kini ikut dihitung pada "indikator sudah punya bukti"; v96: tombol "Pakai usulan skor" di tab Rekap Bukti: mengisi indikator kosong pada draf penilaian semua guru yang boleh dinilai (Kepala/penilai) dari usulan skor tarikan, tanpa menimpa skor/catatan yang ada, status draf; v95: tab baru "Rekap Bukti" (Admin/Kepala): tarik bukti otomatis untuk SEMUA guru sekaligus (2 guru paralel, bisa dihentikan, guru berpenilaian final dilewati), tabel rekap guru x sumber dengan usulan skor, filter "perlu perhatian", tarik ulang per guru, unduh Excel dan cetak/PDF; inti tarikan dipisah menjadi tarikInti/terapkanTarik dan dipakai bersama tombol per guru; memakai field bukti yang sudah ada, tanpa perubahan Firebase Rules; v93: kartu "Angket sejawat untuk Anda isi" membaca status sudah-isi dari server (anak 'at' pada jawaban), tidak hanya dari catatan perangkat, sehingga tidak muncul lagi bila diisi dari perangkat lain; v92: anjuran status WA merujuk tombol "Simpan bukti sebagai gambar" di angket.html; v91: teks pesan WA angket dan pengingat dipersingkat; tombol per penerima belum mengisi menjadi "Kirim ulang tautan" (tautan sekali pakai yang sama dikirim lagi ke WA); v90: antrean WA angket melewati penerima yang sudah tercatat di database (tidak ada pesan ganda untuk satu guru, lintas sesi dan lintas kelas); v89: pesan WA angket dan pengingat ke wali memuat anjuran mengunggah bukti selesai mengisi (tangkapan layar halaman konfirmasi, tanpa tautan) sebagai status WhatsApp; v88: tombol Ingatkan guru untuk dokumen luar aplikasi yang belum lengkap (notifikasi dalam aplikasi, jeda 6 jam per guru); v87: kirim angket/ingatkan ke wali memakai satu tab WhatsApp bernama tetap (kirimWaTab), fallback kirimWA; v86: pilihan Jenis dokumen (SK kegiatan, piagam, surat tugas, dst.) pada tambah bukti dokumen, disimpan sebagai awalan judul "[Jenis] judul" (tanpa field baru, tanpa perubahan Rules), tampil sebagai label di daftar bukti dan rekap jenis di kartu Bukti dokumen luar aplikasi; v84: kartu Bukti dokumen dari luar aplikasi (indikator 8.1, 10.2, 10.4, 10.7, 10.8, 14.1, 14.3; v85: nama dokumen disamakan dengan instrumen) di halaman Bukti, terisi otomatis dari bukti dokumen bertautan; tanpa perubahan Rules; v83: kartu Surat PKG di tab Pengaturan lewat js/pkg-surat.js (surat tugas penilai, pemberitahuan jadwal pengamatan, berita acara pertemuan; QR Kepala; tanpa perubahan Rules); v82: Lembar Observasi: badge komponen kini menghitung hanya catatan jenis Observasi (sama dengan bar atas) dan indikator yang belum punya catatan observasi diberi tanda; v81: Ajukan menampilkan konfirmasi bila ada indikator berskor 1-2 yang belum punya bukti (tidak memblokir); v80: hitung angket per jenis dibungkus try/catch (tarikAngket dibatalkan utuh dengan pesan jelas bila ada jenis rusak; peta angket di wawancara melewati jenis rusak), Bagi otomatis: jadwal dilewati bila periode sudah berakhir dan jadwal bentrok diberi tahu; v79: Lembar Observasi: skor usulan juga diambil dari butir Supervisi (Tahap 2) bila indikator tak punya lembar penanda, indikator yang tidak teramati diberi keterangan "dinilai dari dokumen atau wawancara", catatan pengamatan ganda tidak lagi tercetak (hanya yang terbaru) dan simpan pengamatan yang sama dua kali ditolak; v78: kolom Skor Lembar Observasi memakai skor akhir penilai (usulan penanda bertanda * bila belum dinilai), semua 37 indikator pengamatan terisi; logo/logo-lembaga.png diganti versi kecil (20 KB, sebelumnya 831 KB) sehingga kop cetak ringan; v77: tombol Cetak skor sementara (menu Lainnya di daftar guru & bar bawah form penilaian; draft/belum lengkap, tanda air, tanpa QR); v75: cetak Lembar Observasi memuat bukti dulu & mengisi kolom Skor/Catatan dari hasil pengamatan; Kesimpulan observasi kini di Firebase pkg_v4_obskes/{periodeId}/{guruKey} {baik, perbaikan, tindak, diperbarui, diperbaruiOleh} (lihat rules-obskes-pkg.txt); v73/v72: Observasi, kartu Kesimpulan observasi dengan usulan otomatis dari lembar penanda dan tercetak di Lembar Observasi; catatan kejadian di lembar penanda pengamatan kelas terisi otomatis dari penanda yang dicentang (tidak menimpa ketikan sendiri); tombol Isi otomatis pada form Tambah catatan observasi (judul + kerangka catatan dari jadwal, data SI MAMBA, indikator); v71: kolom progres khusus di tab Supervisi, Wawancara, Observasi, Angket, dan tab baru Penilaian Diri (dibaca per bagian, bukan seluruh Kelengkapan); tanda umur data ("data dimuat 25 menit lalu") di Kelengkapan dan tab; tab terakhir diingat per pengguna di perangkat; cadangan JSON per periode di tab Pengaturan; v70: kolom Teman sejawat di Kelengkapan (Ringkasan) diperbarui otomatis: saat tab Ringkasan dibuka, saat sejawat ditunjuk atau dibatalkan, dan saat form Wawancara guru itu dibuka; v69: tab Bukti (Isian Bukti langsung dari menu PKG, daftar guru + kotak cari nama); v68: tab Observasi dan tab Angket langsung dari menu PKG (daftar guru + tombol Buka, pola sama dengan Supervisi/Wawancara; halaman Observasi berisi indikator pengamatan + lembar penanda + catatan fakta, halaman Angket berisi pengelolaan angket online); tanpa perubahan Rules; v66: Kelengkapan PKG: tombol Unduh Excel, tampil kartu per guru di HP, tombol Ingatkan hanya bila ada tujuan nyata + jeda 6 jam, kolom tidak terbaca (Rules) tidak dihitung lengkap; v58-v65: pembaruan lain yang tidak dicatat di header ini; v57: tabel Kelengkapan PKG per guru di tab Ringkasan (Admin/Kepala); tab Supervisi dan Wawancara langsung dari menu PKG; bilah tombol Simpan/Cetak supervisi dan wawancara menempel di bawah layar (sticky); Tahap 1 supervisi punya pilihan cepat + isian otomatis Perangkat dan Waktu/cara pengamatan, nama sejawat tersimpan otomatis setelah Tunjuk; memilih guru di dropdown Tunjuk sejawat tidak lagi dianggap perubahan belum disimpan + nama otomatis mengisi kolom nama narasumber sejawat; v56: wawancara teman sejawat diisi sendiri oleh guru yang ditunjuk, Kepala/wakil tetap diwawancarai; v54: Pengendalian D + catatan sampel terisi dari hasil verifikasi, SK Penetapan: Ditetapkan di dari profil + dasar hukum awal; v53: usulan kalimat Tahap 3 supervisi dari nilai Tahap 2; v52: tombol Ganti Kunci Kepala + tawaran otomatis saat ditolak; v51: simpan draf ditolak -> tulis per bagian + diagnosa bagian yang ditolak; v50: cek panjang catatan sebelum simpan; v49: tombol Ingatkan, salin penilai dari periode lain; v48: penetapan massal Kepala, kotak Langkah berikutnya untuk Admin/Kepala, tombol Unduh Excel; v47: catatan indikator maks. 1000 karakter sesuai Rules; v46: formulir keberatan di halaman + Tarik Kembali pengajuan; v45: menu disederhanakan - guru/penilai tanpa tab, satu tombol utama per baris, kotak Langkah berikutnya; tanpa perubahan Rules)
    Menu "PKG Guru" (Penilaian Kinerja Guru MI) -- mengikuti Juknis PKG Madrasah
-   (Kepdirjen Pendis 1843/2021), instrumen Guru Kelas/Mata Pelajaran (Lampiran I).
+   (Kepdirjen Pendis 1843/2021), instrumen Guru Kelas/Mata Pelajaran Kemenag Kabupaten Jember (v2) dan Lampiran I (v1, hanya untuk yang sudah ditetapkan).
 
    WAJIB dimuat SESUDAH: js/data-pkg-mi.js, js/app.js, js/menu-hub.js
    Halaman (#page-pkg) dan item menu dibuat sendiri oleh file ini.
@@ -61,8 +61,11 @@
   if (window.__pkgLoaded) return;
   window.__pkgLoaded = true;
 
-  var P = window.PKG_MI;
-  if (!P || !P.komponen || typeof P.hitungPKG !== 'function' || typeof P.totalIndikator !== 'function') { console.warn('[PKG] js/data-pkg-mi.js belum dimuat / tidak lengkap.'); return; }
+  // v100: dua versi instrumen. P2 = instrumen aktif (83 indikator, js/data-pkg-mi.js); P1 = instrumen lama (66 indikator, js/data-pkg-mi-v1.js)
+  // yang HANYA dipakai untuk penilaian yang sudah ditetapkan sebelum instrumen baru. P = instrumen yang sedang dipakai (default P2).
+  var P2 = window.PKG_MI, P1 = window.PKG_MI_V1 || null, P = P2;
+  if (!P2 || !P2.komponen || typeof P2.hitungPKG !== 'function' || typeof P2.totalIndikator !== 'function') { console.warn('[PKG] js/data-pkg-mi.js belum dimuat / tidak lengkap.'); return; }
+  if (!P1) console.warn('[PKG] js/data-pkg-mi-v1.js belum dimuat: penilaian yang sudah ditetapkan akan dihitung dengan instrumen baru.');
 
   var N = { obsKes: 'pkg_v4_obskes', rtl: 'pkg_v4_rtl', periode: 'pkg_v4_periode', tugas: 'pkg_v4_tugas', nilai: 'pkg_v4_nilai', bukti: 'pkg_v4_bukti', angket: 'pkg_v4_angket', angketInfo: 'pkg_v4_angket_info', angketKupon: 'pkg_v4_angket_kupon', angketJatah: 'pkg_v4_angket_jatah', skpen: 'pkg_v4_skpen', skset: 'pkg_v4_skset', sv: 'pkg_v4_supervisi', kendali: 'pkg_v4_kendali', ww: 'pkg_v4_wawancara', wsj: 'pkg_v4_wsejawat', penerima: 'pkg_v4_angket_penerima' };
   var MAKS_ITEM = 10;                 // maks. bukti manual per indikator
@@ -119,14 +122,37 @@
   }
 
   // peta datar -> array per komponen (untuk P.hitungPKG)
-  function skorKeArray(skorMap) {
+  function skorKeArray(skorMap, I) {
     var o = {};
-    P.komponen.forEach(function (k) {
+    (I || P).komponen.forEach(function (k) {
       o[k.no] = k.indikator.map(function (_, i) { var v = skorMap && skorMap[k.no + '_' + (i + 1)]; return (v === 0 || v === 1 || v === 2) ? v : null; });
     });
     return o;
   }
-  function hitung(skorMap) { return P.hitungPKG(skorKeArray(skorMap)); }
+  // Versi instrumen sebuah penilaian: yang berstatus ditetapkan dan belum punya indikator baru = versi 1 (dibekukan); selain itu versi 2.
+  // Tanpa field baru di Firebase: versi disimpulkan dari status + kunci skor.
+  var KUNCI_BARU = (function () {
+    var o = {}; if (!P1) return o;
+    P2.komponen.forEach(function (k, ki) { var k1 = P1.komponen[ki], n1 = k1 ? k1.indikator.length : 0; k.indikator.forEach(function (_, i) { if (i >= n1) o[k.no + '_' + (i + 1)] = 1; }); });
+    return o;
+  })();
+  function verRec(n) {
+    if (!P1 || !n || statusDari(n) !== 'ditetapkan') return 2;
+    return Object.keys(n.skor || {}).some(function (k) { return KUNCI_BARU[k]; }) ? 2 : 1;
+  }
+  // instrumen untuk sebuah peta skor: dicari lewat objek skor milik penilaian tersimpan (S.nilai); salinan/isian form = instrumen aktif
+  function instrDari(skorMap) {
+    if (P1 && skorMap && typeof S !== 'undefined' && S && S.nilai) {
+      var ks = Object.keys(S.nilai);
+      for (var q = 0; q < ks.length; q++) { var n = S.nilai[ks[q]]; if (n && n.skor === skorMap) return verRec(n) === 1 ? P1 : P2; }
+    }
+    return P2;
+  }
+  function totalInd(skorMap) { return instrDari(skorMap).totalIndikator(); }
+  function denganInstr(skorMap, fn) { var lama = P; P = instrDari(skorMap); try { return fn(); } finally { P = lama; } }
+  function labelInstr() { return P.versi === 1 ? 'Instrumen Guru Kelas/Mata Pelajaran (versi 2021, 66 indikator)' : 'Instrumen PKG Guru Kelas/Mata Pelajaran Kemenag Kabupaten Jember (83 indikator)'; }
+  // n (opsional) = rekaman penilaian pemilik skor; wajib diberikan bila skor berasal dari periode lain (bukan S.nilai)
+  function hitung(skorMap, n) { var I = n ? (verRec(n) === 1 ? P1 : P2) : instrDari(skorMap); return I.hitungPKG(skorKeArray(skorMap, I)); }
   function jumlahTerisi(skorMap) { var h = hitung(skorMap), t = 0; h.komponen.forEach(function (c) { t += c.terisi; }); return t; }
 
   function statusDari(n) {
@@ -289,7 +315,7 @@
     if (S.view !== 'list' && S.gk) S.pgSentuh = S.gk;   // v71: sepulang dari form guru, progres di daftar dihitung ulang dari cache
     var h = '<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">' +
       '<div><h3 style="margin:0;font-size:17px">📋 Penilaian Kinerja Guru (PKG)</h3>' +
-      '<div class="text-muted" style="font-size:12px">Instrumen Guru Kelas/Mata Pelajaran &bull; Juknis PKG Madrasah (Kepdirjen Pendis 1843/2021)</div></div>' +
+      '<div class="text-muted" style="font-size:12px">' + esc(labelInstr()) + ' &bull; Juknis PKG Madrasah (Kepdirjen Pendis 1843/2021)</div></div>' +
       '<div>' + periodeSelectHtml() + '</div></div></div>';
     if (!S.periodeId) {
       h += '<div class="card"><p>Belum ada periode PKG.' + (bolehKelola() ? ' Buat periode baru di bawah ini.' : ' Hubungi Admin / Kepala Madrasah.') + '</p></div>';
@@ -892,6 +918,50 @@
     el.href = url; el.download = nama; document.body.appendChild(el); el.click(); document.body.removeChild(el);
     setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
   }
+  // ---------- instrumen versi 2: kartu status + penerapan ----------
+  // Penilaian ditetapkan = tetap pada instrumen lama (tidak disentuh). Diajukan/disetujui dikembalikan ke draft agar indikator baru diisi.
+  function instrumenHitung() {
+    var r = { tetap: 0, kembali: [], aktif: 0 };
+    Object.keys(S.nilai || {}).forEach(function (gk) {
+      var n = S.nilai[gk], st = statusDari(n);
+      if (st === 'ditetapkan') { if (verRec(n) === 1) r.tetap++; }
+      else if (st === 'diajukan' || st === 'disetujui') { if (!n.skor || !Object.keys(n.skor).some(function (k) { return KUNCI_BARU[k]; })) r.kembali.push(gk); else r.aktif++; }
+      else if (st !== 'belum') r.aktif++;
+    });
+    return r;
+  }
+  function instrumenKartuHtml() {
+    if (!bolehKelola() || !P1 || !S.periodeId) return '';
+    var r = instrumenHitung(), sib = !!S.instrJalan;
+    return '<div class="card"><h4 style="margin:0 0 4px">🆕 Instrumen PKG baru (' + P2.totalIndikator() + ' indikator)</h4>' +
+      '<p class="text-muted" style="font-size:12px;margin:0 0 8px">Penilaian yang <b>sudah ditetapkan</b> tetap memakai instrumen lama (' + P1.totalIndikator() + ' indikator) dan tidak berubah: <b>' + r.tetap + '</b> guru. ' +
+      'Penilaian <b>diajukan</b> atau <b>disetujui</b> yang belum memuat indikator baru perlu dikembalikan ke draft supaya penilai mengisi indikator baru: <b>' + r.kembali.length + '</b> guru. ' +
+      'Yang masih belum dinilai, draft, atau keberatan otomatis memakai instrumen baru: <b>' + r.aktif + '</b> guru. Skor yang sudah terisi tidak dihapus.</p>' +
+      '<button type="button" class="btn btn-warning" data-act="instr-terapkan"' + (sib || !r.kembali.length ? ' disabled' : '') + '>↩️ Kembalikan ke draft (' + r.kembali.length + ' guru)</button>' +
+      (sib ? ' <span class="text-muted" style="font-size:12px">Memproses… ' + S.instrJalan.n + ' dari ' + S.instrJalan.t + '</span>' : '') + '</div>';
+  }
+  function instrumenTerapkan() {
+    if (!bolehKelola()) return pesan('Hanya Admin atau Kepala yang dapat menerapkan instrumen baru.', true);
+    var u = me(), pid = S.periodeId, daftar = instrumenHitung().kembali;
+    if (!u || !pid) return;
+    if (!daftar.length) return pesan('Tidak ada penilaian diajukan/disetujui yang perlu dikembalikan.');
+    if (!confirm('Kembalikan ' + daftar.length + ' penilaian (diajukan/disetujui) ke draft?\n\n' + daftar.map(namaGuru).join(', ') + '\n\nSkor dan catatan yang sudah terisi tetap tersimpan. Penilai perlu mengisi ' + (P2.totalIndikator() - P1.totalIndikator()) + ' indikator baru, lalu mengajukan ulang. Guru dan penilai diberi tahu. Penilaian yang sudah ditetapkan tidak disentuh.')) return;
+    var st = S.instrJalan = { n: 0, t: daftar.length }, ok = 0, gagal = [], antre = daftar.slice();
+    render();
+    var satu = function () {
+      var gk = antre.shift(); if (!gk) return Promise.resolve();
+      var upd = { status: 'draft', persetujuan: null, diajukanAt: null, diperbarui: nowIso(), diperbaruiOleh: pengisi(u) };
+      return denganBatas(siapSesi().then(function () { return ubahNilai(gk, function (c) { var s0 = statusDari(c); return s0 === 'diajukan' || s0 === 'disetujui'; }, upd); }), 30000)
+        .then(function (baru) { ok++; if (pid === S.periodeId) S.nilai[gk] = baru; kabari(gk, 'PKG: instrumen baru', 'Instrumen PKG diperbarui. Hasil penilaian Anda dikembalikan ke draft sampai penilai melengkapi indikator baru.'); kabari((tugasDari(gk) || {}).penilaiKey, 'PKG: lengkapi indikator baru', 'Instrumen PKG diperbarui. Lengkapi indikator baru untuk ' + namaGuru(gk) + ' lalu ajukan ulang.'); },
+          function (e) { gagal.push(namaGuru(gk) + ': ' + String((e && e.message) || e)); })
+        .then(function () { st.n++; if (pid === S.periodeId && S.view === 'list') render(); return satu(); });
+    };
+    return satu().then(function () {
+      S.instrJalan = null;
+      if (typeof addLog === 'function') addLog('PKG instrumen baru', ok + ' dikembalikan ke draft');
+      render(); pesan(ok + ' penilaian dikembalikan ke draft' + (gagal.length ? '; ' + gagal.length + ' gagal: ' + gagal.slice(0, 3).join(' | ') + '. Penilaian yang gagal bisa ditarik lewat tombol Tarik atau diperiksa Firebase Rules.' : '.'), !!gagal.length);
+    });
+  }
   function cadanganKartuHtml() {
     var m = S.cdMuat;
     return '<div class="card"><h4 style="margin:0 0 4px">💾 Cadangan data periode</h4>' +
@@ -1265,7 +1335,7 @@
   function progresGuruHtml(x, boleh) {
     var u = me();
     if (!u || x.g.key !== u.key || boleh || !x.n || !x.n.skor) return null;
-    var t = P.totalIndikator(), j = jumlahTerisi(x.n.skor);
+    var t = totalInd(x.n.skor), j = jumlahTerisi(x.n.skor);
     if (!j) return null;
     var teks = '<span class="text-muted">Penilai sedang menilai: ' + j + '/' + t + ' indikator</span>';
     var bar = '<div class="pkg-bar" style="margin-top:4px;min-width:90px"><i style="width:' + Math.round(j / t * 100) + '%"></i></div>';
@@ -1276,9 +1346,9 @@
   function ringkasanPenilaiHtml(rows) {
     var mine = rows.filter(function (x) { return penilaiYa(x.g.key); });
     if (!mine.length || lihatSemua()) return '';
-    var sudah = mine.filter(function (x) { return x.st === 'diajukan' || selesai(x.st); }).length, t = P.totalIndikator(), isi = 0;
-    mine.forEach(function (x) { isi += (x.n && x.n.skor) ? jumlahTerisi(x.n.skor) : 0; });
-    var pct = Math.round(isi / (mine.length * t) * 100);
+    var sudah = mine.filter(function (x) { return x.st === 'diajukan' || selesai(x.st); }).length, t = 0, isi = 0;
+    mine.forEach(function (x) { isi += (x.n && x.n.skor) ? jumlahTerisi(x.n.skor) : 0; t += totalInd(x.n && x.n.skor); });
+    var pct = t ? Math.round(isi / t * 100) : 0;
     return '<div class="card"><b>Progres penilaian Anda:</b> ' + sudah + ' dari ' + mine.length + ' guru sudah diajukan/final &bull; ' + pct + '% indikator terisi' +
       '<div class="pkg-bar" style="margin-top:6px"><i style="width:' + pct + '%"></i></div></div>';
   }
@@ -1353,7 +1423,7 @@
       var gk = x.g.key, boleh = hasilTerlihat(gk, x.st), ut = aksiUtama(x, u), lain = aksiLain(x, u, ut), info = [], nl = '';
       info.push(x.t ? 'Penilai: ' + esc(tampil(x.t.penilaiNama) || namaGuru(x.t.penilaiKey)) : 'belum ditugaskan');
       if (x.t && x.t.jadwal) info.push('Jadwal: ' + fmtTgl(x.t.jadwal));
-      if (x.h && boleh) nl = x.h.lengkap ? '<div style="font-size:12px;margin-top:3px"><b>' + f1(x.h.nilai100) + '</b> ' + predChip(x.h) + '</div>' : '<div class="text-muted" style="font-size:11px;margin-top:3px">' + jumlahTerisi(x.n.skor) + '/' + P.totalIndikator() + ' terisi</div>';
+      if (x.h && boleh) nl = x.h.lengkap ? '<div style="font-size:12px;margin-top:3px"><b>' + f1(x.h.nilai100) + '</b> ' + predChip(x.h) + (verRec(x.n) === 1 ? ' <span class="pkg-meta" title="Ditetapkan sebelum instrumen baru; dihitung dengan 66 indikator">instrumen lama</span>' : '') + '</div>' : '<div class="text-muted" style="font-size:11px;margin-top:3px">' + jumlahTerisi(x.n.skor) + '/' + totalInd(x.n.skor) + ' terisi</div>';
       else { var pg = progresGuruHtml(x, boleh); if (pg) nl = '<div style="margin-top:3px">' + pg + '</div>'; }
       h += '<tr><td>' + (kep() && x.st === 'disetujui' ? '<input type="checkbox" data-pilih="' + esc(gk) + '" style="margin-right:6px">' : '') + '<b>' + esc(x.g.name) + '</b><div class="text-muted" style="font-size:11px">' + info.join(' &bull; ') + '</div></td>' +
         '<td>' + chip(x.st) + (x.st === 'disetujui' ? '<div class="text-muted" style="font-size:11px;margin-top:3px">menunggu pengesahan Kepala</div>' : '') + nl + '</td>' +
@@ -1394,7 +1464,7 @@
         '</select></td><td><input type="date" class="field" data-jad="' + esc(g.key) + '" value="' + esc(t.jadwal || '') + '"></td></tr>';
     });
     h += '</tbody></table>' + salinTugasHtml() + bagiTugasHtml() + '<button class="btn btn-success" style="margin-top:8px" data-act="simpan-tugas">💾 Simpan Penugasan</button></div>';
-    h += skPenCardHtml() + skSetCardHtml() + suratKartuHtml() + cadanganKartuHtml();
+    h += skPenCardHtml() + skSetCardHtml() + suratKartuHtml() + instrumenKartuHtml() + cadanganKartuHtml();
     return h;
   }
 
@@ -1521,7 +1591,8 @@
     return (bolehMenilai(gk) || lihatSemua()) && statusDari(n) !== 'ditetapkan' && hitung(n.skor || {}).lengkap;
   }
   // Usulan teks dari skor (fakta dari skor saja; penilai wajib memeriksa dan menyesuaikan).
-  function rtlSaran(gk) {
+  function rtlSaran(gk) { return denganInstr((S.nilai[gk] || {}).skor, function () { return rtlSaran_(gk); }); }
+  function rtlSaran_(gk) {
     var n = S.nilai[gk]; if (!n || !n.skor) return null; var h = hitung(n.skor); if (!h.lengkap) return null;
     var kmp = h.komponen.map(function (c, i) { return { k: P.komponen[i], p: c.persen }; });
     var kuat = kmp.filter(function (x) { return x.p >= 75; }).sort(function (a, b) { return b.p - a.p; }).slice(0, 4);
@@ -1591,7 +1662,8 @@
     return '<h4 style="margin:14px 0 4px;page-break-after:avoid">REKOMENDASI DAN RENCANA TINDAK LANJUT</h4><table>' + rows + '</table>';
   }
 
-  function hasilHtml(gk) {
+  function hasilHtml(gk) { return denganInstr((S.nilai[gk] || {}).skor, function () { return hasilHtml_(gk); }); }
+  function hasilHtml_(gk) {
     var n = S.nilai[gk], u = me();
     if (!u) return '';
     if (!n || !n.skor || !hasilTerlihat(gk, statusDari(n))) return '<div class="card"><p>Belum ada hasil.</p><button class="btn btn-soft" data-act="kembali">← Kembali</button></div>';
@@ -1601,7 +1673,7 @@
       '<div class="text-muted" style="font-size:12px">Penilai: ' + esc(tampil(n.penilaiNama) || namaGuru(n.penilaiKey)) + ' &bull; ' + chip(st) + '</div></div>' +
       '<button class="btn btn-soft" data-act="kembali">← Kembali</button></div>' + pengesahanHtml(st);
     if (h.lengkap) o += '<div class="pkg-grid" style="margin-top:10px">' + stat(h.jumlah + ' / ' + h.tertinggi, 'Jumlah nilai komponen') + stat(f1(h.nilai100), 'Nilai PKG (skala 100)') + '<div class="pkg-stat"><span>Predikat</span><br>' + predChip(h) + '</div>' + stat(h.npk + '%', 'NPK') + '</div>';
-    else o += '<p class="text-muted">Penilaian belum lengkap (' + jumlahTerisi(n.skor) + '/' + P.totalIndikator() + ' indikator).</p>';
+    else o += '<p class="text-muted">Penilaian belum lengkap (' + jumlahTerisi(n.skor) + '/' + totalInd(n.skor) + ' indikator).</p>';
     o += '<table><thead><tr><th>No</th><th>Komponen</th><th>Skor</th><th>%</th><th>Nilai (1–4)</th></tr></thead><tbody>' + h.komponen.map(function (c, i) {
       var k = P.komponen[i];
       return '<tr><td>' + k.no + '</td><td>' + esc(k.nama) + ' <span class="text-muted" style="font-size:11px">(' + esc(k.kompetensi) + ')</span></td><td>' + c.total + '/' + c.maks + '</td><td>' + f1(c.persen) + '%</td><td><b>' + (c.terisi ? c.nilai : '-') + '</b></td></tr>';
@@ -3055,6 +3127,7 @@
     if (act === 'rk-satu') return rkTarikSatu(gk);
     if (act === 'rk-stop') { if (S.rkJalan) { S.rkJalan.batal = true; render(); } return; }
     if (act === 'rk-saran') return rkPakaiSaran();
+    if (act === 'instr-terapkan') return instrumenTerapkan();
     if (act === 'rk-filter') { S.rkKurang = !S.rkKurang; return render(); }
     if (act === 'rk-xls') return rkExcel();
     if (act === 'rk-pdf') return rkPdf();
@@ -3253,10 +3326,11 @@
       '<div style="margin-top:36px;font-size:13px;font-weight:700">' + esc(M.nama || '') + (tahun ? '<br>' + esc(tahun) : '') + '</div></div>';
   }
 
-  function cetakLaporan(gk) {
+  function cetakLaporan(gk) { return denganInstr((S.nilai[gk] || {}).skor, function () { return cetakLaporan_(gk); }); }
+  function cetakLaporan_(gk) {
     var n = S.nilai[gk]; if (!n || !n.skor || !hasilTerlihat(gk, statusDari(n))) return pesan('Belum ada hasil untuk dicetak.', true);
     var per = S.periodeList[S.periodeId] || {}, h = hitung(n.skor), t = tugasDari(gk) || {};
-    if (!h.lengkap) return pesan('Laporan belum bisa dicetak: penilaian belum lengkap (' + jumlahTerisi(n.skor) + '/' + P.totalIndikator() + ' indikator terisi).', true);
+    if (!h.lengkap) return pesan('Laporan belum bisa dicetak: penilaian belum lengkap (' + jumlahTerisi(n.skor) + '/' + totalInd(n.skor) + ' indikator terisi).', true);
     var o = '<h3>LAPORAN DAN EVALUASI<br>PENILAIAN KINERJA GURU KELAS/MATA PELAJARAN</h3>' +
       '<table><tr><td style="width:30%">Nama Guru</td><td>' + esc(namaGuru(gk)) + '</td></tr>' + identitasBaris(gk) + '<tr><td>Nama Madrasah</td><td>' + esc((typeof MADRASAH !== 'undefined' && MADRASAH.nama) || '') + '</td></tr>' +
       '<tr><td>Periode penilaian</td><td>' + esc(per.nama || '') + ' (' + esc(per.jenis || 'PKG') + ')' + (per.mulai ? ', ' + fmtTgl(per.mulai) + ' s.d. ' + fmtTgl(per.selesai) : '') + '</td></tr>' +
@@ -3295,13 +3369,14 @@
   // v77: Cetak SKOR SEMENTARA (draft / belum lengkap / belum final). Bukan laporan resmi: tanpa QR & pengesahan, diberi tanda air.
   // dariForm=true -> memakai isian yang sedang tampil di form penilaian (S.draft, belum tentu sudah disimpan); selain itu memakai data tersimpan.
   // Hak akses sama dengan Cetak laporan; guru yang dinilai tidak bisa mencetak skor drafnya sendiri (hasilTerlihat).
-  function cetakSkorSementara(gk, dariForm) {
+  function cetakSkorSementara(gk, dariForm) { return denganInstr((S.nilai[gk] || {}).skor, function () { return cetakSkorSementara_(gk, dariForm); }); }
+  function cetakSkorSementara_(gk, dariForm) {
     var u = me(), n = S.nilai[gk] || {}, st = statusDari(n);
     if (!u || !(gk === u.key || bolehMenilai(gk) || lihatSemua()) || !hasilTerlihat(gk, st)) return pesan('Anda tidak berhak mencetak skor sementara guru ini.', true);
     var pakaiForm = !!(dariForm && S.draft && S.gk === gk && bolehMenilai(gk));
     var skor = (pakaiForm ? S.draft.skor : n.skor) || {}, cat = (pakaiForm ? S.draft.catatan : n.catatan) || {};
     if (!Object.keys(skor).length) return pesan('Belum ada skor yang terisi untuk dicetak.', true);
-    var per = S.periodeList[S.periodeId] || {}, t = tugasDari(gk) || {}, h = hitung(skor), total = P.totalIndikator(), terisi = jumlahTerisi(skor);
+    var per = S.periodeList[S.periodeId] || {}, t = tugasDari(gk) || {}, h = hitung(skor), total = totalInd(skor), terisi = jumlahTerisi(skor);
     var pkey = n.penilaiKey || t.penilaiKey, pen = tampil(n.penilaiNama || t.penilaiNama) || (pkey ? namaGuru(pkey) : '-');
     var label = { belum: 'Belum dinilai', draft: 'Draft', diajukan: 'Diajukan ke guru, menunggu persetujuan', disetujui: 'Disetujui guru, menunggu penetapan', ditetapkan: 'Ditetapkan', keberatan: 'Keberatan guru, sedang direvisi' };
     var jml = 0, o = '<div style="position:fixed;top:38%;left:0;right:0;text-align:center;font-size:96px;font-weight:700;color:rgba(0,0,0,.07);transform:rotate(-28deg);z-index:-1">SEMENTARA</div>' +
@@ -3436,9 +3511,9 @@
       var h = x.h;
       o += '<tr><td>' + (i + 1) + '</td><td>' + esc(x.g.name) + '</td><td>' + esc(x.t ? (tampil(x.t.penilaiNama) || namaGuru(x.t.penilaiKey)) : '-') + '</td>' +
         P.komponen.map(function (k, ki) { return '<td style="text-align:center">' + (h && h.komponen[ki].terisi ? h.komponen[ki].nilai : '-') + '</td>'; }).join('') +
-        '<td style="text-align:center">' + (h && h.lengkap ? h.jumlah : '-') + '</td><td style="text-align:center">' + (h && h.lengkap ? f1(h.nilai100) : '-') + '</td><td>' + (h && h.lengkap ? esc(h.sebutan) : '-') + '</td><td>' + esc(STATUS_LABEL[x.st] || x.st) + '</td></tr>';
+        '<td style="text-align:center">' + (h && h.lengkap ? h.jumlah : '-') + '</td><td style="text-align:center">' + (h && h.lengkap ? f1(h.nilai100) : '-') + '</td><td>' + (h && h.lengkap ? esc(h.sebutan) : '-') + '</td><td>' + esc(STATUS_LABEL[x.st] || x.st) + (verRec(x.n) === 1 ? ' *' : '') + '</td></tr>';
     });
-    o += '</tbody></table><p style="font-size:10px">Kolom 1–' + P.komponen.length + ' = nilai komponen (1–4). Nilai = jumlah / ' + (P.komponen.length * 4) + ' × 100. Sebutan: ≥91 Sangat Baik, 76–90 Baik, 61–75 Cukup, 51–60 Kurang, ≤50 Buruk.</p>' +
+    o += '</tbody></table><p style="font-size:10px">Kolom 1–' + P.komponen.length + ' = nilai komponen (1–4). Nilai = jumlah / ' + (P.komponen.length * 4) + ' × 100. Sebutan: ≥91 Sangat Baik, 76–90 Baik, 61–75 Cukup, 51–60 Kurang, ≤50 Buruk. Tanda * = ditetapkan dengan instrumen lama (66 indikator).</p>' +
       '<div class="ttd"><div></div><div></div>' + blokKepalaCetak(true, 'Rekap Nilai PKG', 'Rekap ' + (per.nama || '') + ' | ' + rows.length + ' guru') + '</div>';
     bukaCetak('Rekap PKG', o);
   }
@@ -5015,7 +5090,7 @@
     return '<div class="card"><p class="text-muted">Modul js/pkg-analisis.js belum dimuat.</p></div>';
   }
   window.__pkgCtx = function () {
-    return { S: S, P: P, N: N, db: db, esc: esc, f1: f1, stat: stat, hitung: hitung, statusDari: statusDari, guruAktif: guruAktif, namaGuru: namaGuru,
+    return { S: S, P: P, N: N, db: db, esc: esc, f1: f1, stat: stat, hitung: hitung, verRec: verRec, totalInd: totalInd, statusDari: statusDari, guruAktif: guruAktif, namaGuru: namaGuru,
       pesan: pesan, siapSesi: siapSesi, bukaCetak: bukaCetak, blokKepalaCetak: blokKepalaCetak, bolehKelola: bolehKelola, render: render, fmtTgl: fmtTgl, tampil: tampil, tugasDari: tugasDari, skPen: skPen, skHariIni: skHariIni, skTempatProfil: skTempatProfil, namaKepala: namaKepala, STATUS_LABEL: STATUS_LABEL, STATUS_WARNA: STATUS_WARNA };
   };
   window.pkgRender = render;

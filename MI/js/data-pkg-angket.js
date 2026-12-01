@@ -70,7 +70,7 @@
         b('K4', 'Guru ini mau berbagi pengalaman dan terbuka terhadap masukan rekan.', '9.2', { x: true }),
         b('K5', 'Murid menghormati dan memperhatikan guru ini di kelas.', '9.3', { x: true }),
         b('K6', 'Guru ini menerima masukan dari murid dengan sikap dewasa.', '9.4', { x: true }),
-        b('K7', 'Perilaku guru ini menjaga nama baik madrasah.', '9.5', { x: true }),
+        b('K7', 'Perilaku guru ini menjaga nama baik madrasah.', '10.7', { x: true }),   // v2 instrumen: 9.5 kini "sabar, penuh cinta, konsisten"; butir ini dipindah ke 10.7 (kontribusi dan nama baik madrasah)
         b('K8', 'Guru ini menyelesaikan tugas administrasi tepat waktu.', '10.5', { x: true }),
         b('K9', 'Guru ini tampak bangga dan bersungguh-sungguh dengan profesinya.', '10.8', { x: true }),
         b('K10', 'Guru ini peduli dan memberi sumbangan positif dalam diskusi bersama rekan.', '11.2', { x: true })

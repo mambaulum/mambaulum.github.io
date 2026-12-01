@@ -28,8 +28,8 @@
   function barisDari(c, nilaiMap, tugasMap) {
     return c.guruAktif().map(function (g) {
       var n = nilaiMap ? nilaiMap[g.key] : null, skor = (n && n.skor) || {};
-      var h = Object.keys(skor).length ? c.hitung(skor) : null;
-      return { g: g, n: n, st: c.statusDari(n), t: tugasMap ? tugasMap[g.key] : null, h: h, lengkap: !!(h && h.lengkap), skor: skor };
+      var h = Object.keys(skor).length ? c.hitung(skor, n) : null;   // v2: n ikut dikirim agar penilaian ditetapkan (instrumen lama) dihitung dengan versinya
+      return { g: g, n: n, st: c.statusDari(n), t: tugasMap ? tugasMap[g.key] : null, h: h, lengkap: !!(h && h.lengkap), skor: skor, v1: !!(n && c.verRec && c.verRec(n) === 1) };
     });
   }
   function agregat(c, rows) {
@@ -39,7 +39,7 @@
       komp.push({ k: k, ki: ki, persen: lk.length ? jum / lk.length : null });
       k.indikator.forEach(function (x, i) {
         var key = k.no + '_' + (i + 1), cnt = [0, 0, 0];
-        lk.forEach(function (r) { var v = r.skor[key]; if (v === 0 || v === 1 || v === 2) cnt[v]++; });
+        lk.forEach(function (r) { if (r.v1 && key === '9_5') return; var v = r.skor[key]; if (v === 0 || v === 1 || v === 2) cnt[v]++; });   // 9.5 berbeda isi antara instrumen lama dan baru
         var n = cnt[0] + cnt[1] + cnt[2];
         ind.push({ key: key, label: k.no + '.' + (i + 1), t: x.t, k: k, cnt: cnt, n: n, pct: n ? (cnt[1] + 2 * cnt[2]) / (2 * n) * 100 : null });
       });
@@ -111,6 +111,7 @@
     c.P.komponen.forEach(function (k) {
       k.indikator.forEach(function (x, i) {
         var key = k.no + '_' + (i + 1), v = r.skor[key];
+        if (r.v1 && key === '9_5') return;
         if (v !== 0 && v !== 1) return;
         out.push({ k: k, label: k.no + '.' + (i + 1), t: x.t, v: v, cat: (r.n && r.n.catatan && r.n.catatan[key]) || '', b: (x.b || []).slice(0, 2) });
       });
@@ -343,5 +344,5 @@
     else if (a === 'excel') unduhExcel();
   });
 
-  window.PKG_ANALISIS = { versi: 2, html: html };
+  window.PKG_ANALISIS = { versi: 3, html: html };
 })();

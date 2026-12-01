@@ -50,7 +50,7 @@
       const namaBulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][kalenderBulanAktif];
       label.textContent = `${namaBulan} ${kalenderTahunAktif}`;
       const grid = document.getElementById('kalenderGrid');
-      const warnaJenis = { libur: '#dc2626', ujian: '#7c3aed', acara: '#f59e0b', akademik: '#059669' };
+      const warnaJenis = { libur: '#dc2626', ujian: '#7c3aed', acara: '#f59e0b', akademik: '#059669', nonkbm: '#0284c7' };
       const hariHeader = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'].map(h => `<div class="text-muted" style="text-align:center;font-size:11px;font-weight:700;padding:4px 0;">${h}</div>`).join('');
       const tanggal1 = new Date(kalenderTahunAktif, kalenderBulanAktif, 1);
       const jumlahHari = new Date(kalenderTahunAktif, kalenderBulanAktif + 1, 0).getDate();
@@ -74,8 +74,8 @@
     function lihatHariKalender(dateStr) { renderKalenderList(dateStr); }
     function renderKalenderList(filterTanggal) {
       const box = document.getElementById('kalenderListArea'), title = document.getElementById('kalenderListTitle');
-      const warnaJenis = { libur: '#dc2626', ujian: '#7c3aed', acara: '#f59e0b', akademik: '#059669' };
-      const iconJenis = { libur: '🔴', ujian: '🟣', acara: '🟠', akademik: '🟢' };
+      const warnaJenis = { libur: '#dc2626', ujian: '#7c3aed', acara: '#f59e0b', akademik: '#059669', nonkbm: '#0284c7' };
+      const iconJenis = { libur: '🔴', ujian: '🟣', acara: '🟠', akademik: '🟢', nonkbm: '🔵' };
       let daftar = [];
       if (filterTanggal) {
         title.innerHTML = `Agenda ${escapeHtml(filterTanggal)} <button class="btn btn-soft" style="padding:2px 8px;font-size:11px;margin-left:8px;" onclick="renderKalenderList(null)">✕ Lihat sebulan</button>`;
@@ -338,17 +338,19 @@
       const tanggalSelesai = document.getElementById('kalenderTanggalSelesai').value || null;
       const keterangan = document.getElementById('kalenderKeterangan').value.trim();
       if (!judul || !tanggalMulai) return toast('Judul & tanggal mulai wajib diisi!', true);
+      const honorHadir = jenis === 'nonkbm' ? Math.round(Number((document.getElementById('kalenderHonorHadir') || {}).value) || 0) : 0;   // Rp per guru per hari (0 = tanpa honor)
+      if (honorHadir < 0 || honorHadir > 1000000) return toast('Honor kehadiran harus 0 – 1.000.000 per hari.', true);
       if (tanggalSelesai && tanggalSelesai < tanggalMulai) return toast('Tanggal selesai tidak boleh sebelum tanggal mulai!', true);
       const btnSimpanAgenda = document.getElementById('btnSimpanAgendaKalender');
       setBusy('simpanAgendaKalender', btnSimpanAgenda);
       const ref = db.ref('kalender_akademik').push();
-      const data = { jenis, judul, tanggalMulai, tanggalSelesai, keterangan: keterangan || null, tahunAjaran: currentTahunAjaran, inputBy: currentUser.name, inputAt: new Date().toISOString() };
+      const data = { jenis, judul, tanggalMulai, tanggalSelesai, keterangan: keterangan || null, honorHadir: honorHadir > 0 ? honorHadir : null, tahunAjaran: currentTahunAjaran, inputBy: currentUser.name, inputAt: new Date().toISOString() };
       ref.set(data, err => {
         clearBusy('simpanAgendaKalender', btnSimpanAgenda);
         if (err) return toast('Gagal: ' + err.message, true);
         toast('✅ Agenda tersimpan!'); addLog('tambah_agenda_kalender', judul);
         allKalenderAkademik.push({ key: ref.key, ...data });
-        document.getElementById('kalenderJudul').value = ''; document.getElementById('kalenderKeterangan').value = ''; document.getElementById('kalenderTanggalSelesai').value = '';
+        document.getElementById('kalenderJudul').value = ''; document.getElementById('kalenderKeterangan').value = ''; document.getElementById('kalenderTanggalSelesai').value = ''; { const hh = document.getElementById('kalenderHonorHadir'); if (hh) hh.value = ''; }
         renderKalenderAkademik();
       });
     }

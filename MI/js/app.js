@@ -3330,7 +3330,7 @@
       flushRenderTertunda(page); // render yang ditunda saat halaman ini tersembunyi (lihat renderAll)
       if (page === 'attendance') { loadAttendance(); renderAttendanceLateBlock(); }
       if (page === 'grades') loadGrades();
-      if (page === 'journal') { renderJournals(); cancelEditJournal(); }
+      if (page === 'journal') { ensureLazyDatasets(['kalenderAkademik'], () => {}); renderJournals(); cancelEditJournal(); }   // kalender dimuat agar hari Non-KBM ikut dikenali pagar jurnal
       if (page === 'kelola-absen-guru') setupKelolaAbsenGuruPage();
       if (page === 'teacher-attendance') { updateLabelJamPulang(); renderTeacherAttendance(); renderEarlyLeaveBlock(); renderEarlyLeaveApprovals(); }
       if (page === 'info-ortu') { if (typeof renderInfoOrtuPage === 'function') renderInfoOrtuPage(); else komponenBelumTermuat('Info ke Ortu'); }
@@ -6428,7 +6428,11 @@
     }
     function blokirJurnalHariUjian(tanggal) {
       if (isAdmin() || isKepsek()) return false;
-      const u = sesiUjianPadaTanggal(tanggal); if (!u) return false;
+      const u = sesiUjianPadaTanggal(tanggal);
+      if (!u) {
+        if (typeof hariNonKbmSinkron === 'function' && hariNonKbmSinkron(tanggal)) { toast('⛔ Tanggal ' + tanggal + ' adalah hari Non-KBM (tidak ada pelajaran). Jurnal mengajar tidak diisi.', true, 6000); return true; }
+        return false;
+      }
       toast('⛔ Tanggal ' + tanggal + ' adalah hari ujian' + (u.nama ? ' (' + String(u.nama).split(' · ')[0] + ')' : '') + '. Jurnal mengajar tidak diisi pada hari ujian.', true, 6000);
       return true;
     }
@@ -7236,6 +7240,14 @@
       return tglDalamLibur(tgl, daftar);
     }
     function tglDalamLibur(tgl, liburList) { return (liburList || []).some(r => tgl >= r.mulai && tgl <= r.selesai); }
+    // Hari NON-KBM (Kalender Akademik jenis 'nonkbm'): tidak ada pelajaran (mis. setelah ujian), tetapi guru TETAP WAJIB masuk.
+    // Beda dengan libur: Alpha otomatis, pengingat absen, dan absen guru tetap berjalan. Yang berubah: jurnal mengajar tidak diisi
+    // (diblokir -> tidak ada honor mengajar & tidak dihitung kosong di Dashboard/KPI). Libur menang bila tanggalnya bertumpuk.
+    // Memakai data yang sudah di memori; bila belum termuat dianggap hari biasa (false).
+    function hariNonKbmSinkron(tgl) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(tgl || '') || hariLiburSinkron(tgl)) return false;
+      return tglDalamLibur(tgl, (allKalenderAkademik || []).filter(k => k && k.jenis === 'nonkbm').map(rentangLiburValid).filter(Boolean));
+    }
     // Apakah guru g punya jadwal mengajar pada nama hari tertentu (cocok lewat guruKey, fallback nama untuk jadwal lama).
     function guruPunyaJadwalHari(g, namaHari) {
       return (allJadwal || []).some(j => j && j.hari === namaHari && (j.guruKey ? j.guruKey === g.key : samaNamaGuru(j.guru, g.name)));
