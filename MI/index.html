@@ -137,9 +137,9 @@
   <script defer src="js/kelola-absen-guru.js?v=7"></script>
   <script defer src="js/jadwal.js?v=8"></script>
   <script defer src="js/cek-data.js?v=8"></script>   <!-- Cek Data (Admin): guru ganda, jadwal tanpa guruKey, dampak ke honor; sesudah app.js & jadwal.js -->
-  <script defer src="js/laporan-rekap.js?v=4"></script>
+  <script defer src="js/laporan-rekap.js?v=5"></script>
   <!-- Hasil pecahan app.js tahap 3 (Honor Guru + PDF Rekap Honor). WAJIB sesudah app.js, sebelum skrip lain. -->
-  <script defer src="js/honor-guru.js?v=31"></script>
+  <script defer src="js/honor-guru.js?v=32"></script>
   <script defer src="js/honor-kebersihan.js?v=3"></script>
   <!-- Hasil pecahan app.js tahap 4 (Event & Ujian; Absen Guru Admin + Pengingat). WAJIB sesudah app.js, sebelum skrip lain. -->
   <script defer src="js/event-ujian.js?v=8"></script>
@@ -149,7 +149,7 @@
   <script defer src="js/v4-pengaturan-notif-rapor.js?v=19"></script>
   <!-- Hasil pecahan app.js tahap 6 (Rekap Nilai; Kalender Akademik + "Hari Ini"; Saran & Kritik; akun Ortu sisi Admin). WAJIB sesudah app.js, sebelum skrip lain. -->
   <script defer src="js/rekap-nilai.js?v=8"></script>
-  <script defer src="js/kalender-akademik.js?v=2"></script>
+  <script defer src="js/kalender-akademik.js?v=3"></script>
   <script defer src="js/saran-kritik.js?v=1"></script>
   <!-- Angket (gabungan: Angket Kurikulum + Angket Profil Lulusan). WAJIB sesudah app.js dan portal-ortu.js. -->
   <script defer src="js/angket.js?v=11"></script>
@@ -193,15 +193,16 @@
   <!-- Menu Rapat (daftar hadir guru, pimpinan pengganti, notulen, cetak). Halaman dibuat sendiri oleh JS; WAJIB sesudah app.js & menu-hub.js. -->
   <script defer src="js/rapat.js?v=7"></script>
   <!-- PKG Guru (Penilaian Kinerja Guru MI, Juknis Kepdirjen Pendis 1843/2021). Halaman & item menu dibuat sendiri oleh JS.
-       Urutan WAJIB: data-pkg-mi.js dulu, lalu pkg.js; keduanya SESUDAH app.js & menu-hub.js. Butuh Firebase Rules pkg_v4_*. -->
-  <script defer src="js/data-pkg-mi.js?v=1"></script>
+       Urutan WAJIB: data-pkg-mi.js dan data-pkg-mi-v1.js (instrumen lama, untuk penilaian yang sudah ditetapkan) dulu, lalu pkg.js; keduanya SESUDAH app.js & menu-hub.js. Butuh Firebase Rules pkg_v4_*. -->
+  <script defer src="js/data-pkg-mi.js?v=2"></script>
+  <script defer src="js/data-pkg-mi-v1.js?v=1"></script>
   <!-- Pembaca data SI MAMBA (absensi guru, jurnal, nilai) untuk bukti otomatis PKG. Opsional tapi WAJIB sebelum pkg.js bila dipakai. -->
   <script defer src="js/pkg-sumber.js?v=68"></script>
   <!-- Butir angket PKG (peserta didik / orang tua / sejawat) + rumus rekap; dipakai pkg.js dan angket.html. WAJIB sebelum pkg.js. -->
-  <script defer src="js/data-pkg-angket.js?v=6"></script>
-  <script defer src="js/pkg.js?v=99"></script>
+  <script defer src="js/data-pkg-angket.js?v=7"></script>
+  <script defer src="js/pkg.js?v=100"></script>
   <!-- Tab Analisis PKG (dasbor, RTL, perbandingan periode, ekspor Excel). WAJIB sesudah pkg.js. -->
-  <script defer src="js/pkg-analisis.js?v=3"></script>
+  <script defer src="js/pkg-analisis.js?v=4"></script>
   <!-- Surat PKG (surat tugas penilai, pemberitahuan jadwal, berita acara; QR Kepala). WAJIB sesudah pkg.js dan ttd-digital.js. -->
   <script defer src="js/pkg-surat.js?v=4"></script>
   <!-- Bukti PKKM (menu Sistem, Admin & Kepala): daftar bukti untuk Pengawas Madrasah + tombol "Buka & cetak" + ceklis cetak. Halaman & item menu dibuat sendiri oleh JS. WAJIB sesudah app.js & menu-hub.js. Tanpa Firebase/Rules. -->
@@ -2130,11 +2131,12 @@
             <button class="btn btn-soft" style="font-size:12px;padding:6px 12px;background:#f0fdf4;color:#065f46;" onclick="imporKalenderNasional()">📥 Impor Libur Nasional 2026-2027 &amp; Kaldik Madrasah</button>
           </div>
           <div class="grid-3" style="margin-bottom:10px;">
-            <div><label class="label">Jenis</label><select id="kalenderJenis" class="field"><option value="libur">🔴 Libur</option><option value="akademik">🟢 Agenda Akademik</option></select></div>
+            <div><label class="label">Jenis</label><select id="kalenderJenis" class="field" onchange="var w=document.getElementById('kalenderHonorWrap');if(w)w.style.display=this.value==='nonkbm'?'block':'none';"><option value="libur">🔴 Libur</option><option value="akademik">🟢 Agenda Akademik</option><option value="nonkbm">🔵 Non-KBM (tanpa pelajaran, guru tetap masuk)</option></select></div>
             <div><label class="label">Tanggal Mulai</label><input id="kalenderTanggalMulai" type="date" class="field"></div>
             <div><label class="label">Tanggal Selesai (opsional)</label><input id="kalenderTanggalSelesai" type="date" class="field"></div>
           </div>
           <div style="margin-bottom:10px;"><label class="label">Judul</label><input id="kalenderJudul" class="field" placeholder="Contoh: Libur Semester Ganjil / Pembagian Raport"></div>
+          <div id="kalenderHonorWrap" style="display:none;margin-bottom:10px;"><label class="label">Honor kehadiran per guru per hari (Rp) — khusus Non-KBM, kosongkan bila tanpa honor</label><input id="kalenderHonorHadir" type="number" min="0" max="1000000" step="1000" class="field" placeholder="Contoh: 25000"><div style="font-size:11px;color:#6b7280;margin-top:3px;">Diberikan otomatis ke guru yang absen Datang pada hari Non-KBM; masuk kolom Event/Lembur di Rekap Honor.</div></div>
           <div style="margin-bottom:10px;"><label class="label">Keterangan (opsional)</label><input id="kalenderKeterangan" class="field" placeholder="Detail tambahan..."></div>
           <button class="btn btn-success" id="btnSimpanAgendaKalender" onclick="simpanAgendaKalender()">💾 Simpan Agenda</button>
         </div>
