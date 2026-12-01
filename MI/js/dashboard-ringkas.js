@@ -208,6 +208,13 @@
     });
     var berjadwal = {};
     if (!libur) arr(typeof allJadwal !== 'undefined' ? allJadwal : []).forEach(function (j) { if (j && j.hari === hari) berjadwal[kunciGuru(j.guruKey, j.guru, daftarGuru)] = true; });
+    // Hari ujian: yang wajib absen hanya guru pengawas hari itu (peta `pengawas` pada sesi honor di allUjian).
+    if (!libur && hariUjian()) {
+      berjadwal = {};
+      arr(typeof allUjian !== 'undefined' ? allUjian : []).forEach(function (u) {
+        if (u && u.jenis === 'Pengawas' && u.tanggal === today && u.pengawas) Object.keys(u.pengawas).forEach(function (k) { if (u.pengawas[k]) berjadwal[k] = true; });
+      });
+    }
     var adaJadwal = Object.keys(berjadwal).length > 0;
     var c = { hadir: 0, Izin: 0, Sakit: 0, Alpha: 0, belum: 0 }, luar = 0;
     Object.keys(peta).forEach(function (k) {
@@ -221,9 +228,16 @@
 
   function menitSekarang() { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
   function menitDari(hhmm) { var m = /^(\d{1,2})[:.](\d{2})/.exec(String(hhmm || '')); return m ? (+m[1]) * 60 + (+m[2]) : null; }
+  // Hari ujian = tanggal yang punya sesi ujian jenis 'Pengawas' (sama dengan pagar jurnal di app.js: sesiUjianPadaTanggal).
+  function hariUjian() {
+    try { if (typeof sesiUjianPadaTanggal === 'function') return !!sesiUjianPadaTanggal(tanggalHariIni()); } catch (e) { /* abaikan */ }
+    return false;
+  }
   function hitungJurnal() {
     var today = tanggalHariIni(), ta = tAjaran(), hari = hariIniNama(), sudahIsi = {};
     if (hariLibur()) return { c: { terisi: 0, belum: 0, akan: 0 }, total: 0, libur: true };
+    // Hari ujian: jurnal mengajar memang diblokir di app.js, jadi jangan tampilkan "Belum diisi" palsu.
+    if (hariUjian()) return { c: { terisi: 0, belum: 0, akan: 0 }, total: 0, libur: false, ujian: true };
     arr(typeof allJournals !== 'undefined' ? allJournals : []).forEach(function (j) {
       if (!j || j.tanggal !== today || (ta && j.tahunAjaran !== ta) || j.status === 'ditolak') return;
       sudahIsi[String(j.kelas) + '|' + String(j.jam_ke)] = true;
@@ -316,8 +330,8 @@
       html += kartu('📓 Jurnal Hari Ini', [
         { nama: 'Terisi', n: j.c.terisi, warna: HIJAU }, { nama: 'Belum diisi', n: j.c.belum, warna: MERAH },
         { nama: 'Akan datang', n: j.c.akan, warna: ABU }
-      ], j.libur ? 'Libur' : (j.total ? j.c.terisi + '/' + j.total : '-'), 'jam',
-      j.libur ? 'Hari libur (Kalender Akademik)' : (j.total ? '' : 'Tidak ada jadwal hari ini'));
+      ], j.libur ? 'Libur' : (j.ujian ? 'Ujian' : (j.total ? j.c.terisi + '/' + j.total : '-')), 'jam',
+      j.libur ? 'Hari libur (Kalender Akademik)' : (j.ujian ? 'Hari ujian: jurnal mengajar tidak diisi' : (j.total ? '' : 'Tidak ada jadwal hari ini')));
 
       var p = hitungPetugas();
       if (p) {

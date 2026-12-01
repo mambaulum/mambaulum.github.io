@@ -171,6 +171,7 @@
   // dihitung semua hari sekolah. Kalau fungsi aturan itu tidak ada, semua hari sekolah dianggap wajib (perilaku lama).
   function wajibHadirHari(g, tgl) {
     try { if (typeof hariLiburSinkron === 'function' && hariLiburSinkron(tgl)) return false; } catch (e) {}
+    try { if (typeof guruWajibHadirTanggal === 'function' && !guruWajibHadirTanggal(g, tgl)) return false; } catch (e) {}   // hari ujian & bukan pengawas
     try { return typeof guruWajibHadirHari === 'function' ? !!guruWajibHadirHari(g, namaHari(tgl)) : true; } catch (e) { return true; }
   }
   function hitungGuru(teacherAtt, guruList, ym, hariSet) {
@@ -515,7 +516,9 @@
       inf = hitungInfaq(allInfaqSiswa, allSiswa, KELAS_LIST, weeks, iuranGratis);
       if (weeks.length) infaqBerjalan = tglLokal(mingguKeTanggal(weeks[weeks.length - 1]).minggu) >= today;   // minggu terakhir belum selesai
     } catch (e) { inf = null; }
-    var jur = hitungJurnal(allJadwal, allJournals, hariLalu, allTeacherAttendance);
+    // Hari ujian: jurnal mengajar diblokir di app.js, jadi tanggal itu tidak dihitung sebagai jurnal yang kosong.
+    var hariLaluJurnal = hariLalu.filter(function (d) { try { return !(typeof sesiUjianPadaTanggal === 'function' && sesiUjianPadaTanggal(d)); } catch (e) { return true; } });
+    var jur = hitungJurnal(allJadwal, allJournals, hariLaluJurnal, allTeacherAttendance);
     var gr = hitungGuru(allTeacherAttendance, guruList, yms, hariSetLalu);
     if (!adaAbsenGuru()) { gr.hadirPct = null; gr.telatPct = null; gr.tanpaPulangPct = null; }   // jangan tampil 0% yang menyesatkan saat datanya belum ada
     var ta0 = adaAbsenGuru();

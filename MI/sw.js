@@ -45,7 +45,7 @@
    index.html serta PRECACHE_URLS di bawah. Angka ?v= di kedua tempat harus sama.
 ============================================================ */
 
-const APP_VERSION = 'v8.636';
+const APP_VERSION = 'v8.637';
 const SHELL_CACHE = `si-mamba-shell-${APP_VERSION}`;
 const RUNTIME_CACHE = `si-mamba-runtime-${APP_VERSION}`;
 const ALL_CACHES = [SHELL_CACHE, RUNTIME_CACHE];
@@ -78,9 +78,9 @@ const PRECACHE_URLS = [
   './js/logo-fallback.js',
   './js/offline-db.js',
   './js/kas.js?v=10',
-  './js/administrasi-ujian.js?v=67',
+  './js/administrasi-ujian.js?v=68',
   './js/ba-per-ruang.js?v=2',
-  './js/app.js?v=178',
+  './js/app.js?v=179',
   './js/mode-ortu.js?v=7',                   // Mode Wali Murid: sembunyikan login guru, kotak "Pasang aplikasi" (dimuat SESUDAH portal-ortu.js)
   './js/portal-ortu.js?v=52',                // Portal Orang Tua: login, PIN, dashboard (dipecah dari app.js; dimuat SESUDAH app.js)
   './js/infaq.js?v=6',                      // Infaq/Iuran Mingguan (dipecah dari app.js; dimuat SESUDAH app.js)
@@ -94,7 +94,7 @@ const PRECACHE_URLS = [
   './js/honor-kebersihan.js?v=3',            // Honor Petugas Kebersihan (input manual; dimuat SESUDAH honor-guru.js)
   './js/versi-app.js?v=2',                   // Penampil versi + Cek pembaruan (footer menu samping; berdiri sendiri)
   './js/event-ujian.js?v=8',                // Event & Ujian: form admin, daftar, check-in kamera (dipecah dari app.js; dimuat SESUDAH app.js)
-  './js/pengingat-absen-guru.js?v=4',       // Absen Guru Admin + pengingat belum absen (dipecah dari app.js; dimuat SESUDAH app.js)
+  './js/pengingat-absen-guru.js?v=5',       // Absen Guru Admin + pengingat belum absen (dipecah dari app.js; dimuat SESUDAH app.js)
   './js/v4-tahfidz-pramuka-ekskul.js?v=7',  // V4: panel siswa, Tahfidz, Pramuka, Ekskul (dipecah dari app.js; dimuat SESUDAH app.js)
   './js/v4-pengaturan-notif-rapor.js?v=19',  // V4: tarif honor, pengaturan Absen QR, notifikasi, persetujuan, Rapor (dipecah dari app.js; dimuat SESUDAH app.js)
   './js/rekap-nilai.js?v=8',                // Rekap Nilai + ekspor PDF/Excel (dipecah dari app.js; dimuat SESUDAH app.js)
@@ -103,7 +103,7 @@ const PRECACHE_URLS = [
   './js/riwayat-login-ortu.js?v=7',          // Riwayat Login Orang Tua, kartu di halaman Admin (dimuat SESUDAH app.js)
   './js/angket.js?v=11',                    // Angket gabungan: Kurikulum + Profil Lulusan (dimuat SESUDAH app.js & portal-ortu.js)
   './js/angket-keunggulan.js?v=11',          // Angket Keunggulan Madrasah: tab ke-3 halaman Angket + kartu Portal Ortu (dimuat SESUDAH angket.js)
-  './js/kpi.js?v=30',
+  './js/kpi.js?v=31',
   './js/docx-mini.js?v=1',                 // pembuat berkas Word tanpa pustaka luar (dimuat SEBELUM dokumen-kepala.js)
   './js/dokumen-kepala-data.js?v=8',       // daftar dokumen, bidang RKT, kerangka RKJM/RKT/Laporan RKT + SK tugas, jadwal, struktur, kalender, EDM
   './js/dokumen-kepala.js?v=14',            // Dokumen Kepala Madrasah + Pemantau RKT + Kerangka Dokumen (SESUDAH app.js & kpi.js)
@@ -173,7 +173,7 @@ const PRECACHE_URLS = [
   './js/edaran-wali.js?v=5',              // surat edaran wali murid (tab Surat & Ijin)
   './js/tahfidz-grafik.js?v=4',
   './js/monitor-petugas.js?v=9',
-  './js/dashboard-ringkas.js?v=3',          // Dashboard ringkas: lipat + donat status + donat bulanan + grafik SVG (gabungan 4 berkas lama)
+  './js/dashboard-ringkas.js?v=4',          // Dashboard ringkas: lipat + donat status + donat bulanan + grafik SVG (gabungan 4 berkas lama)
   './js/rujukan.js?v=5',                   // catatan rujukan regulasi per menu/tab
   './js/tombol-kembali.js?v=6',            // tombol Kembali HP/PWA: tutup keyboard/modal, halaman sebelumnya, konfirmasi keluar (SESUDAH app.js & dokumen-kepala.js)
   './js/tab-halaman.js?v=2',               // tab per bagian untuk halaman panjang di HP

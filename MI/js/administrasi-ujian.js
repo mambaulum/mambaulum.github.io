@@ -1480,7 +1480,7 @@ function aujTemuanSiap() {
 // Murni membaca data yang sudah dimuat. Penilaian per RUANG (aujGrupRuang): kehadiran siswa boleh diisi pengawas mana pun, jadi
 // 2 pengawas satu ruang = satu baris dengan dua tanda check-in dan satu angka kehadiran. Tombol Muat ulang mengambil data terbaru.
 let aujPantauTgl = '', aujPantauDimuat = '';
-const AUJ_TELAT_MENIT = 10;   // check-in lebih dari ini setelah jam mulai sesi ditandai terlambat
+const AUJ_TELAT_MENIT = 10;   // (tidak dipakai lagi di Pantau: terlambat = check-in setelah jam selesai sesi)
 // Muat ulang otomatis: hanya saat tab Pantau terbuka, tanggalnya hari ini, halaman terlihat & online. Tiap muat ulang mengunduh data ujian + check-in.
 let aujPantauOto = true, aujPantauTimer = null;
 const AUJ_PANTAU_OTO_MS = 3 * 60 * 1000;
@@ -1518,6 +1518,20 @@ function aujIngatkanPengawas(nama, key) {
   const pesan = `Assalamu'alaikum, ${g.name}. Mohon segera check-in pengawas ujian${rec && rec.nama ? ' (' + rec.nama + ')' : ''} di${ruang || ' ruang'} pukul ${jam} lewat menu Honor Ujian di SI MAMBA. Terima kasih.`;
   window.open(`https://wa.me/${formatNomorWa(g.noWa)}?text=${encodeURIComponent(pesan)}`, '_blank');
 }
+// Ingatkan pengawas (lewat WhatsApp) untuk mengisi DAFTAR HADIR SISWA pada ruang/sesi yang sudah lewat tetapi belum lengkap.
+function aujIngatkanHadirSiswa(nama, key) {
+  const g = aujGuruDari(nama), rec = (allAdmUjian || []).find(r => r.key === key);
+  if (!g || !g.noWa) return toast('⚠️ Nomor WhatsApp guru belum diisi (Data Guru → Edit).', true);
+  if (formatNomorWa(g.noWa).length < 10) return toast('⚠️ Nomor WhatsApp guru tidak valid.', true);
+  if (!rec) return toast('⚠️ Data sesi tidak ditemukan.', true);
+  const grup = aujGrupRuang(rec).filter(x => x.tanggal === rec.tanggal);
+  const kelas = Array.from(new Set(grup.map(x => x.kelas).filter(Boolean))).join(' + ');
+  const tgl = (typeof aujTglIndo === 'function') ? aujTglIndo(rec.tanggal) : (rec.tanggal || '');
+  const pesan = `Assalamu'alaikum, ${g.name}. Mohon izin mengingatkan, *daftar hadir siswa*${rec.nama ? ' ' + rec.nama : ''} pada ${tgl}`
+    + `${rec.ruang ? ' di ' + rec.ruang : ''}${kelas ? ' (' + kelas + ')' : ''} sesi ${rec.jamMulai || ''}–${rec.jamSelesai || ''} belum diisi di SI MAMBA. `
+    + `Mohon dilengkapi lewat Ujian → Administrasi Ujian → Daftar Hadir, lalu klik Simpan Kehadiran. Cukup salah satu pengawas di ruang tersebut yang mengisi. Terima kasih.`;
+  window.open(`https://wa.me/${formatNomorWa(g.noWa)}?text=${encodeURIComponent(pesan)}`, '_blank');
+}
 // Pintasan Dashboard (Admin/Kepsek): muncul hanya bila ada tanggal sesi dalam rentang -1..+7 hari. Tanggal sesi dicatat di perangkat
 // saat data Administrasi Ujian termuat, jadi Dashboard tidak mengunduh apa pun dari Firebase.
 const AUJ_TGL_KEY = 'aujTanggalSesi';
@@ -1545,7 +1559,7 @@ function aujHtmlPantau() {
     const g = aujGrupRuang(r).filter(x => x.tanggal === tgl); g.forEach(x => dilihat.add(x.key));
     const hon = g.map(x => aujSesiHonorDari(x.key)).filter(Boolean);
     const f = aujLipatRuang(g)[0], pw = aujPengawasDari(f);
-    const pwStat = pw.map(p => { const c = att.find(c => hon.some(u => u.key === c.ujianKey) && c.guruKey === p.k); let jam = '', telat = 0; if (c) { const ms = (typeof waktuMs === 'function') ? waktuMs(c.waktu) : 0; if (ms) { const q = wibParts(ms); jam = 'pukul ' + q.hour + ':' + q.minute; const mm = parseInt(q.hour, 10) * 60 + parseInt(q.minute, 10), m0 = aujMenit(r.jamMulai); if (m0 != null && (c.tanggal || tgl) === tgl && mm - m0 > AUJ_TELAT_MENIT) telat = mm - m0; } } return { nama: p.nama, ok: !!c, jam, telat }; });
+    const pwStat = pw.map(p => { const c = att.find(c => hon.some(u => u.key === c.ujianKey) && c.guruKey === p.k); let jam = '', telat = 0; if (c) { const ms = (typeof waktuMs === 'function') ? waktuMs(c.waktu) : 0; if (ms) { const q = wibParts(ms); jam = 'pukul ' + q.hour + ':' + q.minute; const mm = parseInt(q.hour, 10) * 60 + parseInt(q.minute, 10), m0 = aujMenit(r.jamMulai), m1 = aujMenit(r.jamSelesai); if (m0 != null && m1 != null && (c.tanggal || tgl) === tgl && mm > m1) telat = mm - m1; /* terlambat hanya bila check-in SETELAH sesi selesai */ } } return { nama: p.nama, ok: !!c, jam, telat }; });
     let total = 0, belum = 0, h = 0, tdk = 0;
     g.forEach(x => { const k = aujRekapHadir(x); total += k.total; belum += k.belum; h += k.h; tdk += k.s + k.i + k.a; });
     const mulai = aujMenit(r.jamMulai), selesai = aujMenit(r.jamSelesai);
@@ -1567,8 +1581,8 @@ function aujHtmlPantau() {
   const sel = (x, fase, b) => {
     const tunggu = !x.ok && fase === 'depan', telat = x.ok && x.telat > 0;
     const warna = x.ok ? (telat ? '#b45309' : '#166534') : tunggu ? '#6b7280' : '#b91c1c';
-    const ikon = x.ok ? (telat ? '⏰' : '✅') : tunggu ? '⏳' : '❌';
-    const sub = x.ok && x.jam ? ` <span style="color:#6b7280;">${escapeHtml(x.jam)}${telat ? ' · terlambat ' + x.telat + ' mnt' : ''}</span>` : '';
+    const ikon = x.ok ? (telat ? '⌛' : '✅') : tunggu ? '⏳' : '❌';
+    const sub = x.ok && x.jam ? ` <span style="color:#6b7280;">${escapeHtml(x.jam)}${telat ? ' · di luar sesi, ' + x.telat + ' mnt setelah selesai' : ''}</span>` : '';
     const wa = (!x.ok && fase === 'jalan' && aujAdaWaGuru(x.nama)) ? ` <button type="button" class="btn btn-soft" style="font-size:11px;padding:1px 7px;" title="Ingatkan lewat WhatsApp" onclick="aujIngatkanPengawas('${escapeHtml(String(x.nama).replace(/\\/g, '\\\\').replace(/'/g, "\\'"))}','${escapeHtml(b.r.key)}')">💬 Ingatkan</button>` : '';
     return `<div style="padding:1px 0;color:${warna};">${ikon} ${escapeHtml(x.nama)}${sub}${wa}</div>`;
   };
@@ -1580,7 +1594,7 @@ function aujHtmlPantau() {
         <td style="padding:6px 8px;border-top:1px solid #e5e7eb;">${escapeHtml(kls(b))}</td>
         <td style="padding:6px 8px;border-top:1px solid #e5e7eb;">${b.pwStat.length ? b.pwStat.map(x => sel(x, b.fase, b)).join('') : '<span style="color:#b45309;">Pengawas belum diisi</span>'}</td>
         <td style="padding:6px 8px;border-top:1px solid #e5e7eb;">${b.total ? `<strong>${b.total - b.belum}/${b.total}</strong> terisi<div style="color:#6b7280;font-size:12px;">hadir ${b.h} · tidak hadir ${b.tdk}</div>` : '<span style="color:#b45309;">Belum ada siswa</span>'}</td>
-        <td style="padding:6px 8px;border-top:1px solid #e5e7eb;font-weight:600;color:${b.warna};">${b.status}</td>
+        <td style="padding:6px 8px;border-top:1px solid #e5e7eb;font-weight:600;color:${b.warna};">${b.status}${(b.fase === 'lewat' && b.total > 0 && !b.lengkap) ? b.pwStat.filter(x => aujAdaWaGuru(x.nama)).map(x => `<div><button type="button" class="btn btn-soft" style="font-size:11px;padding:1px 7px;font-weight:400;margin-top:3px;" title="Ingatkan isi daftar hadir siswa lewat WhatsApp" onclick="aujIngatkanHadirSiswa('${escapeJs(x.nama)}','${escapeJs(b.r.key)}')">💬 Ingatkan ${escapeHtml(String(x.nama).split(',')[0])}</button></div>`).join('') : ''}</td>
         <td style="padding:6px 8px;border-top:1px solid #e5e7eb;"><button class="btn btn-soft" style="font-size:11px;padding:3px 9px;" onclick="aujBukaSesiTab('${escapeHtml(b.r.key)}','hadir')">Buka</button></td></tr>`).join('')}
       </tbody></table></div>` : `<p style="font-size:13px;color:#6b7280;">Tidak ada sesi ASAS/ASAT pada ${escapeHtml(aujTglIndo(tgl))}.</p>`;
   return `<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:8px;">
@@ -1593,7 +1607,7 @@ function aujHtmlPantau() {
       <span style="background:#f3f4f6;border-radius:8px;padding:4px 10px;">Ruang: <strong>${nRuang}</strong></span>
       <span style="background:#f3f4f6;border-radius:8px;padding:4px 10px;">Pengawas check-in: <strong>${nPwOk}/${nPw}</strong></span>
       <span style="background:#f3f4f6;border-radius:8px;padding:4px 10px;">Kehadiran lengkap: <strong>${nLengkap}/${nRuang}</strong></span>
-      ${nTelat ? `<span style="background:#fffbeb;color:#b45309;border-radius:8px;padding:4px 10px;">Check-in terlambat: <strong>${nTelat}</strong></span>` : ''}
+      ${nTelat ? `<span style="background:#fffbeb;color:#b45309;border-radius:8px;padding:4px 10px;">Check-in di luar sesi: <strong>${nTelat}</strong></span>` : ''}
       ${nMasalah ? `<span style="background:#fef2f2;color:#b91c1c;border-radius:8px;padding:4px 10px;">Perlu tindak lanjut: <strong>${nMasalah}</strong></span>` : ''}</div>` : ''}
     ${tabel}`;
 }

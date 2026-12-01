@@ -7248,6 +7248,17 @@
       if (!punyaJadwalApapun) return true;
       return guruPunyaJadwalHari(g, namaHari);
     }
+    // HARI UJIAN: pada tanggal yang punya sesi ujian jenis 'Pengawas', guru hanya WAJIB hadir bila ia pengawas di tanggal itu
+    // (peta `pengawas` {guruKey:true} pada sesi honor di allUjian). Guru yang tidak bertugas tidak diberi Alpha otomatis.
+    // Aman bila data belum termuat / bukan hari ujian / guru tanpa key: dianggap WAJIB (perilaku lama).
+    function guruWajibHadirTanggal(g, tgl) {
+      try {
+        if (!g || !g.key || !tgl || typeof allUjian === 'undefined' || !allUjian) return true;
+        const sesi = allUjian.filter(u => u && u.jenis === 'Pengawas' && u.tanggal === tgl);
+        if (!sesi.length) return true;
+        return sesi.some(u => u.pengawas && u.pengawas[g.key]);
+      } catch (e) { return true; }
+    }
     function tanganiGagalAlpha(onDone) {
       if (alphaAutoCheckedThisSession || alphaRetryTimer) return;
       if (alphaRetryCount >= ALPHA_RETRY_DELAYS_MS.length) {
@@ -7315,6 +7326,7 @@
         const namaHariTgl = NAMA_HARI_ID[new Date(tgl + 'T00:00:00Z').getUTCDay()];
         guruAktif.forEach(g => {
           if (!guruWajibHadirHari(g, namaHariTgl)) return; // punya jadwal tapi bukan hari jadwalnya -> bukan Alpha
+          if (!guruWajibHadirTanggal(g, tgl)) return; // hari ujian & bukan pengawas -> bukan Alpha
           // FIX: dulu fallback ke cocokkan lewat NAMA kalau catatan absensi (a) tidak punya
           // guruKey -- ini cuma melihat sisi record lama, bukan sisi guru g yang sedang diproses.
           // Kalau ada 2 guru bernama sama (g.key beda) dan salah satunya SUDAH punya catatan hari

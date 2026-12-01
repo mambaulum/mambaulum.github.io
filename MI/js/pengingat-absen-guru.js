@@ -33,10 +33,10 @@
           const border = type === 'Izin' || type === 'Sakit' ? '#d97706' : (absenHariIni.keterangan ? '#dc2626' : '#059669');
           const icon = type === 'Izin' ? '📝' : (type === 'Sakit' ? '🤒' : (absenHariIni.keterangan ? '⚠️' : '✅'));
           html += `<div style="padding:8px 12px;background:${bg};border-radius:8px;margin-bottom:6px;font-size:13px;display:flex;justify-content:space-between;align-items:center;border-left:4px solid ${border};"><span>${icon} ${escapeHtml(g.name)}</span><span style="color:#065f46;font-weight:600;">${escapeHtml(type)} ${escapeHtml(waktu)} ${escapeHtml(metode)}${telat}</span></div>`;
-        } else if (libur === true || !guruWajibHadirHari(g, namaHariIni)) {
+        } else if (libur === true || !guruWajibHadirHari(g, namaHariIni) || !guruWajibHadirTanggal(g, tglLokal())) {
           // Libur (Minggu/tanggal merah) atau guru berjadwal yang tidak mengajar hari ini: bukan "Belum Absen".
           tidakWajib++;
-          const alasan = libur === true ? '🏖️ Libur' : '📭 Tidak ada jadwal hari ini';
+          const alasan = libur === true ? '🏖️ Libur' : (!guruWajibHadirTanggal(g, tglLokal()) ? '📝 Hari ujian: bukan pengawas' : '📭 Tidak ada jadwal hari ini');
           html += `<div style="padding:8px 12px;background:#f3f4f6;border-radius:8px;margin-bottom:6px;font-size:13px;display:flex;justify-content:space-between;align-items:center;border-left:4px solid #9ca3af;"><span>👤 ${escapeHtml(g.name)}</span><span style="color:#6b7280;font-weight:600;">${alasan}</span></div>`;
         } else {
           belumHadir++;
@@ -132,6 +132,7 @@
       const namaHariIni = NAMA_HARI_ID[hariWIB()];
       guruAktif.forEach(g => {
         if (!guruWajibHadirHari(g, namaHariIni)) return; // punya jadwal tapi bukan hari jadwalnya -> tidak diingatkan
+        if (!guruWajibHadirTanggal(g, today)) return; // hari ujian & bukan pengawas -> tidak diingatkan
         const recs = allTeacherAttendanceToday.filter(a => (a.guruKey ? a.guruKey === g.key : a.guru === g.name));
         if (recs.find(a => a.type === 'Izin' || a.type === 'Sakit')) return;
         if (recs.find(a => a.type === jenis)) return;
@@ -171,10 +172,10 @@
         }
         const datangRec = recs.find(a => a.type === 'Datang');
         const pulangRec = recs.find(a => a.type === 'Pulang');
-        if (!datangRec && !pulangRec && (libur === true || !guruWajibHadirHari(g, namaHariIni))) {
+        if (!datangRec && !pulangRec && (libur === true || !guruWajibHadirHari(g, namaHariIni) || !guruWajibHadirTanggal(g, tglLokal()))) {
           // Tidak wajib hadir hari ini (libur / bukan hari jadwalnya) dan memang tidak absen: tanpa tombol 🔔, tidak dihitung "Blm Datang".
           tidakWajib++;
-          const alasan = libur === true ? '🏖️ Libur' : '📭 Tidak ada jadwal hari ini';
+          const alasan = libur === true ? '🏖️ Libur' : (!guruWajibHadirTanggal(g, tglLokal()) ? '📝 Hari ujian: bukan pengawas' : '📭 Tidak ada jadwal hari ini');
           html += `<div style="padding:8px 12px;background:#f3f4f6;border-radius:8px;margin-bottom:6px;font-size:13px;display:flex;justify-content:space-between;align-items:center;border-left:4px solid #9ca3af;"><span>👤 ${escapeHtml(g.name)}</span><span style="color:#6b7280;font-weight:600;">${alasan}</span></div>`;
           return;
         }
