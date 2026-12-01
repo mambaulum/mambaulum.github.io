@@ -1,6 +1,6 @@
 {
-  "appVersion": "v8.637",
-  "disimpan": "2026-12-01T06:43:12.576Z",
+  "appVersion": "v8.638",
+  "disimpan": "2026-12-01T12:16:36.209Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
@@ -55,16 +55,16 @@
       "hash": "3f0afd882d3dd7aaaa3eac8049d2e28e63a7e4de"
     },
     "js/administrasi-ujian.js": {
-      "v": "v=68",
-      "hash": "ec820b1877e04c1faf70f5623aab78c7a95d17e0"
+      "v": "v=69",
+      "hash": "9cd7756c7b8e77c3ceed51395b2734b672aa22f4"
     },
     "js/ba-per-ruang.js": {
       "v": "v=2",
       "hash": "5e88bdbcedde88a3a747e92ecfd64c204ac4d92c"
     },
     "js/app.js": {
-      "v": "v=179",
-      "hash": "7ceccf259f9905f6965b6ab620b8e1de576f222f"
+      "v": "v=180",
+      "hash": "4dbdce14d1595c10537e082fc5cd61e3fa040db3"
     },
     "js/portal-ortu.js": {
       "v": "v=52",
@@ -99,12 +99,12 @@
       "hash": "a164f9f731400efe2cdd19f69d303c0cd8ffbd90"
     },
     "js/laporan-rekap.js": {
-      "v": "v=4",
-      "hash": "f9c46bde31fa3ad9d85d371013bebe9b12ec7a1f"
+      "v": "v=6",
+      "hash": "49852dbf8622283ee167d2f8b0b885b56fa735c4"
     },
     "js/honor-guru.js": {
-      "v": "v=31",
-      "hash": "21e557ad418d1062b5a2f009798a2e2f8b387785"
+      "v": "v=33",
+      "hash": "a93396a80e4a54c3bfc1b37c891680f90a9ec466"
     },
     "js/honor-kebersihan.js": {
       "v": "v=3",
@@ -115,7 +115,7 @@
       "hash": "f81aeb004986a96943932e539a40a20737b3ecbd"
     },
     "js/pengingat-absen-guru.js": {
-      "v": "v=5",
+      "v": "v=6",
       "hash": "33e4885039d1b333014ae9a2983757e91f614e8a"
     },
     "js/v4-tahfidz-pramuka-ekskul.js": {
@@ -131,8 +131,8 @@
       "hash": "81d3ef94985b8a826c6b60b3a8208330fee1c8ef"
     },
     "js/kalender-akademik.js": {
-      "v": "v=2",
-      "hash": "f80a710d4bca38e85cd05f2af74517ab228b4620"
+      "v": "v=4",
+      "hash": "0ac422af1124e617c3541e234bc57f34aef5e4ac"
     },
     "js/saran-kritik.js": {
       "v": "v=1",
@@ -147,8 +147,8 @@
       "hash": "5dd402f3971b41a4e9c813c3661d0f27bdb980a0"
     },
     "js/kpi.js": {
-      "v": "v=31",
-      "hash": "7df7da293f79f551fd0932a73c7a13fa5a134265"
+      "v": "v=32",
+      "hash": "a5447302bd1e04d9500b03ee8e3a1851d85262a6"
     },
     "js/docx-mini.js": {
       "v": "v=1",
@@ -235,24 +235,28 @@
       "hash": "b53559367a8fa53d4237377edd1f2926c08af410"
     },
     "js/data-pkg-mi.js": {
+      "v": "v=2",
+      "hash": "9fbbc3eb63579a6615c5bd738b80351dd6a870f0"
+    },
+    "js/data-pkg-mi-v1.js": {
       "v": "v=1",
-      "hash": "bdb3241404421382d218ae3ffa508b5ee43198dc"
+      "hash": "a3ff0373a277232d475c07bdea6e40ebee1060a6"
     },
     "js/pkg-sumber.js": {
       "v": "v=68",
       "hash": "03aae66c9d0f3e833763f96428c2afe0a8207733"
     },
     "js/data-pkg-angket.js": {
-      "v": "v=6",
-      "hash": "7473a9ca49ee3e51d3936208f1768e01097485a7"
+      "v": "v=7",
+      "hash": "2a48dedc102311d560247f356af60f4dc322646a"
     },
     "js/pkg.js": {
-      "v": "v=99",
-      "hash": "c72ce20b88195ca5741546401a8fd539e221ec1f"
+      "v": "v=100",
+      "hash": "6c61ad194ea62f96a542a67acceba4d3014a5ba8"
     },
     "js/pkg-analisis.js": {
-      "v": "v=3",
-      "hash": "45c492c10f543f48fbde3c87d9f72ff0c60222f9"
+      "v": "v=4",
+      "hash": "308ccb203aa453dcc205f702730a333a78d7e943"
     },
     "js/pkg-surat.js": {
       "v": "v=4",
@@ -435,8 +439,8 @@
       "hash": "62ed7f9cc1f85ba275b1f6d920a9ecefe847fb59"
     },
     "js/dashboard-ringkas.js": {
-      "v": "v=4",
-      "hash": "b6d1c22a90d474f31d6ad04a4cf2be6dbd9cbb2f"
+      "v": "v=5",
+      "hash": "633254994033512c0475ea27bb1b4997f07cf5d5"
     },
     "js/rujukan.js": {
       "v": "v=5",
