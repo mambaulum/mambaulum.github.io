@@ -113,6 +113,41 @@ function aujCanEditHadir(rec) {
   if (aujCanEdit()) return true;
   return !!currentUser && !!rec && aujPengawasSesi(rec) && rec.tanggal === tglLokal();
 }
+// ---------- Kunci pengawas (Rules menyimpan kehadiran siswa berdasarkan pengawas1Key / pengawas2Key) ----------
+// Sesi lama / hasil jalur tertentu bisa punya NAMA pengawas tanpa kuncinya (atau kunci yang bukan lagi kunci guru). Tampilan lama
+// juga menyembunyikan tombol Simpan bagi pengawas itu, jadi dari sisi pengawas "tidak bisa absen siswa". Admin memperbaikinya dari tab Pantau.
+function aujKunciPengawasValid(k) { return !!k && (allGuru || []).some(g => g && g.key === k); }
+function aujKunciPengawasCari() {
+  const out = [];
+  (allAdmUjian || []).forEach(r => [['pengawas1', 'pengawas1Key'], ['pengawas2', 'pengawas2Key']].forEach(([nm, kk]) => {
+    if (!r || !r[nm] || aujKunciPengawasValid(r[kk])) return;
+    const k = aujKunciGuru(r[nm]); if (k) out.push({ rec: r, kolom: kk, kunci: k, nama: r[nm] });
+  }));
+  return out;
+}
+function aujPengawasByNama(rec) {   // nama saya ada di sesi ini, tetapi kunci akun saya tidak tercatat
+  const k = currentUser && currentUser.key; if (!k || !rec) return false;
+  return !aujPengawasSesi(rec) && ((rec.pengawas1 && aujKunciGuru(rec.pengawas1) === k) || (rec.pengawas2 && aujKunciGuru(rec.pengawas2) === k));
+}
+function aujKunciPengawasBarHtml() {
+  const n = aujKunciPengawasCari().length; if (!n) return '';
+  return `<div style="background:#fffbeb;color:#b45309;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">⚠️ <span>${n} penempatan pengawas belum punya kunci akun, sehingga pengawas itu tidak bisa menyimpan kehadiran siswa.</span><button class="btn btn-warning" style="font-size:12px;padding:3px 10px;" onclick="aujKunciPengawasPerbaiki()">🔧 Perbaiki kunci pengawas</button></div>`;
+}
+function aujKunciPengawasPerbaiki() {
+  if (!aujCanEdit()) return toast('Hanya Admin yang dapat memperbaiki kunci pengawas.', true);
+  const daftar = aujKunciPengawasCari();
+  if (!daftar.length) return toast('Semua pengawas sudah punya kunci akun.');
+  if (!isReallyOnline()) return toast('📡 Sedang offline. Coba lagi setelah online.', true);
+  if (!confirm('Isi kunci akun untuk ' + daftar.length + ' penempatan pengawas?\n\n' + daftar.slice(0, 12).map(d => '• ' + d.nama + ' — ' + (d.rec.ruang || '-') + ' ' + (d.rec.tanggal || '') + ' ' + (d.rec.jamMulai || '')).join('\n') + (daftar.length > 12 ? '\n… dan ' + (daftar.length - 12) + ' lainnya' : '') + '\n\nHanya nama yang cocok dengan Data Guru yang diisi. Nama pengawas tidak diubah.')) return;
+  const patch = {}; daftar.forEach(d => { patch[d.rec.key + '/' + d.kolom] = d.kunci; });
+  db.ref(AUJ_NODE).update(patch, err => {
+    if (err) return toast('Gagal memperbaiki: ' + (err.message || err), true, 7000);
+    daftar.forEach(d => { d.rec[d.kolom] = d.kunci; });
+    addLog('perbaiki_kunci_pengawas', daftar.length + ' penempatan');
+    toast('✅ ' + daftar.length + ' kunci pengawas diperbaiki. Minta pengawas memuat ulang halaman.');
+    aujRenderSemua();
+  });
+}
 function aujCanOpenMenu() { return !!currentUser && (isAdmin() || isKepsek() || (typeof v4IsTeacher === 'function' && v4IsTeacher())); }
 
 // ---------- Helper umum ----------
@@ -190,13 +225,30 @@ function aujTempat() {
 }
 
 // ---------- Memuat data ----------
-function aujMuat(onDone) {
+// Batas tunggu memuat sesi. Node administrasi_ujian berat (denah kursi, snapshot peserta) dan, tanpa .indexOn di Rules, diunduh utuh;
+// batas bawaan 5 detik membuat perangkat dengan sinyal lemah menerima daftar KOSONG tanpa pesan apa pun. Sekarang 25 detik + satu kali ulang.
+const AUJ_MUAT_TIMEOUT_MS = 25000;
+let aujGagalMuat = false;   // true bila pemuatan terakhir gagal/timeout: tampilkan peringatan, bukan "belum ada sesi"
+function aujMuat(onDone, ulang) {
   if (!db || !aujCanOpenMenu()) return Promise.resolve();
   const g = ++aujGen, ta = currentTahunAjaran;
-  return _fetchList(_byTahun(AUJ_NODE)).then(a => {
-    if (a && g === aujGen) { allAdmUjian = a; aujTahunDimuat = ta; aujTerakhirSegar = Date.now(); aujCatatTanggal(); }
-    if (typeof onDone === 'function') onDone();
-  }).catch(e => console.error('aujMuat gagal:', e));
+  const ambil = new Promise((resolve, reject) => {
+    _byTahun(AUJ_NODE).once('value', snap => {
+      const arr = []; snap.forEach(child => { const x = child.val() || {}; x.key = child.key; arr.push(x); }); resolve(arr);
+    }, reject);
+  });
+  return fbTimeout(ambil, AUJ_MUAT_TIMEOUT_MS, 'administrasi_ujian').then(a => {
+    if (g !== aujGen) { if (typeof onDone === 'function') onDone(!!a); return; }   // ada pemuatan yang lebih baru
+    if (a) { allAdmUjian = a; aujTahunDimuat = ta; aujTerakhirSegar = Date.now(); aujGagalMuat = false; aujCatatTanggal(); if (typeof onDone === 'function') onDone(true); return; }
+    if (!ulang && isReallyOnline()) return aujMuat(onDone, true);   // satu kali coba lagi
+    aujGagalMuat = true;
+    if (typeof onDone === 'function') onDone(false);
+  }).catch(e => { console.error('aujMuat gagal:', e); aujGagalMuat = true; if (typeof onDone === 'function') onDone(false); });
+}
+function aujMuatUlangManual() {
+  if (!isReallyOnline()) return toast('📡 Sedang offline. Sambungkan internet lalu coba lagi.', true);
+  toast('Memuat sesi dari server…', false, 2500);
+  aujMuat(ok => { aujPastikanAktif(); aujRenderSemua(); if (!ok) toast('Masih gagal memuat. Pindah ke sinyal yang lebih baik atau gunakan Wi-Fi madrasah, lalu coba lagi.', true, 6000); });
 }
 // Tampilan awal tab Denah: bila ruang dipakai lebih dari satu kelas pada jam yang sama, langsung mode gabungan. Kecuali denah tersimpan
 // per kelas saling berebut kursi: itu dibiarkan mode per kelas supaya tidak ada siswa yang terlepas diam-diam (pengguna bisa menekan tombol gabungan sendiri).
@@ -248,6 +300,7 @@ function aujRenderSemua() {
   const nBentrok = aujCariBentrok(allAdmUjian).pasangan.length;   // lencana ⚠️ di tab Jadwal Ujian
   let nSiap = 0; try { nSiap = aujTemuanSiap().kritis.length; } catch (e) { nSiap = 0; }   // lencana ⚠️ di tab Cek Kesiapan
   root.innerHTML = `
+    ${aujGagalMuat ? `<div style="background:#fef2f2;color:#b91c1c;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">⚠️ <span>Data sesi belum berhasil dimuat dari server (koneksi lambat atau terputus), jadi daftar di bawah bisa kosong atau tidak terbaru.</span><button class="btn btn-danger" style="font-size:12px;padding:3px 10px;" onclick="aujMuatUlangManual()">🔄 Muat ulang sekarang</button></div>` : ''}
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:12px;">
       <div style="flex:1;min-width:220px;"><label class="label">Sesi ASAS/ASAT / Ruang</label>
         <select id="aujPilihSesi" class="field" onchange="aujPilihSesi(this.value)" ${ada ? '' : 'disabled'}>${aujBaru && ada ? '<option value="" selected>— sesi baru (belum disimpan) —</option>' : ''}${ada ? opsi : '<option>(belum ada sesi ASAS/ASAT)</option>'}</select></div>
@@ -318,7 +371,11 @@ function aujTulis(patch, pesanOk, aksiLog, sesudah) {
   const data = Object.assign({}, patch, { updatedBy: currentUser.name, updatedAt: new Date().toISOString() });
   db.ref(AUJ_NODE + '/' + rec.key).update(data, err => {
     clearBusy('aujTulis');
-    if (err) return toast('Gagal: ' + (err.message || err), true);
+    if (err) {
+      const ditolak = /permission|PERMISSION/.test(String((err && (err.code || err.message)) || err));
+      return toast(ditolak && !aujCanEdit() ? 'Gagal: ditolak server. Kemungkinan kunci akun Anda belum tercatat sebagai pengawas sesi ini, atau hari ini bukan tanggal ujian sesi ini. Hubungi Admin (tab Pantau → Perbaiki kunci pengawas).' : 'Gagal: ' + (err.message || err), true, ditolak ? 9000 : undefined);
+    }
+    if (err) return;
     rec = allAdmUjian.find(x => x.key === rec.key) || rec;   // refresh latar belakang bisa mengganti objek sesi selama menyimpan
     Object.keys(data).forEach(k => { if (data[k] === null) delete rec[k]; else rec[k] = data[k]; });
     toast(pesanOk); addLog(aksiLog, aujLogDetail(rec.nama, rec.kelas, rec.ruang));
@@ -522,6 +579,7 @@ function aujHtmlHadir(rec) {
       <button class="btn btn-soft" onclick="aujCetakKosonganHari()" title="Daftar Hadir + Berita Acara kosong untuk semua ruang pada tanggal sesi ini">📚 Kosongan Semua Ruang (tanggal ini)</button>
     </div>
     ${aujBarKosongan(rec)}
+    ${!edAdm && aujPengawasByNama(rec) ? `<p style="font-size:12px;background:#fef2f2;color:#b91c1c;border-radius:6px;padding:6px 10px;margin-bottom:8px;">⚠️ Nama Anda tercatat sebagai pengawas sesi ini, tetapi kunci akun Anda belum tersimpan di sesi, jadi kehadiran belum bisa diisi dari akun Anda. Mintalah Admin menekan "Perbaiki kunci pengawas" di tab Pantau.</p>` : ''}
     ${!edAdm && aujPengawasSesi(rec) ? `<p style="font-size:12px;background:${ed ? '#ecfdf5;color:#047857' : '#fffbeb;color:#b45309'};border-radius:6px;padding:6px 10px;margin-bottom:8px;">${ed ? '✅ Anda pengawas sesi ini: pilih status tiap siswa lalu tekan Simpan Kehadiran.' : 'Anda pengawas sesi ini, tetapi kehadiran hanya bisa diisi pada tanggal ujian (' + escapeHtml(aujTglIndo(rec.tanggal)) + ').'}</p>` : ''}
     <p style="font-size:12px;color:#6b7280;margin-bottom:10px;">Status di sini dipakai untuk rekap Berita Acara. Formulir cetak tetap memuat kolom tanda tangan untuk diisi langsung di ruang ASAS/ASAT.</p>
     <h5 style="font-weight:700;font-size:13px;margin:12px 0 6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">Pengawas <button class="btn btn-soft" style="font-size:11px;padding:2px 8px;font-weight:400;" onclick="aujMuatCheckin()" title="Muat ulang data check-in honor pengawas">↻ Muat check-in terbaru</button></h5>
@@ -1546,7 +1604,7 @@ function aujPantauMuat(senyap) {
   let sisa = 2, gagal = false;
   const beres = (ok) => { if (ok === false) gagal = true; if (--sisa > 0) return; { const m = menitWIB(); aujPantauDimuat = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); } aujRenderTab(); if (gagal) toast('⚠️ Sebagian data gagal dimuat.', true); else if (!senyap) toast('✅ Data dimuat ulang.'); };
   let a = false, b = false;
-  aujMuat(() => { if (!a) { a = true; beres(); } });
+  aujMuat(ok => { if (!a) { a = true; beres(ok === false ? false : undefined); } });
   const r = (typeof reloadDataset === 'function') ? reloadDataset(['ujian', 'ujianAttendance'], () => { if (!b) { b = true; beres(); } }) : null;
   if (r && typeof r.then === 'function') r.then(() => { if (!b) { b = true; beres(); } }, () => { if (!b) { b = true; beres(false); } });
   else if (typeof reloadDataset !== 'function') { b = true; beres(false); }
@@ -1645,13 +1703,14 @@ function aujHtmlPantau() {
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><input type="date" class="field" style="padding:4px 8px;font-size:13px;" value="${escapeHtml(tgl)}" onchange="aujPantauAtur(this.value)">
         <button class="btn btn-soft" onclick="aujPantauAtur('')">Hari ini</button><button class="btn btn-primary" onclick="aujPantauMuat()">🔄 Muat ulang</button>
         <label style="font-size:12px;color:#6b7280;display:flex;align-items:center;gap:4px;"><input type="checkbox" ${aujPantauOto ? 'checked' : ''} onchange="aujPantauOtoAtur(this.checked)"> Otomatis tiap 3 mnt</label></div></div>
-    <p style="font-size:12px;color:#6b7280;margin-bottom:8px;">Per ruang: pengawas boleh mengisi kehadiran siswa; cukup salah satu pengawas. ${aujPantauDimuat ? 'Dimuat ulang pukul ' + escapeHtml(aujPantauDimuat) + '.' : 'Tekan Muat ulang untuk mengambil data terbaru dari server.'}</p>
+    <p style="font-size:12px;color:#6b7280;margin-bottom:8px;">Per ruang: pengawas boleh mengisi kehadiran siswa; cukup salah satu pengawas. Tahun ajaran perangkat ini: <strong>${escapeHtml(currentTahunAjaran || '-')}</strong>. ${aujPantauDimuat ? 'Dimuat ulang pukul ' + escapeHtml(aujPantauDimuat) + '.' : 'Tekan Muat ulang untuk mengambil data terbaru dari server.'}</p>
     ${nRuang ? `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-size:13px;">
       <span style="background:#f3f4f6;border-radius:8px;padding:4px 10px;">Ruang: <strong>${nRuang}</strong></span>
       <span style="background:#f3f4f6;border-radius:8px;padding:4px 10px;">Pengawas check-in: <strong>${nPwOk}/${nPw}</strong></span>
       <span style="background:#f3f4f6;border-radius:8px;padding:4px 10px;">Kehadiran lengkap: <strong>${nLengkap}/${nRuang}</strong></span>
       ${nTelat ? `<span style="background:#fffbeb;color:#b45309;border-radius:8px;padding:4px 10px;">Check-in di luar sesi: <strong>${nTelat}</strong></span>` : ''}
       ${nMasalah ? `<span style="background:#fef2f2;color:#b91c1c;border-radius:8px;padding:4px 10px;">Perlu tindak lanjut: <strong>${nMasalah}</strong></span>` : ''}</div>` : ''}
+    ${aujCanEdit() ? aujKunciPengawasBarHtml() : ''}
     ${tabel}`;
 }
 function aujHtmlSiap() {
