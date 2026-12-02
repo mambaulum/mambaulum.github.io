@@ -1,6 +1,6 @@
 {
-  "appVersion": "v8.638",
-  "disimpan": "2026-12-01T12:16:36.209Z",
+  "appVersion": "v8.640",
+  "disimpan": "2026-12-02T02:18:42.331Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
@@ -55,8 +55,8 @@
       "hash": "3f0afd882d3dd7aaaa3eac8049d2e28e63a7e4de"
     },
     "js/administrasi-ujian.js": {
-      "v": "v=69",
-      "hash": "9cd7756c7b8e77c3ceed51395b2734b672aa22f4"
+      "v": "v=71",
+      "hash": "7d441657f670a53de5c8b8a3d2fcd52112745645"
     },
     "js/ba-per-ruang.js": {
       "v": "v=2",
