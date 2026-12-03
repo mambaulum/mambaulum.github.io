@@ -435,7 +435,7 @@
         if (selesai) return; selesai = true; clearTimeout(t);
         ujDitolakBaca = /permission/i.test(String((err && (err.code || err.message)) || err));
         console.warn('[SI MAMBA] Muat ulang sesi ujian gagal:', err && (err.code || err.message));
-        toast(ujDitolakBaca ? '⛔ Ditolak server: akun ini belum terdaftar untuk membaca data ujian. Minta Admin mengatur ulang PIN Anda, lalu keluar dan masuk lagi.' : 'Gagal memuat sesi: ' + ((err && err.message) || err), true, 10000);
+        toast(ujDitolakBaca ? '⛔ Ditolak server: akun ini belum bisa membaca data ujian. Keluar lalu masuk lagi, kemudian coba lagi. Bila tetap gagal, hubungi Admin.' : 'Gagal memuat sesi: ' + ((err && err.message) || err), true, 10000);
         ulang();
       });
       });
@@ -445,7 +445,7 @@
       if (isAdmin() || !currentUser) return dasar;
       const semua = (allUjian || []).filter(u => u.tanggal === today);
       let ket = '';
-      if (ujDitolakBaca) ket = '⛔ Server menolak akun ini membaca data ujian (bukan masalah sinyal). Beri tahu Admin: <strong>' + escapeHtml(currentUser.name || '') + '</strong> · kunci akun <code>' + escapeHtml(currentUser.key || '(kosong)') + '</code>. Admin perlu mengatur ulang PIN akun ini, lalu Anda keluar dan masuk lagi.';
+      if (ujDitolakBaca) ket = '⛔ Server menolak akun ini membaca data ujian (bukan masalah sinyal). Beri tahu Admin: <strong>' + escapeHtml(currentUser.name || '') + '</strong> · kunci akun <code>' + escapeHtml(currentUser.key || '(kosong)') + '</code>. Coba keluar lalu masuk lagi, kemudian tekan Muat ulang sesi. Bila tetap gagal, beri tahu Admin (nama dan kunci akun di atas).';
       else if (!(allUjian || []).length) ket = 'Data sesi ujian belum termuat dari server (sinyal lemah, atau akun belum bisa membaca data). Tekan tombol ini untuk memastikan penyebabnya. <button type="button" class="btn btn-soft" style="font-size:12px;padding:3px 10px;" onclick="ujMuatUlangSesi()">🔄 Muat ulang sesi</button>';
       else if (semua.length) ket = 'Ada ' + semua.length + ' sesi ujian hari ini, tetapi akun Anda tidak tercantum sebagai pengawasnya. Bila seharusnya tercantum, beri tahu Admin: <strong>' + escapeHtml(currentUser.name || '') + '</strong> · kunci akun <code>' + escapeHtml(currentUser.key || '(kosong)') + '</code>.';
       return dasar + (ket ? '<p style="font-size:12px;background:#fffbeb;color:#92400e;border-radius:6px;padding:8px 10px;margin-top:6px;">' + ket + '</p>' : '');
