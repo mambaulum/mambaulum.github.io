@@ -1,5 +1,5 @@
 /* ============================================================
-   SI MAMBA - js/kredensial.js  (v8: kunci Admin yang dibatalkan tidak ditanyakan lagi selama 60 dtk + teks prompt sesuai masa simpan; v7: kredGuruSiap memeriksa indeks login_kredensial & memberi pesan jelas; v6: kunci diingat di perangkat INGAT_KUNCI_JAM jam & tidak dihapus saat logout; v5: kunci di sessionStorage + kredBersihkanSesi; v2: + kredKepsekSiap untuk Rules PKG berperan)
+   SI MAMBA - js/kredensial.js  (v9: sesi_guru dipasang saat login; v8: kunci Admin yang dibatalkan tidak ditanyakan lagi selama 60 dtk + teks prompt sesuai masa simpan; v7: kredGuruSiap memeriksa indeks login_kredensial & memberi pesan jelas; v6: kunci diingat di perangkat INGAT_KUNCI_JAM jam & tidak dihapus saat logout; v5: kunci di sessionStorage + kredBersihkanSesi; v2: + kredKepsekSiap untuk Rules PKG berperan)
    Pengamanan login guru (tahap 2 dari login-kode.js).
 
    MASALAH YANG DISELESAIKAN
@@ -109,7 +109,14 @@
   // Dipanggil setelah login guru BERHASIL (tidak memblokir login).
   window.kredSetelahLogin = function (guru, pin, hasil) {
     if (!hasil || !hasil.ok || !hasil.hash) return;
-    simpanLokal(guru.key, hasil.hash);
+    // v9: pasang sesi_guru/{uid} SEGERA setelah login (dulu hanya sebelum menulis), supaya Rules yang meminta sesi guru untuk MEMBACA
+    // (mis. node ujian) tidak menolak guru yang baru login. Setelah terpasang, data ujian dimuat ulang. Tidak memblokir login.
+    simpanLokal(guru.key, hasil.hash).then(function () {
+      if (typeof window.kredGuruSiap !== 'function') return;
+      return window.kredGuruSiap().then(function () {
+        if (typeof reloadDataset === 'function') { try { reloadDataset(['ujian', 'ujianAttendance'], function () { try { if (typeof renderUjianToday === 'function') renderUjianToday(); } catch (e) { } }); } catch (e) { } }
+      });
+    }).catch(function (e) { console.warn('[SI MAMBA] pasang sesi guru setelah login:', e && e.message); });
     // Hash lama tanpa garam yang sudah terdaftar di indeks -> tingkatkan ke hash bergaram (bukti = hash lama itu sendiri).
     if (hasil.legacy && hasil.sumber === 'server' && navigator.onLine) {
       gantiPinSendiri(guru, pin, pin, hasil).catch(function (e) { console.warn('[SI MAMBA] upgrade hash lama gagal:', e && e.message); });

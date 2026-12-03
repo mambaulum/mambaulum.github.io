@@ -420,6 +420,11 @@
       const ulang = () => { renderUjianToday(); if (typeof renderUjianList === 'function') renderUjianList(); };
       let selesai = false;
       const t = setTimeout(() => { if (selesai) return; selesai = true; ujDitolakBaca = false; toast('⚠️ Server belum menjawab dalam 25 detik (sinyal lemah). Coba lagi di sinyal yang lebih baik.', true, 8000); }, 25000);
+      // v8.645: Rules `ujian` meminta sesi_guru/{uid} terisi. Sesi itu dulu baru dipasang sebelum MENULIS (guruSesiSiap), tidak pernah sebelum
+      // MEMBACA, sehingga guru yang baru login (sesi lama terhapus saat logout) ditolak walau PIN sudah direset. Pasang dulu, baru baca.
+      const siapSesi = (isAdmin() || typeof guruSesiSiap !== 'function') ? Promise.resolve(true) : guruSesiSiap();
+      Promise.resolve(siapSesi).catch(() => true).then(() => {
+      if (selesai) return;
       db.ref('ujian').orderByChild('tahunAjaran').equalTo(currentTahunAjaran).once('value', snap => {
         if (selesai) return; selesai = true; clearTimeout(t); ujDitolakBaca = false;
         const arr = []; snap.forEach(c => { const u = c.val() || {}; u.key = c.key; arr.push(u); });
@@ -432,6 +437,7 @@
         console.warn('[SI MAMBA] Muat ulang sesi ujian gagal:', err && (err.code || err.message));
         toast(ujDitolakBaca ? '⛔ Ditolak server: akun ini belum terdaftar untuk membaca data ujian. Minta Admin mengatur ulang PIN Anda, lalu keluar dan masuk lagi.' : 'Gagal memuat sesi: ' + ((err && err.message) || err), true, 10000);
         ulang();
+      });
       });
     }
     function ujianKosongHtml(today) {
