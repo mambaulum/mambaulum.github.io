@@ -410,6 +410,17 @@
       if (u.terbuka === true) return true;
       return !!(u.pengawas && currentUser.key && u.pengawas[currentUser.key] === true);
     }
+    // Daftar kosong bisa berarti tiga hal berbeda; dulu semuanya hanya tertulis "Tidak ada sesi ujian hari ini".
+    function ujMuatUlangSesi() { if (typeof reloadDataset === 'function') reloadDataset(['ujian', 'ujianAttendance'], () => { renderUjianToday(); if (typeof renderUjianList === 'function') renderUjianList(); }); }
+    function ujianKosongHtml(today) {
+      const dasar = '<p class="text-muted" style="font-size:13px;">Tidak ada sesi ujian hari ini.</p>';
+      if (isAdmin() || !currentUser) return dasar;
+      const semua = (allUjian || []).filter(u => u.tanggal === today);
+      let ket = '';
+      if (!(allUjian || []).length) ket = 'Data sesi ujian belum termuat dari server (sinyal lemah, atau akun belum bisa membaca data). <button type="button" class="btn btn-soft" style="font-size:12px;padding:3px 10px;" onclick="ujMuatUlangSesi()">🔄 Muat ulang sesi</button>';
+      else if (semua.length) ket = 'Ada ' + semua.length + ' sesi ujian hari ini, tetapi akun Anda tidak tercantum sebagai pengawasnya. Bila seharusnya tercantum, beri tahu Admin: <strong>' + escapeHtml(currentUser.name || '') + '</strong> · kunci akun <code>' + escapeHtml(currentUser.key || '(kosong)') + '</code>.';
+      return dasar + (ket ? '<p style="font-size:12px;background:#fffbeb;color:#92400e;border-radius:6px;padding:8px 10px;margin-top:6px;">' + ket + '</p>' : '');
+    }
     function renderUjianToday() {
       const list = document.getElementById('ujianTodayList');
       if (!list || !currentUser) return;
@@ -417,7 +428,7 @@
       ujPasangOnline(); ujAntreKirim();   // kirim check-in offline yang tertunda (bila ada & sudah online)
       const today = tglLokal();
       const ujianToday = allUjian.filter(u => u.tanggal === today && (isAdmin() || ujianBolehCheckin(u)));
-      if (ujianToday.length === 0) { list.innerHTML = '<p class="text-muted" style="font-size:13px;">Tidak ada sesi ujian hari ini.</p>'; return; }
+      if (ujianToday.length === 0) { list.innerHTML = ujianKosongHtml(today); return; }
       let html = '';
       ujianToday.forEach(u => {
         const sudahCheckin = allUjianAttendance.find(a => a.ujianKey === u.key && (a.guruKey ? a.guruKey === currentUser.key : a.guru === currentUser.name));

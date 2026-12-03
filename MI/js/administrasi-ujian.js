@@ -161,6 +161,8 @@ function aujCekCheckinMasalah(rec) {
   [[rec.pengawas1, rec.pengawas1Key], [rec.pengawas2, rec.pengawas2Key]].forEach(([nm, kk]) => {
     if (!nm) return;
     const k = kk || aujKunciGuru(nm);
+    const kembar = (allGuru || []).filter(g => aujNormNama(g.name) === aujNormNama(nm));
+    if (kembar.length > 1) msg.push(nm + ': ada ' + kembar.length + ' data guru dengan nama yang sama (kunci ' + kembar.map(g => g.key).join(', ') + '); jadwal memakai ' + (k || '-') + '. Akun login pengawas bisa memakai kunci yang lain, sehingga sesinya tidak muncul di akunnya. Hapus/gabungkan data guru ganda di Data Guru.');
     if (!k) msg.push(nm + ': nama tidak cocok dengan Data Guru');
     else if (u.terbuka !== true && !(u.pengawas && u.pengawas[k] === true)) msg.push(nm + ': belum terdaftar sebagai pengawas di sesi honor');
   });
