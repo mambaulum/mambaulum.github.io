@@ -1,6 +1,6 @@
 {
-  "appVersion": "v8.642",
-  "disimpan": "2026-12-03T00:52:06.139Z",
+  "appVersion": "v8.643",
+  "disimpan": "2026-12-03T01:36:13.593Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
@@ -55,8 +55,8 @@
       "hash": "3f0afd882d3dd7aaaa3eac8049d2e28e63a7e4de"
     },
     "js/administrasi-ujian.js": {
-      "v": "v=72",
-      "hash": "ee2d898736351a8c76cf0edd504ca2fd336bdf49"
+      "v": "v=73",
+      "hash": "d2f1a24eca65d18b03203ecd06da43fd4d517149"
     },
     "js/ba-per-ruang.js": {
       "v": "v=2",
@@ -111,8 +111,8 @@
       "hash": "830f74012e65391fb5dfe4ed4377815b35ba30f2"
     },
     "js/event-ujian.js": {
-      "v": "v=9",
-      "hash": "2ca932d1fba47e7b67d411216a656d519feda354"
+      "v": "v=10",
+      "hash": "a88d48a95c79f9579bceea5eda8d76bf8f34ddaf"
     },
     "js/pengingat-absen-guru.js": {
       "v": "v=6",
