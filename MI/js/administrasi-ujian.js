@@ -148,6 +148,35 @@ function aujKunciPengawasPerbaiki() {
     aujRenderSemua();
   });
 }
+// ---------- Cek check-in pengawas (Rules ujian_attendance) ----------
+// Check-in diterima server hanya bila: sesi honor ujian/adm_<jadwal> ada, pengawas ada di peta `pengawas` sesi honor itu (atau `terbuka`),
+// waktu server di antara mulaiMs-15 menit dan selesaiMs, serta honor dan tanggalnya sama. Fungsi ini mencari penyebab yang bisa dilihat dari data.
+function aujCekCheckinMasalah(rec) {
+  const msg = [], u = aujSesiHonorDari(rec.key);
+  if (!u) return { msg: ['belum ada sesi honor, jadi tidak ada yang bisa check-in (Admin: tab Jadwal Ujian → Buat Sesi Honor)'], sinkron: false };
+  const mulai = aujMsWIB(rec.tanggal, rec.jamMulai), selesai = aujMsWIB(rec.tanggal, rec.jamSelesai);
+  if (typeof u.mulaiMs !== 'number' || typeof u.selesaiMs !== 'number') msg.push('sesi honor tidak punya batas waktu check-in (mulaiMs/selesaiMs kosong)');
+  else if ((mulai != null && u.mulaiMs !== mulai) || (selesai != null && u.selesaiMs !== selesai)) msg.push('jam pada sesi honor tidak sama dengan jam jadwal, sehingga jendela check-in salah');
+  if ((u.tanggal || '') !== (rec.tanggal || '')) msg.push('tanggal sesi honor berbeda dari tanggal jadwal');
+  [[rec.pengawas1, rec.pengawas1Key], [rec.pengawas2, rec.pengawas2Key]].forEach(([nm, kk]) => {
+    if (!nm) return;
+    const k = kk || aujKunciGuru(nm);
+    if (!k) msg.push(nm + ': nama tidak cocok dengan Data Guru');
+    else if (u.terbuka !== true && !(u.pengawas && u.pengawas[k] === true)) msg.push(nm + ': belum terdaftar sebagai pengawas di sesi honor');
+  });
+  return { msg, sinkron: true };
+}
+function aujCekCheckinBarHtml(baris) {
+  const hit = (baris || []).map(b => ({ r: b.r, c: aujCekCheckinMasalah(b.r) })).filter(x => x.c.msg.length);
+  if (!hit.length) return '';
+  return `<div style="background:#fffbeb;color:#92400e;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:13px;"><strong>⚠️ Pengawas yang kemungkinan tidak bisa check-in (${hit.length} sesi)</strong>${hit.map(x => `<div style="margin-top:6px;">• ${escapeHtml((x.r.jamMulai || '') + '–' + (x.r.jamSelesai || ''))} · ${escapeHtml(x.r.ruang || '-')}: ${escapeHtml(x.c.msg.join('; '))}${x.c.sinkron ? ` <button type="button" class="btn btn-warning" style="font-size:11px;padding:1px 8px;" onclick="aujSinkronHonorKlik('${escapeHtml(x.r.key)}')">Sinkronkan sesi honor</button>` : ''}</div>`).join('')}</div>`;
+}
+function aujSinkronHonorKlik(key) {
+  if (!aujCanEdit()) return toast('Hanya Admin.', true);
+  const rec = allAdmUjian.find(x => x.key === key); if (!rec) return;
+  aujSinkronHonor(rec);
+  setTimeout(() => { if (typeof aujRenderTab === 'function') aujRenderTab(); }, 1800);
+}
 function aujCanOpenMenu() { return !!currentUser && (isAdmin() || isKepsek() || (typeof v4IsTeacher === 'function' && v4IsTeacher())); }
 
 // ---------- Helper umum ----------
@@ -1711,6 +1740,7 @@ function aujHtmlPantau() {
       ${nTelat ? `<span style="background:#fffbeb;color:#b45309;border-radius:8px;padding:4px 10px;">Check-in di luar sesi: <strong>${nTelat}</strong></span>` : ''}
       ${nMasalah ? `<span style="background:#fef2f2;color:#b91c1c;border-radius:8px;padding:4px 10px;">Perlu tindak lanjut: <strong>${nMasalah}</strong></span>` : ''}</div>` : ''}
     ${aujCanEdit() ? aujKunciPengawasBarHtml() : ''}
+    ${aujCanEdit() ? aujCekCheckinBarHtml(baris) : ''}
     ${tabel}`;
 }
 function aujHtmlSiap() {

@@ -504,18 +504,22 @@
       }
       const today = tglLokal();
       const guruKeyAman = currentUser.key || currentUser.name.replace(/[^a-zA-Z0-9]/g,'_');
-      const dbRef = db.ref(`ujian_attendance/${activeUjianKey}_${guruKeyAman}`);
+      // Tombol dilepas lagi bila server tidak menjawab (sinyal lemah) atau ada galat tak terduga. Dulu tombol macet di "Memproses..." tanpa pesan.
+      const lepasTombol = () => { btn.disabled = false; btn.textContent = '✅ Ambil Foto & Check-in'; };
+      const jagaServer = setTimeout(() => { lepasTombol(); toast('⚠️ Server belum menjawab (sinyal lemah). Check-in MUNGKIN sudah tercatat: lihat daftar sesi di atas. Bila belum ada tanda ✅, coba lagi di sinyal yang lebih baik.', true, 10000); }, 20000);
+      let dbRef;
+      try { dbRef = db.ref(`ujian_attendance/${activeUjianKey}_${guruKeyAman}`); } catch (e) { clearTimeout(jagaServer); lepasTombol(); console.error(e); return toast('⚠️ Kunci akun Anda tidak valid untuk check-in. Hubungi Admin.', true); }
       const dataBaru = { ujianKey: activeUjianKey, ujianNama: u.nama, jenis: u.jenis, guru: currentUser.name, guruKey: currentUser.key || null, tanggal: today, waktu: firebase.database.ServerValue.TIMESTAMP, honor: u.honor, tahunAjaran: currentTahunAjaran, hasFoto: !!fotoDataUrl }; // foto disimpan terpisah (lihat simpanFotoTerpisah)
       guruSesiSiap().then(() => dbRef.transaction(existing => existing !== null ? undefined : dataBaru, (err, committed, snapshot) => {
-        btn.disabled = false; btn.textContent = '✅ Ambil Foto & Check-in';
-        if (err) return toast('Gagal: ' + err.message, true);
+        clearTimeout(jagaServer); lepasTombol();
+        if (err) return toast(/permission/i.test(String(err.message || err.code || err)) ? '⛔ Ditolak server. Penyebab umum: Anda belum terdaftar sebagai pengawas di sesi honor ini, atau jam sesi honor belum sama dengan jadwal. Hubungi Admin (tab Pantau → Sinkronkan sesi honor).' : 'Gagal: ' + err.message, true, 9000);
         if (!committed) { toast('⚠️ Anda sudah check-in sesi ujian ini (tercatat dari sesi lain).', true); reloadDataset(['ujian','ujianAttendance'], () => { renderUjianToday(); renderUjianList(); }); return; }
         toast('✅ Check-in berhasil!'); addLog('checkin_ujian', u.nama);
         simpanFotoTerpisah('ujian_attendance', snapshot.key, fotoDataUrl);
         allUjianAttendance.push({ ...dataBaru, waktu: (snapshot.val() && snapshot.val().waktu) || Date.now(), key: snapshot.key });
         renderUjianToday(); renderUjianList();
         cancelUjianCheckin();
-      }));
+      })).catch(e => { clearTimeout(jagaServer); lepasTombol(); console.error('checkinUjian gagal:', e); toast('Gagal check-in: ' + ((e && e.message) || e), true, 8000); });
     }
 
     // ============================================================
