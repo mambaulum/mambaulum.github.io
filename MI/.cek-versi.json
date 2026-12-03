@@ -1,6 +1,6 @@
 {
-  "appVersion": "v8.645",
-  "disimpan": "2026-12-03T02:48:04.846Z",
+  "appVersion": "v8.646",
+  "disimpan": "2026-12-03T03:08:00.154Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
@@ -199,8 +199,8 @@
       "hash": "cf326c121eb21003d62e0f9c0e5bfe46f7beef9d"
     },
     "js/kredensial.js": {
-      "v": "v=9",
-      "hash": "9a8adf26e8fc198f565b5eeb6906f788d8eb6f8f"
+      "v": "v=10",
+      "hash": "acbaf08a6ed9c27ee7986760923becc4b9cc6f6c"
     },
     "js/ttd-digital.js": {
       "v": "v=10",
