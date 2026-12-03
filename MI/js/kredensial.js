@@ -1,5 +1,5 @@
 /* ============================================================
-   SI MAMBA - js/kredensial.js  (v9: sesi_guru dipasang saat login; v8: kunci Admin yang dibatalkan tidak ditanyakan lagi selama 60 dtk + teks prompt sesuai masa simpan; v7: kredGuruSiap memeriksa indeks login_kredensial & memberi pesan jelas; v6: kunci diingat di perangkat INGAT_KUNCI_JAM jam & tidak dihapus saat logout; v5: kunci di sessionStorage + kredBersihkanSesi; v2: + kredKepsekSiap untuk Rules PKG berperan)
+   SI MAMBA - js/kredensial.js  (v10: konfirmasi panel Keamanan Login di dalam panel (bukan confirm() yang bisa diblokir); v9: sesi_guru dipasang saat login; v8: kunci Admin yang dibatalkan tidak ditanyakan lagi selama 60 dtk + teks prompt sesuai masa simpan; v7: kredGuruSiap memeriksa indeks login_kredensial & memberi pesan jelas; v6: kunci diingat di perangkat INGAT_KUNCI_JAM jam & tidak dihapus saat logout; v5: kunci di sessionStorage + kredBersihkanSesi; v2: + kredKepsekSiap untuk Rules PKG berperan)
    Pengamanan login guru (tahap 2 dari login-kode.js).
 
    MASALAH YANG DISELESAIKAN
@@ -382,19 +382,32 @@
       '<button class="btn btn-primary" id="kredBtnMigrasi">1. Migrasi kredensial guru</button>' +
       '<button class="btn btn-soft" id="kredBtnBersih">2. Hapus hash lama dari data guru (setelah dites)</button>' +
       '</div>' +
+      '<div id="kredKonfirmasi" style="display:none;margin-top:12px;padding:10px 12px;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;font-size:13px;color:#78350f;"></div>' +
       '<pre id="kredLaporan" style="margin:12px 0 0;padding:10px;background:#f5f5f5;border-radius:8px;font-size:12px;white-space:pre-wrap;max-height:240px;overflow:auto;display:none;"></pre>' +
       '<div style="text-align:right;margin-top:12px;"><button class="btn btn-soft" id="kredTutup">Tutup</button></div>' +
       '</div>';
     document.body.appendChild(el);
     var lap = $('kredLaporan'), sibuk = false;
     function lapor(t) { lap.style.display = 'block'; lap.textContent += (lap.textContent ? '\n' : '') + t; lap.scrollTop = lap.scrollHeight; }
+    var konf = $('kredKonfirmasi');
+    // v10: konfirmasi di dalam panel. confirm() bawaan browser bisa diblokir Chrome (tanpa pesan apa pun), tombol seolah mati.
+    function tanya(pesan, ya) {
+      konf.style.display = 'block';
+      konf.innerHTML = '<div style="margin-bottom:8px;">' + esc(pesan).replace(/\n/g, '<br>') + '</div>' +
+        '<button class="btn btn-primary" id="kredKonfYa" style="margin-right:8px;">Ya, lanjutkan</button><button class="btn btn-soft" id="kredKonfTidak">Batal</button>';
+      try { konf.scrollIntoView({ block: 'nearest' }); } catch (e) { }
+      $('kredKonfYa').addEventListener('click', function () { konf.style.display = 'none'; konf.innerHTML = ''; ya(); });
+      $('kredKonfTidak').addEventListener('click', function () { konf.style.display = 'none'; konf.innerHTML = ''; lap.style.display = 'block'; lap.textContent = 'Dibatalkan.'; });
+    }
     function segarkan() {
       var s = statusPin();
       if ($('kredStSisa')) $('kredStSisa').textContent = s.sisa;
       if ($('kredStKunci')) $('kredStKunci').textContent = kunciAdmin() ? '✅ tersimpan' : '❌ belum diisi';
     }
     function jalankan(fn, judul) {
-      if (sibuk) return; sibuk = true; lap.textContent = ''; lapor('⏳ ' + judul + '...');
+      if (sibuk) { lapor('⏳ Proses sebelumnya masih berjalan, tunggu sebentar...'); return; }
+      sibuk = true; lap.textContent = ''; lapor('⏳ ' + judul + '...');
+      try { lap.scrollIntoView({ block: 'nearest' }); } catch (e) { }
       fn().then(function (n) {
         lapor('Selesai.' + (typeof n === 'number' ? ' (' + n + ' akun)' : ''));
         if (typeof addLog === 'function') { try { addLog('keamanan_login', judul); } catch (e) {} }
@@ -418,12 +431,12 @@
       window.kredBersihkanSesi(true); lap.textContent = ''; lapor('🧹 Kunci Admin & Kepala dihapus dari perangkat ini.'); segarkan();
     });
     $('kredBtnMigrasi').addEventListener('click', function () {
-      if (!confirm('Migrasi akan mendaftarkan hash PIN setiap guru ke indeks kredensial. Data guru yang ada tidak dihapus. Lanjutkan?')) return;
-      jalankan(function () { return migrasi(lapor); }, 'Migrasi kredensial');
+      tanya('Migrasi akan mendaftarkan hash PIN setiap guru ke indeks kredensial. Data guru yang ada tidak dihapus. Lanjutkan?',
+        function () { jalankan(function () { return migrasi(lapor); }, 'Migrasi kredensial'); });
     });
     $('kredBtnBersih').addEventListener('click', function () {
-      if (!confirm('Pastikan SUDAH mencoba login sebagai beberapa guru setelah migrasi. Langkah ini menghapus hash PIN dari data guru (hanya untuk akun yang kredensialnya terverifikasi). Lanjutkan?')) return;
-      jalankan(function () { return bersihkan(lapor); }, 'Hapus hash lama dari data guru');
+      tanya('Pastikan SUDAH mencoba login sebagai beberapa guru setelah migrasi. Langkah ini menghapus hash PIN dari data guru (hanya untuk akun yang kredensialnya terverifikasi) dan tidak bisa dibatalkan. Lanjutkan?',
+        function () { jalankan(function () { return bersihkan(lapor); }, 'Hapus hash lama dari data guru'); });
     });
   }
   window.bukaKeamananLogin = bukaPanel;
