@@ -1,6 +1,6 @@
 {
-  "appVersion": "v8.647",
-  "disimpan": "2026-12-03T03:09:42.730Z",
+  "appVersion": "v8.648",
+  "disimpan": "2026-12-04T02:31:27.071Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
@@ -63,8 +63,8 @@
       "hash": "5e88bdbcedde88a3a747e92ecfd64c204ac4d92c"
     },
     "js/app.js": {
-      "v": "v=180",
-      "hash": "4dbdce14d1595c10537e082fc5cd61e3fa040db3"
+      "v": "v=181",
+      "hash": "3c36392b4636b74fdf33b1776bba3b0eac421dad"
     },
     "js/portal-ortu.js": {
       "v": "v=52",
