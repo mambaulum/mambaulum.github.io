@@ -1267,13 +1267,14 @@
       if (!confirm(`Ubah catatan Kas Umum "${rec.uraian || 'Honor'}"?\n\nNominal sekarang: Rp ${lama.toLocaleString('id-ID')}\nMenjadi (total rekap guru + petugas kebersihan): Rp ${baru.toLocaleString('id-ID')}`)) return;
       const btn = document.getElementById('btnHonorSamakan');
       setBusy('honorSamakan', btn);
-      db.ref('kas_umum/' + key).update({ nominal: baru, updatedBy: currentUser.name, updatedAt: new Date().toISOString() }, err => {
+      // v8.651: Rules kas_umum hanya mengizinkan tulis dengan sesi Admin -> pasang dulu (adminSesi).
+      adminSesi().then(() => { db.ref('kas_umum/' + key).update({ nominal: baru, updatedBy: currentUser.name, updatedAt: new Date().toISOString() }, err => {
         clearBusy('honorSamakan', btn);
         if (err) return toast('Gagal: ' + (err.message || err), true);
         toast('✅ Nominal Kas disamakan dengan rekap honor.');
         addLog('samakan_kas_honor', `${key} - Rp ${lama.toLocaleString('id-ID')} -> Rp ${baru.toLocaleString('id-ID')}`);
         reloadDataset('kasUmum', () => { renderHonor(); if (typeof renderKasUmum === 'function') try { renderKasUmum(); } catch (e) { /* halaman Kas belum dibuka */ } });
-      });
+      }); }, e => { clearBusy('honorSamakan', btn); toast('🔒 ' + ((e && e.message) || 'Sesi admin gagal'), true); });
     }
     // Mencatat honor yang SUDAH dibayarkan ke Kas Umum sebagai pengeluaran (kategori 'Honor / Transport / Insentif').
     // Satu catatan per bulan dengan key tetap honor_<tahun>-<bulan> + transaction => klik ganda / dua Admin tidak bisa mencatat dobel.
@@ -1301,7 +1302,7 @@
       const rec = { buku: 'umum', tanggal: tglLokal(), jenis: 'keluar', kategori: 'Honor / Transport / Insentif', uraian: 'Honor bulan ' + lbl + (d.totalKebersihan > 0 ? ' (guru + petugas kebersihan)' : ''), nominal, tahunAjaran: currentTahunAjaran, inputBy: currentUser.name, inputByKey: currentUser.key || null, inputAt: new Date().toISOString() };
       const btn = document.getElementById('btnHonorKeKas');
       setBusy('honorKeKas', btn);
-      db.ref('kas_umum/' + key).transaction(cur => (cur === null ? rec : undefined), (err, committed) => {
+      adminSesi().then(() => { db.ref('kas_umum/' + key).transaction(cur => (cur === null ? rec : undefined), (err, committed) => {
         clearBusy('honorKeKas', btn);
         if (err) return toast('Gagal: ' + (err.message || err), true);
         if (!committed) {
@@ -1311,7 +1312,7 @@
         toast('✅ Honor ' + lbl + ' tercatat di Kas Umum.');
         addLog('catat_kas', `Kas Umum - keluar - Honor / Transport / Insentif - Rp ${nominal.toLocaleString('id-ID')} - Honor bulan ${lbl}`);
         reloadDataset('kasUmum', () => { renderHonor(); if (typeof renderKasUmum === 'function') try { renderKasUmum(); } catch (e) { /* halaman Kas belum dibuka */ } });
-      }, false);
+      }, false); }, e => { clearBusy('honorKeKas', btn); toast('🔒 ' + ((e && e.message) || 'Sesi admin gagal'), true); });
     }
     // Slip Honor pribadi (Guru/Wali Kelas) — read-only, hanya data milik currentUser sendiri.
     // Tidak ada input tarif/edit di halaman ini; semua tarif tetap ditentukan Admin di halaman Honor.

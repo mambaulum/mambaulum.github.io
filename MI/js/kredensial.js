@@ -114,7 +114,7 @@
     simpanLokal(guru.key, hasil.hash).then(function () {
       if (typeof window.kredGuruSiap !== 'function') return;
       return window.kredGuruSiap().then(function () {
-        if (typeof reloadDataset === 'function') { try { reloadDataset(['ujian', 'ujianAttendance'], function () { try { if (typeof renderUjianToday === 'function') renderUjianToday(); } catch (e) { } }); } catch (e) { } }
+        if (typeof reloadDataset === 'function') { try { reloadDataset(['ujian', 'ujianAttendance', 'kasUmum'], function () { try { if (typeof renderUjianToday === 'function') renderUjianToday(); } catch (e) { } }); } catch (e) { } }
       });
     }).catch(function (e) { console.warn('[SI MAMBA] pasang sesi guru setelah login:', e && e.message); });
     // Hash lama tanpa garam yang sudah terdaftar di indeks -> tingkatkan ke hash bergaram (bukti = hash lama itu sendiri).
