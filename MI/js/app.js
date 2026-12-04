@@ -1497,10 +1497,13 @@
       }
       if (!diizinkan) return toast('Anda tidak punya izin menghapus data ini!', true);
       if (!doubleConfirm(`Hapus ${name}?`)) return;
-      db.ref(path + '/' + key).remove(err => {
+      // v8.648: Admin wajib memasang sesi_admin dulu (Rules guru/siswa/dll hanya mengizinkan tulis/hapus bila sesi Admin ada).
+      // Dulu langsung remove() sehingga hapus guru gagal "permission_denied" bila sesi Admin belum terpasang.
+      const hapusSekarang = () => db.ref(path + '/' + key).remove(err => {
         if (err) toast('Gagal hapus: ' + err.message, true);
         else { toast('✅ ' + name + ' berhasil dihapus.'); reloadByPath(path); if (path === 'guru') loadGuruListForLogin(); }
       });
+      if (isAdmin() && typeof tulisAdmin === 'function') tulisAdmin(null, null, hapusSekarang); else hapusSekarang();
     }
 
     // Key unik untuk akun Admin & Kepsek (bukan key guru Firebase, jadi tidak mungkin bentrok). Tanpa ini
