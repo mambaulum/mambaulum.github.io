@@ -1,6 +1,6 @@
 {
-  "appVersion": "v8.648",
-  "disimpan": "2026-12-04T02:31:27.071Z",
+  "appVersion": "v8.650",
+  "disimpan": "2026-12-04T02:52:13.358Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
@@ -51,8 +51,8 @@
       "hash": "929631093175eed9c99eb7b583ad96ace8243a92"
     },
     "js/kas.js": {
-      "v": "v=10",
-      "hash": "3f0afd882d3dd7aaaa3eac8049d2e28e63a7e4de"
+      "v": "v=12",
+      "hash": "4036cf4f626dd674f08a34c40dd326c0f6b121c5"
     },
     "js/administrasi-ujian.js": {
       "v": "v=73",
@@ -63,8 +63,8 @@
       "hash": "5e88bdbcedde88a3a747e92ecfd64c204ac4d92c"
     },
     "js/app.js": {
-      "v": "v=181",
-      "hash": "3c36392b4636b74fdf33b1776bba3b0eac421dad"
+      "v": "v=182",
+      "hash": "cd68774d14a1f93309f2139a8ef6f621e458a269"
     },
     "js/portal-ortu.js": {
       "v": "v=52",
