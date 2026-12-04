@@ -8093,6 +8093,7 @@
       document.getElementById('editGuruPin').value = '';
       document.getElementById('editTeacherRole').value = guru.role || 'guru';
       document.getElementById('editWaliKelasOf').value = guru.waliKelasOf || '';
+      { const cb = document.getElementById('editGuruBendahara'); if (cb) cb.checked = guru.bendahara === true; }   // v8.650
       document.getElementById('editWaliKelasOfContainer').style.display = (guru.role === 'wali_kelas') ? 'block' : 'none';
       document.getElementById('editGuruTunjanganMasaKerja').value = guru.tunjanganMasaKerja || '';
       document.getElementById('editGuruNoWa').value = guru.noWa || '';
@@ -8130,6 +8131,7 @@
         if (!waliKelasOf) return toast('Pilih Wali Kelas dari kelas berapa!', true);
       }
       updateData.waliKelasOf = waliKelasOf || null;
+      { const cb = document.getElementById('editGuruBendahara'); if (cb) updateData.bendahara = cb.checked ? true : null; }   // v8.650: null = hapus field
       const allClass = document.getElementById('editAllClassCheck').checked;
       let checkedClasses = [];
       if (allClass) checkedClasses = [...KELAS_LIST];

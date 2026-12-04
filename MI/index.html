@@ -112,7 +112,7 @@
 
   <!-- Menu Kas Madrasah (Kas Umum, Kas Infaq, Setoran Infaq) -- dimuat SEBELUM app.js supaya
        fungsinya (setupKasUmumPage, kasCanOpenMenu) sudah ada saat app.js berjalan. -->
-  <script defer src="js/kas.js?v=10"></script>
+  <script defer src="js/kas.js?v=12"></script>
 
   <!-- Menu Administrasi Ujian (Daftar Hadir, Tata Tertib, Denah, Berita Acara) -- juga dimuat SEBELUM app.js
        supaya setupAdministrasiUjianPage() & aujCanOpenMenu() sudah ada saat app.js berjalan. -->
@@ -124,7 +124,7 @@
        jalan berurutan sesuai posisi di dokumen, tepat sebelum DOMContentLoaded). Tetap aman:
        app.js hanya mengakses elemen DOM di dalam fungsi yang dipanggil setelah halaman siap,
        bukan langsung di top-level saat script pertama kali dieksekusi. -->
-  <script defer src="js/app.js?v=181"></script>
+  <script defer src="js/app.js?v=182"></script>
   <!-- Portal Orang Tua (dipecah dari app.js). WAJIB tepat SESUDAH app.js dan sebelum skrip lain. -->
   <script defer src="js/portal-ortu.js?v=52"></script>
   <script defer src="js/mode-ortu.js?v=7"></script>
@@ -2369,6 +2369,7 @@ body.dark-mode .amalan-isi-ringkas{background:#1f2937;}
       <div style="margin-bottom:12px;"><label class="label">Nama Guru</label><input id="editGuruName" class="field" placeholder="Nama Guru"></div>
       <div style="margin-bottom:12px;"><label class="label">PIN (6 digit)</label><input id="editGuruPin" class="field" type="password" placeholder="PIN 6 digit" maxlength="6"></div>
       <div style="margin-bottom:12px;"><label class="label">Role / Assignment</label><select id="editTeacherRole" class="field" onchange="toggleWaliKelasField('edit')"><option value="guru">👨‍🏫 Guru</option><option value="wali_kelas">🌟 Guru + Wali Kelas</option></select></div>
+      <div style="margin-bottom:12px;"><label style="display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer;"><input type="checkbox" id="editGuruBendahara"> 💰 Bendahara (boleh mencatat Kas Madrasah)</label></div>
       <div id="editWaliKelasOfContainer" style="display:none;margin-bottom:12px;">
         <label class="label">🌟 Wali Kelas dari Kelas Berapa?</label>
         <select id="editWaliKelasOf" class="field"></select>

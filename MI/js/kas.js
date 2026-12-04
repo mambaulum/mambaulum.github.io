@@ -88,8 +88,21 @@ function kasJenisBawaan() { try { return localStorage.getItem(KAS_JENIS_KEY) ===
 function kasSimpanJenisBawaan(jenis) { try { localStorage.setItem(KAS_JENIS_KEY, jenis === 'masuk' ? 'masuk' : 'keluar'); } catch (e) { /* penyimpanan diblokir -> abaikan */ } }
 let kasTerakhirSegar = 0;                 // epoch ms penyegaran data kas+infaq terakhir dari Firebase
 const KAS_SEGAR_MS = 3 * 60 * 1000;       // jangan unduh ulang kalau penyegaran terakhir < 3 menit lalu
-function kasCanView() { return !!currentUser && (isAdmin() || isKepsek()); }
-function kasCanEdit() { return !!currentUser && isAdmin(); }
+// v8.650: BENDAHARA = guru yang ditandai Admin (guru/{key}/bendahara = true; hanya Admin yang bisa menulis node guru). Bendahara boleh
+// MENCATAT kas dan MENGUBAH catatan yang ia input sendiri; MENGHAPUS hanya Admin (jejak keuangan tidak hilang diam-diam).
+function isBendahara() {
+  try { return !!currentUser && !!currentUser.key && Array.isArray(allGuru) && allGuru.some(g => g.key === currentUser.key && g.bendahara === true); } catch (e) { return false; }
+}
+function kasCanView() { return !!currentUser && (isAdmin() || isKepsek() || isBendahara()); }
+function kasCanEdit() { return !!currentUser && (isAdmin() || isBendahara()); }
+function kasBolehUbahRec(rec) { return !!rec && !!currentUser && (isAdmin() || (isBendahara() && !!rec.inputByKey && rec.inputByKey === currentUser.key)); }
+function kasBolehUbahKey(key) { return kasBolehUbahRec((allKasUmum || []).find(x => x.key === key)); }
+// Pasang sesi tulis sesuai peran dulu (Admin -> sesi_admin, Bendahara -> sesi_guru), baru tulis ke Firebase.
+function kasTulisSesi(key, btn, fn) {
+  if (isAdmin()) return tulisAdmin(key, btn, fn);
+  const siap = (typeof window.kredGuruSiap === 'function') ? window.kredGuruSiap() : Promise.resolve(true);
+  return Promise.resolve(siap).then(() => { fn(); }, (e) => { if (key) clearBusy(key, btn); toast('🔒 ' + ((e && e.message) || 'Sesi guru gagal'), true); });
+}
 function kasBukuDari(rec) { return rec && rec.buku === 'infaq' ? 'infaq' : 'umum'; }
 function kasRp(n) { n = Number(n) || 0; return (n < 0 ? '-Rp ' : 'Rp ') + Math.abs(n).toLocaleString('id-ID'); }
 // 'YYYY-MM-DD' -> '5 Sep 2026' (dipecah manual, bukan new Date(str), supaya tidak geser hari karena zona waktu)
@@ -181,7 +194,7 @@ function kasPisahTanggal(buku) {
 }
 function kasPeringatanTanpaTanggal(d) {
   if (!d.tanpaTanggal.length) return '';
-  const baris = d.tanpaTanggal.map(e => `<li>${escapeHtml(e.kategori)}: ${escapeHtml(e.uraian || '-')} (${e.jenis === 'masuk' ? 'masuk' : 'keluar'} ${kasRp(e.nominal)})${kasCanEdit() ? ` <button class="btn btn-edit" style="padding:2px 8px;font-size:11px;" onclick="kasEdit('${escapeJs(e.key)}')">✏️ Isi tanggal</button>` : ''}</li>`).join('');
+  const baris = d.tanpaTanggal.map(e => `<li>${escapeHtml(e.kategori)}: ${escapeHtml(e.uraian || '-')} (${e.jenis === 'masuk' ? 'masuk' : 'keluar'} ${kasRp(e.nominal)})${(kasCanEdit() && kasBolehUbahKey(e.key)) ? ` <button class="btn btn-edit" style="padding:2px 8px;font-size:11px;" onclick="kasEdit('${escapeJs(e.key)}')">✏️ Isi tanggal</button>` : ''}</li>`).join('');
   return `<div style="margin-top:8px;background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:8px 12px;font-size:12px;color:#92400e;">⚠️ ${d.tanpaTanggal.length} catatan ${escapeHtml(d.namaBuku)} tidak punya tanggal valid, jadi <strong>tidak dihitung</strong> di saldo & total di atas. Lengkapi tanggalnya:<ul style="margin:6px 0 0 16px;">${baris}</ul></div>`;
 }
 function kasHitungSaldo(entries) {
@@ -262,7 +275,7 @@ function kasUpdateHeader() {
   const uraianBuku = kasBukuAktif === 'infaq'
     ? 'Infaq: pemasukan otomatis dari infaq siswa (menu Infaq); pengeluaran khusus infaq (kegiatan siswa, sosial, dll.) dicatat di sini. Saldonya terpisah dari Kas Umum.'
     : 'Kas Umum: Dana BOS, bantuan, donasi, dan pengeluaran operasional madrasah. Infaq siswa TIDAK termasuk — lihat tab Infaq.';
-  intro.textContent = uraianBuku + (kasCanEdit() ? '' : ' (Lihat & unduh saja; pencatatan dilakukan oleh Admin.)');
+  intro.textContent = uraianBuku + (kasCanEdit() ? '' : ' (Lihat & unduh saja; pencatatan dilakukan oleh Admin atau Bendahara.)');
 }
 function kasPilihBuku(buku) {
   if (buku === 'setoran') {
@@ -280,7 +293,7 @@ function kasPilihBuku(buku) {
 }
 function setupKasUmumPage() {
   const tabel = document.getElementById('kasTableArea');
-  if (!kasCanOpenMenu()) { if (tabel) tabel.innerHTML = '<p style="color:#dc2626;">🔒 Hanya Admin, Kepala Madrasah & petugas infaq kelas.</p>'; return; }
+  if (!kasCanOpenMenu()) { if (tabel) tabel.innerHTML = '<p style="color:#dc2626;">🔒 Hanya Admin, Kepala Madrasah, Bendahara & petugas infaq kelas.</p>'; return; }
   if (!kasCanView()) kasTabAktif = 'setoran';   // petugas infaq: hanya tab Setoran
   // Pilihan semester manual (dataset.user='1') hanya berlaku selama halaman ini dibuka; setiap kali menu
   // dibuka lagi (termasuk setelah logout/ganti user atau semester aktif berubah) kembali mengikuti semester
@@ -308,7 +321,7 @@ function setupKasUmumPage() {
 function renderKasUmum() {
   const sumBox = document.getElementById('kasSummaryArea'), tabel = document.getElementById('kasTableArea'), katBox = document.getElementById('kasKategoriArea');
   if (!tabel) return;
-  if (!kasCanView()) { tabel.innerHTML = '<p style="color:#dc2626;">🔒 Hanya Admin & Kepala Madrasah.</p>'; if (sumBox) sumBox.innerHTML = ''; if (katBox) katBox.innerHTML = ''; return; }
+  if (!kasCanView()) { tabel.innerHTML = '<p style="color:#dc2626;">🔒 Hanya Admin, Kepala Madrasah & Bendahara.</p>'; if (sumBox) sumBox.innerHTML = ''; if (katBox) katBox.innerHTML = ''; return; }
   kasIsiBulanSelect(kasSusunEntri(kasBukuAktif));
   const d = kasDataPeriode();
   const kartu = (judul, nilai, warna, bg) => `<div style="flex:1;min-width:140px;background:${bg};border-radius:12px;padding:10px 12px;"><div style="font-size:11px;color:#6b7280;">${judul}</div><div style="font-size:16px;font-weight:800;color:${warna};margin-top:2px;">${nilai}</div></div>`;
@@ -322,8 +335,8 @@ function renderKasUmum() {
   } else {
     const rows = d.tampil.map(e => {
       const badge = e.otomatis ? ' <span style="font-size:10px;background:#dbeafe;color:#1e40af;border-radius:8px;padding:1px 6px;white-space:nowrap;">🔄 Otomatis</span>' : '';
-      const aksi = (kasCanEdit() && !e.otomatis)
-        ? `<button class="btn btn-edit" style="padding:2px 8px;font-size:11px;" onclick="kasEdit('${escapeJs(e.key)}')">✏️</button> <button class="btn btn-danger" style="padding:2px 8px;font-size:11px;" onclick="kasHapus('${escapeJs(e.key)}')">🗑️</button>`
+      const aksi = (kasCanEdit() && !e.otomatis && kasBolehUbahKey(e.key))
+        ? `<button class="btn btn-edit" style="padding:2px 8px;font-size:11px;" onclick="kasEdit('${escapeJs(e.key)}')">✏️</button>` + (isAdmin() ? ` <button class="btn btn-danger" style="padding:2px 8px;font-size:11px;" onclick="kasHapus('${escapeJs(e.key)}')">🗑️</button>` : '')
         : '';
       return `<tr${e.otomatis ? ' style="background:#f8fafc;"' : ''}>
         <td style="white-space:nowrap;">${escapeHtml(kasTglIndo(e.tanggal))}</td>
@@ -349,9 +362,10 @@ function renderKasUmum() {
   }
 }
 function kasEdit(key) {
-  if (!kasCanEdit()) return toast('Hanya Admin!', true);
+  if (!kasCanEdit()) return toast('Hanya Admin atau Bendahara!', true);
   const k = allKasUmum.find(x => x.key === key);
   if (!k) return toast('Catatan tidak ditemukan — muat ulang halaman.', true);
+  if (!kasBolehUbahRec(k)) return toast('Anda hanya bisa mengubah catatan yang Anda input sendiri.', true);
   kasEditingKey = key;
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
   set('kasBukuForm', kasBukuDari(k)); set('kasJenis', k.jenis === 'keluar' ? 'keluar' : 'masuk'); kasOnJenisChange();
@@ -366,7 +380,7 @@ function kasEdit(key) {
   const card = document.getElementById('kasFormCard'); if (card && card.scrollIntoView) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function kasSimpan() {
-  if (!kasCanEdit()) return toast('Hanya Admin yang bisa mencatat kas!', true);
+  if (!kasCanEdit()) return toast('Hanya Admin atau Bendahara yang bisa mencatat kas!', true);
   if (isBusy('kasSimpan')) return toast('Sedang menyimpan...', false, 1500);
   if (!isReallyOnline()) return toast('📡 Sedang offline. Pencatatan kas butuh koneksi internet supaya saldo tidak keliru — coba lagi setelah online.', true);
   const buku = document.getElementById('kasBukuForm').value === 'infaq' ? 'infaq' : 'umum';
@@ -383,6 +397,7 @@ function kasSimpan() {
   if (!Number.isInteger(nominal) || nominal <= 0) return toast('Nominal harus bilangan bulat lebih dari 0!', true);
   if (nominal > 1000000000) return toast('Nominal terlalu besar (> Rp 1 miliar) — periksa lagi jumlah nolnya.', true);
   const lama = kasEditingKey ? allKasUmum.find(x => x.key === kasEditingKey) : null;
+  if (lama && !kasBolehUbahRec(lama)) return toast('Anda hanya bisa mengubah catatan yang Anda input sendiri.', true);
   if (kasEditingKey && !lama) return toast('Catatan yang diubah sudah tidak ada — muat ulang halaman.', true);
   // Memindah catatan ke buku lain mengubah saldo DUA buku sekaligus -- minta konfirmasi supaya tidak
   // terjadi karena salah pilih di dropdown "Buku" saat mengubah catatan.
@@ -415,27 +430,30 @@ function kasSimpan() {
     kasResetForm();
     reloadDataset('kasUmum', () => renderKasUmum());
   };
+  // v8.649: pasang sesi Admin dulu (Rules kas_umum: tulis hanya sesi Admin).
+  kasTulisSesi('kasSimpan', btn, () => {
   if (lama) {
     db.ref('kas_umum/' + kasEditingKey).update({ buku, tanggal, jenis, kategori, uraian, buktiNo: buktiNo || null, nominal, updatedBy: currentUser.name, updatedAt: new Date().toISOString() }, err => selesai(err, '✅ Catatan kas diperbarui!', 'ubah_kas'));
   } else {
     db.ref('kas_umum').push().set({ buku, tanggal, jenis, kategori, uraian, buktiNo: buktiNo || null, nominal, tahunAjaran: currentTahunAjaran, inputBy: currentUser.name, inputByKey: currentUser.key || null, inputAt: new Date().toISOString() }, err => selesai(err, '✅ Catatan kas tersimpan!', 'catat_kas'));
   }
+  });
 }
 function kasHapus(key) {
-  if (!kasCanEdit()) return toast('Hanya Admin!', true);
+  if (!isAdmin()) return toast('Hanya Admin yang bisa menghapus catatan kas.', true);
   if (isBusy('kasHapus')) return;
   const k = allKasUmum.find(x => x.key === key);
   if (!k) return toast('Catatan tidak ditemukan — muat ulang halaman.', true);
   if (!isReallyOnline()) return toast('📡 Sedang offline. Coba lagi setelah online.', true);
   if (!doubleConfirm(`Hapus catatan ${KAS_NAMA_BUKU[kasBukuDari(k)]} ini?\n\n${kasTglIndo(k.tanggal)} • ${k.kategori}\n${k.uraian}\n${k.jenis === 'keluar' ? 'Pengeluaran' : 'Pemasukan'}: ${kasRp(k.nominal)}\n\nSaldo akan dihitung ulang.`)) return;
   setBusy('kasHapus');
-  db.ref('kas_umum/' + key).remove(err => {
+  tulisAdmin('kasHapus', null, () => db.ref('kas_umum/' + key).remove(err => {
     clearBusy('kasHapus');
     if (err) return toast('Gagal: ' + (err.message || err), true);
     toast('✅ Catatan kas dihapus.'); addLog('hapus_kas', `${KAS_NAMA_BUKU[kasBukuDari(k)]} - ${k.jenis} - ${k.kategori} - ${kasRp(k.nominal)} - ${k.uraian}`);
     if (kasEditingKey === key) kasResetForm();
     reloadDataset('kasUmum', () => renderKasUmum());
-  });
+  }));
 }
 // Teks kop surat PDF: dipusatkan di area KANAN logo (logo 22 mm di x=15..37) supaya tidak tumpang tindih;
 // font dikecilkan otomatis (min 7pt) bila terlalu lebar, dan baru dibungkus baris bila masih tak muat.
@@ -979,7 +997,7 @@ function setoranRender() {
   const ringkas = kasEl('setoranRingkasArea'), riwayat = kasEl('setoranRiwayatArea');
   if (!ringkas || !riwayat) return;
   if (!setoranCanView()) {
-    ringkas.innerHTML = '<p style="color:#dc2626;">🔒 Hanya Admin, Kepala Madrasah & petugas infaq kelas.</p>'; riwayat.innerHTML = ''; return;
+    ringkas.innerHTML = '<p style="color:#dc2626;">🔒 Hanya Admin, Kepala Madrasah, Bendahara & petugas infaq kelas.</p>'; riwayat.innerHTML = ''; return;
   }
   setoranRenderTenggat();
   const d = setoranDataRekap(), sem = d.sem, r = d.r, batas = d.batas, belumMulai = d.belumMulai, totT = d.totT, totS = d.totS;
