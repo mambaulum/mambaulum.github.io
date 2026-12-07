@@ -1,6 +1,6 @@
 {
-  "appVersion": "v8.662",
-  "disimpan": "2026-12-07T01:55:50.809Z",
+  "appVersion": "v8.668",
+  "disimpan": "2026-12-07T02:41:47.668Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
@@ -123,8 +123,8 @@
       "hash": "5b287347766f53f58c638ac00a0af5526f8ab4a1"
     },
     "js/v4-pengaturan-notif-rapor.js": {
-      "v": "v=22",
-      "hash": "48cb4a66b7d16925e01596cfd03438d7233ead7a"
+      "v": "v=28",
+      "hash": "2d3292eadc86adf1015a965a388778fc41f6bab6"
     },
     "js/rekap-nilai.js": {
       "v": "v=8",
