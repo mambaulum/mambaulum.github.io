@@ -195,7 +195,37 @@
     return isNaN(d) ? '' : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
   }
   function T(s) { return s ? s : TITIK; }
-  function tempatSurat() { return (MADRASAH && MADRASAH.desa) ? MADRASAH.desa : 'Mambaul Ulum'; }
+  var KOTA_SURAT = 'Jember';                                // kota tempat surat dikeluarkan/ditetapkan: SEMUA surat (siswa, guru, SK) memakai nilai ini
+  function tempatSurat() { return KOTA_SURAT; }
+
+  // ---------- Gambar tanda tangan Kepala (yang diunggah di Profil Sekolah) ----------
+  // Gambar disimpan di Firebase (school_assets/ttdKepala) dan dimuat LAZY oleh app.js/ttd-digital.js, jadi saat pratinjau pertama dibuka
+  // MADRASAH.ttdKepalaBase64 sering masih kosong (itu sebabnya TTD tidak muncul di hasil cetak). Di sini dimuat dulu lewat TTD.muat('kepala')
+  // (latar putih sudah dibuat transparan), lalu pratinjau digambar ulang. Hasil KOSONG tidak di-cache, jadi dicoba lagi pada pratinjau berikutnya.
+  var ttdFileCache = null, ttdMemuat = false;                // {data} bila sudah termuat
+  function muatTtdFile() {
+    if (ttdFileCache) return Promise.resolve(ttdFileCache);
+    var p;
+    try {
+      if (window.TTD && TTD.muat) p = TTD.muat('kepala');
+      else if (typeof v4LoadTtdKepalaForPdf === 'function') p = v4LoadTtdKepalaForPdf();
+    } catch (e) { p = null; }
+    return Promise.resolve(p).then(function (d) { if (d) ttdFileCache = { data: d }; return ttdFileCache; }, function () { return null; });
+  }
+  function ttdKepalaSrc() {                                  // sinkron, untuk HTML pratinjau; bila belum ada, memicu pemuatan lalu menggambar ulang
+    var v = (ttdFileCache && ttdFileCache.data) || MADRASAH.ttdKepalaBase64 || '';
+    if (!v && !ttdMemuat) {
+      ttdMemuat = true;
+      muatTtdFile().then(function (h) { ttdMemuat = false; if (h) segarkanSetelahTtdMuat(); }, function () { ttdMemuat = false; });
+    }
+    return v;
+  }
+  function segarkanSetelahTtdMuat() {                        // gambar file baru siap: gambar ulang pratinjau yang sedang tampil
+    try {
+      if (mode === 'guru') preview(true);
+      else if (mode === 'siswa' && typeof selectedSiswaSurat !== 'undefined' && selectedSiswaSurat && $('suratPreview') && $('suratPreview').dataset.noKey) previewSurat();
+    } catch (e) { }
+  }
   function guruTerpilih() {
     if ($('sg_jenis') && $('sg_jenis').value === 'sk-tugas-semua') return { key: '__semua', name: 'Semua Guru', semuaGuru: true };   // SK untuk semua guru: tanpa memilih guru
     var k = $('sg_guru') ? $('sg_guru').value : '';
@@ -236,6 +266,7 @@
     baris.id = baris.id || 'suratSiswaBaris';
     pasangKlasSiswa(baris);
     pasangPanggilanUI(baris);
+    pasangAlamatUI(baris);
 
     // Tab Siswa | Guru
     var tab = el('div', null, 'display:none;gap:8px;margin-bottom:12px;flex-wrap:wrap;'); tab.id = 'suratTab';
@@ -550,6 +581,7 @@
       });
       tab.style.display = ada ? 'flex' : 'none';
     }
+    alamatCache = {}; alamatMuat = {}; var cbA = $('suratAlamatBI'); if (cbA) cbA.checked = false; aturAlamatBox();   // data pribadi tidak dibawa antar kunjungan halaman
     aturMode('siswa');                                       // app.js sudah mereset preview; mulai dari mode siswa
   }
 
@@ -742,10 +774,10 @@
     "@font-face{font-family:'Bookman Old Style';src:url('fonts/bookman-old-style-regular.ttf');font-weight:400;}" +
     "@font-face{font-family:'Bookman Old Style';src:url('fonts/bookman-old-style-bold.ttf');font-weight:700;}" +
     ".sgBookman,.sgBookman .judul-surat,.sgBookman .body,.sgBookman .footer{font-family:'Bookman Old Style',Bookman,'URW Bookman',serif;}";
-  function bukaPratinjau(kertas) {
+  function bukaPratinjau(kertas, jenisRiwayat) {                // jenisRiwayat (string) diisi bila dibuka dari Riwayat Surat
     var isi = $('suratPreview'); if (!isi) return;
     tutupPratinjau();
-    var f4 = kertas === 'F4', tinggi = f4 ? 330 : 297, guru = mode !== 'siswa';
+    var f4 = kertas === 'F4', tinggi = f4 ? 330 : 297, guru = mode !== 'siswa', dariRiwayat = jenisRiwayat !== undefined;
     var pad = '20mm 20mm 25mm 30mm', margin = '20mm 20mm 25mm 30mm';   // PMA 12/2026: atas 2, kanan 2, bawah 2,5, kiri 3 cm
     var o = el('div', null, 'position:fixed;inset:0;z-index:99999;background:#525659;display:flex;flex-direction:column;font-family:Arial,Helvetica,sans-serif;');
     o.id = 'sgPrevOverlay'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Pratinjau cetak');
@@ -759,14 +791,15 @@
     function fit() { setZoom(Math.min(1, (window.innerWidth - 24) / (210 * 96 / 25.4))); }
     tb('−', function () { setZoom(zoom - 0.1); }); bar.appendChild(zl); tb('+', function () { setZoom(zoom + 0.1); }); tb('Pas', fit);
     tb('🖨️ Cetak', function () { cetakPratinjau(kertasEl, f4, margin); }, 'btn btn-primary');
-    if (mode === 'siswa' || mode === 'guru') tb('📥 Download PDF', function () { if (mode === 'siswa') window.downloadSuratPDF(); else unduhPDF(); }, 'btn btn-success');
+    if (!dariRiwayat && (mode === 'siswa' || mode === 'guru')) tb('📥 Download PDF', function () { if (mode === 'siswa') window.downloadSuratPDF(); else unduhPDF(); }, 'btn btn-success');
     tb('✕ Tutup', tutupPratinjau, 'btn btn-danger');
     o.appendChild(bar);
     var area = el('div', null, 'flex:1 1 auto;overflow:auto;padding:16px 12px 40px;text-align:center;-webkit-overflow-scrolling:touch;');
     var kertasEl = el('div', null, 'display:block;width:210mm;min-height:' + tinggi + 'mm;margin:0 auto;box-sizing:border-box;background:#fff;color:#000;text-align:left;padding:' + pad + ';' +
       "box-shadow:0 2px 12px rgba(0,0,0,.5);" +
       'background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(' + tinggi + 'mm - 1px),#cbd5e1 calc(' + tinggi + 'mm - 1px),#cbd5e1 ' + tinggi + 'mm);');
-    kertasEl.className = 'sgKertas' + (guru && JENIS_BOOKMAN.indexOf(($('sg_jenis') || {}).value) >= 0 ? ' sgBookman' : '');
+    var jenisBk = dariRiwayat ? String(jenisRiwayat || '').replace(/^guru-/, '') : (guru ? ($('sg_jenis') || {}).value : '');   // font Bookman mengikuti jenis surat yang tersimpan
+    kertasEl.className = 'sgKertas' + (JENIS_BOOKMAN.indexOf(jenisBk) >= 0 ? ' sgBookman' : '');
     kertasEl.innerHTML = isi.innerHTML;
     kertasEl.style.position = 'relative';
     var co = document.createElement('div'); co.className = 'sgCetakOleh'; co.textContent = teksPencetak();
@@ -787,8 +820,11 @@
     if (pratinjauState) { document.body.style.overflow = pratinjauState.overflow; pratinjauState = null; }
     document.removeEventListener('keydown', escPratinjau);
   }
+  // PERBAIKAN kop terpotong: kop memakai margin-left:-10mm (agar selebar margin 2 cm seperti PDF). Chrome memotong apa pun yang keluar dari area
+  // @page, jadi 10 mm kiri kop (logo & garis) hilang. Solusi: @page kiri 20 mm + padding-left 10 mm pada body; isi tetap mulai di 30 mm,
+  // kop mulai di 20 mm DI DALAM area cetak (tidak terpotong).
   function cetakPratinjau(kertasEl, f4, margin) {
-    var klon = kertasEl.cloneNode(true), lama = klon.querySelector('.sgCetakOleh'); if (lama) lama.remove();   // di kertas cetak, tanda pencetak diulang di tiap halaman (fixed)
+    var klon = kertasEl.cloneNode(true), lama = klon.querySelector('.sgCetakOleh'); if (lama) lama.remove();   // di kertas cetak, tanda pencetak diulang di tiap halaman lewat @page margin box (@bottom-left; Chrome 131+)
     var isiCetak = klon.innerHTML;
     var fr = document.createElement('iframe');
     fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
@@ -797,8 +833,8 @@
     var css = Array.prototype.map.call(document.querySelectorAll('link[rel="stylesheet"],style'), function (n) { return n.outerHTML; }).join('');
     d.open();
     d.write('<!doctype html><html><head><meta charset="utf-8"><base href="' + document.baseURI + '"><title>Surat</title>' + css +
-      '<style>@page{size:210mm ' + (f4 ? 330 : 297) + 'mm;margin:' + margin + '}html,body{margin:0;padding:0;background:#fff;}p,li,tr,img,.judul-surat,.nomor-surat,.footer{break-inside:avoid;page-break-inside:avoid;}p,li{orphans:2;widows:2;}' +
-      SG_CSS + '.sgFooterCetak{position:fixed;left:0;bottom:-9mm;font-size:7pt;line-height:1;color:#6b7280;}</style></head><body class="' + kertasEl.className + '">' + isiCetak + '<div class="sgFooterCetak">' + esc(teksPencetak()) + '</div></body></html>');
+      '<style>@page{size:210mm ' + (f4 ? 330 : 297) + 'mm;margin:20mm 20mm 25mm 20mm}html,body{margin:0;padding:0;background:#fff;}body{padding-left:10mm;box-sizing:border-box;}p,li,tr,img,.judul-surat,.nomor-surat,.footer{break-inside:avoid;page-break-inside:avoid;}p,li{orphans:2;widows:2;}' +
+      SG_CSS + '@page{@bottom-left{content:"' + teksPencetak().replace(/[\\"]/g, '\\$&') + '";font:7pt Arial,sans-serif;color:#6b7280;padding-left:10mm;vertical-align:top;padding-top:3mm;}}</style></head><body class="' + kertasEl.className + '">' + isiCetak + '</body></html>');
     d.close();
     var imgs = Array.prototype.slice.call(d.images || []);
     var tunggu = Promise.all(imgs.map(function (im) { return im.complete ? 1 : new Promise(function (r) { im.onload = im.onerror = r; }); }));
@@ -1129,7 +1165,7 @@
   }
   function gambarTtdHtml(S) {
     var gaya = 'max-height:22mm;max-width:45mm;display:block;margin:2mm auto;';
-    if (!S.yys) return (MADRASAH.ttdKepalaBase64 && !S.kepalaLain) ? '<img src="' + MADRASAH.ttdKepalaBase64 + '" alt="Tanda tangan" style="' + gaya + '">' : '';
+    if (!S.yys) return (ttdKepalaSrc() && !S.kepalaLain) ? '<img src="' + ttdKepalaSrc() + '" alt="Tanda tangan" style="' + gaya + '">' : '';
     var g = (window.TTD && TTD.img) ? TTD.img('yayasan', gaya) : '';
     if (!g && !yysTtdMuat) siapTtdYys().then(function () { if (window.TTD && TTD.img && TTD.img('yayasan')) preview(true); });   // muat sekali, lalu gambar preview
     return g;
@@ -1337,6 +1373,7 @@
     {                                                           // gambar TTD saja (tanpa QR): Kepala Madrasah, atau Ketua Yayasan untuk SK Yayasan
       try {
         var ttdG = (S.kepalaLain && !S.yys) ? null : ((window.TTD && TTD.muat) ? await TTD.muat(S.yys ? 'yayasan' : 'kepala') : (S.yys ? null : await v4LoadTtdKepalaForPdf()));
+        if (!ttdG && !S.yys && !S.kepalaLain) { var tf = await muatTtdFile(); if (tf) ttdG = tf.data; }   // cadangan: gambar tanda tangan Kepala dari Profil Sekolah
         if (ttdG) {
           var pT = doc.getImageProperties(ttdG), wT = 40, hT = wT * (pT.height / pT.width);
           if (hT > 20) { hT = 20; wT = hT * (pT.width / pT.height); }
@@ -1482,6 +1519,76 @@
       penutup: 'Mengingat pentingnya pembinaan ini, kami mohon Bapak/Ibu dapat hadir tepat waktu. Apabila berhalangan, mohon menghubungi Wali Kelas. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.'
     };
   }
+
+  // ---- Identitas tambahan surat siswa: NISN & Nama Orang Tua/Wali (jenis aktif & pindah) ----
+  // Nama field data siswa belum diketahui dari file ini: daftar kandidat di bawah dicoba berurutan. Sesuaikan bila field di Firebase berbeda.
+  var FIELD_NISN = ['nisn'];                                 // terverifikasi: js/lengkapi-siswa.js menulis nisn, namaOrtu, tempatLahir, tglLahir (YYYY-MM-DD) di node siswa
+  var FIELD_ORTU = ['namaOrtu', 'namaAyah', 'namaIbu', 'namaWali'];
+  var FIELD_TTL = [];
+  var FIELD_TEMPAT = ['tempatLahir'];
+  var FIELD_TGL = ['tglLahir'];
+  var FIELD_ALAMAT = ['alamat'];                             // alamat ada di Buku Induk, bukan node siswa: barisnya hanya tampil bila datanya ada
+  function isiPertama(o, kunci) { for (var i = 0; i < kunci.length; i++) { var v = o && o[kunci[i]]; if (v != null && String(v).trim()) return String(v).trim(); } return ''; }
+  function ttlSiswa(siswa) {
+    var g = isiPertama(siswa, FIELD_TTL); if (g) return g;
+    var tp = isiPertama(siswa, FIELD_TEMPAT), tg = isiPertama(siswa, FIELD_TGL);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(tg)) tg = fmtTgl(tg) || tg;                                 // 2019-05-12 -> 12 Mei 2019
+    return [tp, tg].filter(Boolean).join(', ');
+  }
+  // Baris 0-1 disisipkan setelah Nama (NISN, TTL); baris 2-3 di akhir (Orang Tua/Wali, Alamat). Kosong -> titik-titik.
+  // ---- Alamat dari Buku Induk (OPT-IN) ----
+  // Buku Induk memuat data pribadi anak: node dikunci Rules untuk Admin (baca+tulis) & Kepala (baca), tiap akses dicatat di buku_induk_log, tidak disimpan offline.
+  // Karena itu alamat HANYA dibaca bila Admin/Kepala mencentang "Sertakan alamat", hanya untuk surat aktif/pindah, hanya di memori (hilang saat halaman ditutup),
+  // dan TIDAK ikut tersimpan di Riwayat Surat (node 'surat' dapat dibaca peran lain). Wali Kelas tidak melihat opsi ini.
+  // alamatCache[key]: undefined = belum dibaca | null = gagal dibaca | '' = Buku Induk tanpa alamat | teks alamat.
+  var alamatCache = {}, alamatMuat = {}, sembunyiAlamat = false;
+  function alamatDiminta(jenis) { var cb = $('suratAlamatBI'); return (jenis === 'aktif' || jenis === 'pindah') && bolehGuru() && !!(cb && cb.checked); }
+  function muatAlamatBI(siswa) {
+    var k = siswa && siswa.key; if (!k || alamatCache[k] !== undefined || !bolehGuru()) return Promise.resolve();
+    if (alamatMuat[k]) return alamatMuat[k];
+    var gagal = function (e) { alamatCache[k] = null; toast('⚠ Alamat dari Buku Induk tidak bisa dibaca: ' + ((e && e.message) || e) + '. Surat dibuat tanpa alamat.', true, 6000); };
+    if (typeof isReallyOnline === 'function' && !isReallyOnline()) { gagal(new Error('perangkat offline')); return Promise.resolve(); }
+    var siap = isAdmin() ? (typeof window.kredAdminSiap === 'function' ? window.kredAdminSiap() : true) : (typeof window.kredKepsekSiap === 'function' ? window.kredKepsekSiap() : true);
+    alamatMuat[k] = Promise.resolve(siap).then(function () { return db.ref('buku_induk/' + k).once('value'); }).then(function (snap) {
+      var d = snap.val() || {};
+      alamatCache[k] = [d.alamat, d.rtrw && 'RT/RW ' + d.rtrw, d.desa, d.kec && 'Kec. ' + d.kec, d.kab, d.prov, d.pos].filter(Boolean).join(', ');   // urutan sama dengan cetak Buku Induk
+      try { db.ref('buku_induk_log').push({ sk: String(k).slice(0, 100), aksi: 'lihat', oleh: String((currentUser && (currentUser.name || currentUser.key)) || '-').slice(0, 100), ts: firebase.database.ServerValue.TIMESTAMP }).catch(function () { }); } catch (e) { }
+    }).catch(gagal).then(function () { delete alamatMuat[k]; });
+    return alamatMuat[k];
+  }
+  function aturAlamatBox() {                                 // kotak centang hanya untuk Admin/Kepala dan surat aktif/pindah
+    var box = $('suratAlamatBox'), js = $('suratJenisSelect'); if (!box) return;
+    var ok = bolehGuru() && js && (js.value === 'aktif' || js.value === 'pindah');
+    box.style.display = ok ? 'flex' : 'none';
+    if (!ok) { var cb = $('suratAlamatBI'); if (cb) cb.checked = false; }
+  }
+  function pasangAlamatUI(baris) {
+    var js = $('suratJenisSelect'); if (!js || $('suratAlamatBox')) return;
+    var box = el('div', null, 'flex:1;min-width:190px;display:none;align-items:flex-end;');
+    box.id = 'suratAlamatBox';
+    box.innerHTML = '<label style="display:flex;gap:6px;align-items:center;font-size:13px;padding-bottom:8px;" title="Alamat dibaca dari Buku Induk (data pribadi). Tidak ikut disimpan di Riwayat Surat."><input type="checkbox" id="suratAlamatBI"> Sertakan alamat (Buku Induk)</label>';
+    baris.insertBefore(box, baris.lastElementChild);
+    js.addEventListener('change', aturAlamatBox);
+    $('suratAlamatBI').addEventListener('change', function () { try { if (typeof selectedSiswaSurat !== 'undefined' && selectedSiswaSurat) window.previewSurat(); } catch (e) { } });
+  }
+  function identitasTambahan(jenis, siswa) {
+    if (jenis !== 'aktif' && jenis !== 'pindah') return [];
+    var r = [['NISN', isiPertama(siswa, FIELD_NISN) || TITIK], ['Tempat, Tanggal Lahir', ttlSiswa(siswa) || TITIK],
+             ['Nama Orang Tua/Wali', isiPertama(siswa, FIELD_ORTU) || TITIK]];
+    var al = isiPertama(siswa, FIELD_ALAMAT);
+    if (!al && alamatDiminta(jenis) && !sembunyiAlamat) { var c = alamatCache[siswa.key]; if (c !== undefined && c !== null) al = c || TITIK; }   // '' = Buku Induk belum berisi alamat -> titik-titik
+    if (al) r.push(['Alamat', al]);
+    return r;
+  }
+  function identitasHtml(siswa, jenis, namaAman, kelasAman) { // urutan: Nama, NISN, TTL, Kelas, Nama Orang Tua/Wali, Alamat (titik dua sejajar)
+    var e = identitasTambahan(jenis, siswa).map(function (r) { return [r[0], escapeHtml(r[1])]; });
+    var baris = [['Nama', '<strong>' + namaAman + '</strong>']].concat(e.slice(0, 2), [['Kelas', kelasAman]], e.slice(2));
+    return baris.map(function (r) { return '<span style="display:inline-block;min-width:50mm;">' + r[0] + '</span>: ' + r[1]; }).join('<br>');
+  }
+  function gabungIdentitas(ident, eks) {                     // ident = baris 'Label : nilai' dari buatIsiSuratPlain (baris pertama = Nama)
+    var f = function (r) { return r[0] + ' : ' + r[1]; };
+    return ident.slice(0, 1).concat(eks.slice(0, 2).map(f), ident.slice(1), eks.slice(2).map(f));
+  }
   function isiSuratPlain(jenis, siswa, tanggal) { return jenis === 'panggilan' ? panggilanTeks(siswa) : buatIsiSuratPlain(jenis, siswa, tanggal); }
   // Dari tombol "Surat panggilan" di daftar Perlu pembinaan (Dashboard): buka Surat & Ijin dengan siswa & jenis terpilih.
   window.SIMambaSuratPanggilan = function (siswaKey, nama) {
@@ -1510,6 +1617,7 @@
       const tanggalIjinRaw = document.getElementById('suratTanggalIjin') ? document.getElementById('suratTanggalIjin').value : '';
       if (perluTanggalIjin && !tanggalIjinRaw) { toast('Pilih tanggal ijin/sakit terlebih dahulu!', true); return; }
       if (jenis === 'panggilan') siapkanPanggilan();
+      if (alamatDiminta(jenis) && alamatCache[siswa.key] === undefined) muatAlamatBI(siswa).then(() => { try { if (selectedSiswaSurat === siswa) previewSurat(); } catch (e) {} });
       const tanggal = perluTanggalIjin
         ? new Date(tanggalIjinRaw + 'T00:00:00').toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' })
         : new Date().toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' });
@@ -1518,10 +1626,10 @@
       const namaAman = escapeHtml(siswa.name), kelasAman = escapeHtml(siswa.kelas);
       switch(jenis) {
         case 'aktif': judul = 'SURAT KETERANGAN AKTIF';
-          isi = `Yang bertanda tangan di bawah ini, Kepala ${MADRASAH.nama}, menerangkan bahwa:<br><br>Nama : <strong>${namaAman}</strong><br>Kelas : ${kelasAman}<br><br>Bahwa siswa tersebut adalah benar-benar siswa aktif di ${MADRASAH.nama} pada tahun ajaran ${currentTahunAjaran}.<br><br>Surat keterangan ini diberikan untuk keperluan administrasi dan digunakan sebagaimana mestinya.`;
+          isi = `Yang bertanda tangan di bawah ini, Kepala ${MADRASAH.nama}, menerangkan bahwa:<br><br>${identitasHtml(siswa, jenis, namaAman, kelasAman)}<br><br>Bahwa siswa tersebut adalah benar-benar siswa aktif di ${MADRASAH.nama} pada tahun ajaran ${currentTahunAjaran}.<br><br>Surat keterangan ini diberikan untuk keperluan administrasi dan digunakan sebagaimana mestinya.`;
           penutup = `Demikian surat keterangan ini dibuat dengan sebenarnya.`; break;
         case 'pindah': judul = 'SURAT KETERANGAN PINDAH';
-          isi = `Yang bertanda tangan di bawah ini, Kepala ${MADRASAH.nama}, menerangkan bahwa:<br><br>Nama : <strong>${namaAman}</strong><br>Kelas : ${kelasAman}<br><br>Bahwa siswa tersebut adalah benar-benar siswa aktif di ${MADRASAH.nama} dan telah menyelesaikan proses administrasi kepindahan.<br><br>Surat keterangan ini diberikan sebagai bukti kepindahan siswa untuk keperluan pendaftaran di sekolah baru.`;
+          isi = `Yang bertanda tangan di bawah ini, Kepala ${MADRASAH.nama}, menerangkan bahwa:<br><br>${identitasHtml(siswa, jenis, namaAman, kelasAman)}<br><br>Bahwa siswa tersebut adalah benar-benar siswa aktif di ${MADRASAH.nama} dan telah menyelesaikan proses administrasi kepindahan.<br><br>Surat keterangan ini diberikan sebagai bukti kepindahan siswa untuk keperluan pendaftaran di sekolah baru.`;
           penutup = `Demikian surat keterangan ini dibuat dengan sebenarnya.`; break;
         case 'ijin': judul = 'SURAT IJIN TIDAK MASUK SEKOLAH';
           isi = `Yang bertanda tangan di bawah ini, orang tua/wali dari:<br><br>Nama : <strong>${namaAman}</strong><br>Kelas : ${kelasAman}<br><br>Dengan ini mengijinkan anak kami untuk tidak masuk sekolah pada tanggal ${tanggal} dikarenakan keperluan keluarga / kesehatan.<br><br>Demikian surat ijin ini kami buat untuk digunakan sebagaimana mestinya.`;
@@ -1548,13 +1656,13 @@
         <div class="footer">
           <div style="width:100%;display:flex;justify-content:space-between;margin-top:30px;">
             <div>
-              <p>Dikeluarkan di : Mambaul Ulum</p>
+              <p>Dikeluarkan di : ${tempatSurat()}</p>
               <p>Tanggal : ${tanggal}</p>
             </div>
             <div style="text-align:center;width:80mm;">
               <p>Kepala ${MADRASAH.nama}</p>
-              ${MADRASAH.ttdKepalaBase64
-                ? `<img src="${MADRASAH.ttdKepalaBase64}" alt="Tanda tangan" style="max-height:45px;display:block;margin:6px auto;">`
+              ${ttdKepalaSrc()
+                ? `<img src="${ttdKepalaSrc()}" alt="Tanda tangan" style="max-height:45px;display:block;margin:6px auto;">`
                 : '<br><br><br>'}
               <p><b>${MADRASAH.kepala_sekolah}</b></p>
               <p>NIP. ${MADRASAH.nip_kepala_sekolah || '-'}</p>
@@ -1592,6 +1700,7 @@
       const marginKiri = 30, marginKanan = 20, lebarIsi = pageWidth - marginKiri - marginKanan;
       const [logoRaw, ttdKepalaData] = await Promise.all([Promise.resolve().then(() => v4LoadLogoForPdf()).catch(() => null), v4LoadTtdKepalaForPdf()]);
       const logoData = await muatLogoMadrasah(logoRaw);
+      const ttdFile = ttdKepalaData ? null : await muatTtdFile(), ttdKepalaAkhir = ttdKepalaData || (ttdFile && ttdFile.data) || null;   // cadangan: gambar tanda tangan Kepala dari Profil Sekolah
 
       // Kop surat di PDF (teks di kolom kanan logo; tidak tumpang tindih)
       const offsetY1 = Math.max(0, kopMadrasahPdf(doc, pageWidth, logoData) - 40);
@@ -1630,10 +1739,20 @@
           if (idx < paragraf.length - 1) y += 3; // jarak antar paragraf
         });
       };
+      if (alamatDiminta(jenis)) await muatAlamatBI(siswa);
       const konten = isiSuratPlain(jenis, siswa, tanggal);
       cetakParagraf(konten.pembuka);
       y += 3;
-      konten.identitas.forEach(baris => { if (y > 272) { doc.addPage(); y = 20; } doc.text(baris, marginKiri + 4, y); y += 6.5; });
+      const ekstraIdent = identitasTambahan(jenis, siswa);
+      if (ekstraIdent.length) {                                 // aktif/pindah: Nama, NISN, Kelas, Nama Orang Tua/Wali dengan titik dua sejajar
+        gabungIdentitas(konten.identitas, ekstraIdent).forEach(baris => {
+          const m = /^([^:]+?)\s*:\s*(.*)$/.exec(baris), label = m ? m[1] : baris, nilai = m ? m[2] : '';
+          const rn = doc.splitTextToSize(nilai || ' ', lebarIsi - 4 - 54);
+          if (y + (rn.length - 1) * 6.5 > 272) { doc.addPage(); y = 20; }
+          doc.text(label, marginKiri + 4, y); doc.text(':', marginKiri + 4 + 50, y);
+          rn.forEach(r => { doc.text(r, marginKiri + 4 + 54, y); y += 6.5; });
+        });
+      } else konten.identitas.forEach(baris => { if (y > 272) { doc.addPage(); y = 20; } doc.text(baris, marginKiri + 4, y); y += 6.5; });
       y += 3;
       cetakParagraf(konten.isi);
       y += 6;
@@ -1645,7 +1764,7 @@
       if (y > 215 - (barisJab.length - 1) * 6.5) { doc.addPage(); y = 20; }   // kaki + tanda tangan selalu satu halaman
       y += 8;
       const yKaki = y;
-      doc.text('Dikeluarkan di : Mambaul Ulum', marginKiri, yKaki);
+      doc.text('Dikeluarkan di : ' + tempatSurat(), marginKiri, yKaki);
       doc.text('Tanggal : ' + tanggal, marginKiri, yKaki + 6.5);
       barisJab.forEach((r, i) => doc.text(r, cx, yKaki + i * 6.5, { align: 'center' }));
       y = yKaki + (barisJab.length - 1) * 6.5;
@@ -1653,12 +1772,12 @@
       const ttdSurat = await ttdKepalaPdf(doc, cx, y + 3, { lebar: 35, tinggiMaks: 20, meta: { jenis: 'Surat ' + String(namaJenis).replace(/_/g, ' '), ket: [siswa.name, siswa.kelas, tanggal].filter(Boolean).join(' | ') } });
       if (ttdSurat.dipakai) {
         y += Math.max(32, ttdSurat.tinggi + 10);                // ruang untuk QR + kode di bawahnya, tidak menimpa nama
-      } else if (ttdKepalaData) {
+      } else if (ttdKepalaAkhir) {
         try {
           const ttdW = 35;
-          const propsTtd = doc.getImageProperties(ttdKepalaData);
+          const propsTtd = doc.getImageProperties(ttdKepalaAkhir);
           const ttdH = Math.min(18, ttdW * (propsTtd.height / propsTtd.width));
-          doc.addImage(ttdKepalaData, 'PNG', cx - ttdW/2, y + 3, ttdW, ttdH);
+          doc.addImage(ttdKepalaAkhir, 'PNG', cx - ttdW/2, y + 3, ttdW, ttdH);
         } catch (e) { console.error('[SI MAMBA] Gagal menambahkan tanda tangan digital ke PDF:', e); }
         y += 26;
       } else {
@@ -1689,8 +1808,10 @@
       setBusy('simpanSurat', btnSimpanSurat);
       const isoSurat = tglSuratSiswa(jenis), kSurat = kunciSiswa(siswa, jenis, isoSurat);
       kunciNomorSiswa(jenis, isoSurat, kSurat).then(() => {
-      if (!previewSurat()) { clearBusy('simpanSurat', btnSimpanSurat); return; }   // render ulang dari siswa & jenis yang dipilih (nomor sudah terkunci), bukan isi preview lama
+      let okPrev; sembunyiAlamat = true; try { okPrev = previewSurat(); } finally { sembunyiAlamat = false; }   // alamat (data Buku Induk) TIDAK disalin ke Riwayat Surat
+      if (!okPrev) { clearBusy('simpanSurat', btnSimpanSurat); return; }   // render ulang dari siswa & jenis yang dipilih (nomor sudah terkunci), bukan isi preview lama
       const html = document.getElementById('suratPreview').innerHTML;      // dibaca SESUDAH nomor terkunci
+      previewSurat();                                                      // tampilkan kembali versi lengkap (dengan alamat bila dicentang)
       const ref = db.ref('surat').push();
       ref.set({ siswaKey: siswa.key, siswaName: siswa.name, kelas: siswa.kelas, jenis, jenisLabel: namaJenis, tanggal: new Date().toISOString(), tahunAjaran: currentTahunAjaran, dibuatOleh: currentUser.name, guruKey: currentUser.key || null, htmlContent: hematHtmlSurat(html, 'kepala'), createdAt: new Date().toISOString() }, err => {
         clearBusy('simpanSurat', btnSimpanSurat);
@@ -1733,6 +1854,68 @@
         return susunNomor(jenis, n, { tanggal: iso, klas: klas, internal: !!(opsi && opsi.internal) });
       });
     }
+  };
+
+
+  // ============================================================
+  // RIWAYAT SURAT (menggantikan lihatSurat & renderSuratRiwayat milik app.js; tombol di daftar memanggil window.lihatSurat)
+  // - Gambar tanda tangan (disimpan sebagai penanda data-ttd, bukan gambar) dipulihkan dari TTD.muat() lebih dulu -> latar transparan, sama dengan
+  //   surat baru -- dan DITUNGGU sebelum Cetak dibuka.
+  // - Warna & lencana: surat guru (jenis "guru-...") dan panggilan kini punya warna sendiri (dulu abu-abu polos).
+  // - Tombol 🖨️ membuka pratinjau cetak surat tersimpan (font Bookman mengikuti jenisnya; tanpa tombol Download PDF yang menyesatkan).
+  // ============================================================
+  var WARNA_JENIS = { aktif: '#059669', pindah: '#d97706', ijin: '#2563eb', sakit: '#dc2626', panggilan: '#7c3aed' };
+  function warnaJenisSurat(j) { j = String(j || ''); return WARNA_JENIS[j] || (j.indexOf('guru-') === 0 ? '#0f766e' : '#6b7280'); }
+  function pulihkanTtdRiwayat(root) {
+    var daftar = Array.prototype.slice.call(root.querySelectorAll('img[data-ttd]'));
+    return Promise.all(daftar.map(function (im) {
+      var role = im.getAttribute('data-ttd') === 'yayasan' ? 'yayasan' : 'kepala';
+      var p = (window.TTD && TTD.muat) ? Promise.resolve(TTD.muat(role)).catch(function () { return null; }) : Promise.resolve(null);
+      return p.then(function (d) {
+        if (!d && role === 'kepala') d = (ttdFileCache && ttdFileCache.data) || MADRASAH.ttdKepalaBase64 || '';
+        if (d) im.src = d;
+      });
+    }));
+  }
+  function tampilkanSuratRiwayat(key) {                      // -> Promise<surat|null>; surat tampil di kolom Preview, tanda tangan sudah dipulihkan
+    var surat = (typeof allSurat !== 'undefined' ? allSurat : []).filter(function (x) { return x.key === key; })[0];
+    if (!surat) { toast('Surat tidak ditemukan!', true); return Promise.resolve(null); }
+    var pv = $('suratPreview'); if (!pv) return Promise.resolve(null);
+    pv.innerHTML = surat.htmlContent ? bersihkanHtmlSurat(surat.htmlContent) : '<p>Konten tidak tersedia</p>';
+    pv.dataset.noKey = '';                                   // ini surat tersimpan, bukan hasil preview: jangan ditimpa penyegar nomor/TTD
+    kertasTerakhir = 'A4';
+    return pulihkanTtdRiwayat(pv).then(function () { return surat; });
+  }
+  window.lihatSurat = function (key) {
+    tampilkanSuratRiwayat(key).then(function (surat) {
+      if (!surat) return;
+      var pc = $('suratPreviewContainer'); if (pc && pc.scrollIntoView) { try { pc.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { pc.scrollIntoView(); } }
+      toast('📄 Menampilkan surat: ' + surat.jenisLabel);
+    });
+  };
+  window.cetakSuratRiwayat = function (key) {
+    tampilkanSuratRiwayat(key).then(function (surat) { if (surat) bukaPratinjau('A4', surat.jenis || ''); });
+  };
+  window.renderSuratRiwayat = function () {
+    var container = $('suratRiwayatList'), pagination = $('suratPagination'); if (!container || !pagination) return;
+    var daftar = (typeof allSurat !== 'undefined' && allSurat) ? allSurat : [];
+    if (!daftar.length) { container.innerHTML = '<p class="text-muted" style="font-size:13px;padding:8px;">Belum ada surat yang dibuat.</p>'; pagination.innerHTML = ''; return; }
+    var total = daftar.length, ps = pagerSize('surat') || total, halaman = Math.max(1, Math.ceil(total / ps));
+    if (suratPage > halaman) suratPage = halaman; if (suratPage < 1) suratPage = 1;
+    var awal = (suratPage - 1) * ps, akhir = Math.min(awal + ps, total), html = '';
+    daftar.slice(awal, akhir).forEach(function (x) {
+      var tgl = x.tanggal ? new Date(x.tanggal).toLocaleDateString('id-ID') : '-', guru = String(x.jenis || '').indexOf('guru-') === 0, k = esc(x.key);
+      html += '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#f9fafb;border-radius:6px;margin-bottom:4px;border-left:4px solid ' + warnaJenisSurat(x.jenis) + ';flex-wrap:wrap;gap:4px;">' +
+        '<div><span style="font-weight:600;">' + esc(x.siswaName) + '</span> ' +
+        (guru ? '<span style="font-size:10px;font-weight:700;color:#0f766e;background:#ccfbf1;border-radius:4px;padding:1px 6px;">GURU</span> ' : '<span class="text-muted" style="font-size:12px;">' + esc(x.kelas) + '</span> ') +
+        '<span class="text-muted" style="font-size:12px;"> | ' + esc(x.jenisLabel) + '</span> <span class="text-muted" style="font-size:11px;">' + tgl + '</span></div>' +
+        '<div style="display:flex;gap:4px;">' +
+        '<button class="btn btn-soft" style="padding:2px 10px;font-size:11px;" title="Lihat" onclick="lihatSurat(\'' + k + '\')">👁️</button>' +
+        '<button class="btn btn-soft" style="padding:2px 10px;font-size:11px;" title="Cetak" onclick="cetakSuratRiwayat(\'' + k + '\')">🖨️</button>' +
+        (isAdmin() ? '<button class="btn btn-danger" style="padding:2px 10px;font-size:11px;" title="Hapus" onclick="hapusSurat(\'' + k + '\')">🗑️</button>' : '') + '</div></div>';
+    });
+    container.innerHTML = html;
+    pagination.innerHTML = pagerHtml('surat', total, halaman, awal, akhir, 'surat');
   };
 
   // ---------- Pasang ke halaman Surat & Ijin ----------
