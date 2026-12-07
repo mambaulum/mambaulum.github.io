@@ -146,10 +146,10 @@
   <script defer src="js/pengingat-absen-guru.js?v=6"></script>
   <!-- Hasil pecahan app.js tahap 5 (lapisan V4: Tahfidz/Pramuka/Ekskul; tarif honor V4, pengaturan Absen QR, notifikasi, persetujuan, Rapor). WAJIB sesudah app.js, sebelum skrip lain. -->
   <script defer src="js/v4-tahfidz-pramuka-ekskul.js?v=7"></script>
-  <script defer src="js/v4-pengaturan-notif-rapor.js?v=28"></script>
+  <script defer src="js/v4-pengaturan-notif-rapor.js?v=29"></script>
   <!-- Hasil pecahan app.js tahap 6 (Rekap Nilai; Kalender Akademik + "Hari Ini"; Saran & Kritik; akun Ortu sisi Admin). WAJIB sesudah app.js, sebelum skrip lain. -->
   <script defer src="js/rekap-nilai.js?v=8"></script>
-  <script defer src="js/kalender-akademik.js?v=4"></script>
+  <script defer src="js/kalender-akademik.js?v=5"></script>
   <script defer src="js/saran-kritik.js?v=1"></script>
   <!-- Angket (gabungan: Angket Kurikulum + Angket Profil Lulusan). WAJIB sesudah app.js dan portal-ortu.js. -->
   <script defer src="js/angket.js?v=11"></script>
@@ -164,7 +164,7 @@
   <!-- Audit Dokumen Kepala (tab Audit). WAJIB sesudah dokumen-kepala.js. -->
   <script defer src="js/dokumen-kepala-audit.js?v=5"></script>
   <!-- Catatan Nilai Harian: rata-rata penilaian harian mengisi NH1/NH2/NH3 di halaman Nilai. WAJIB sesudah app.js. -->
-  <script defer src="js/nilai-harian.js?v=7"></script>
+  <script defer src="js/nilai-harian.js?v=9"></script>
   <!-- Riwayat Login Orang Tua (kartu di halaman Admin). WAJIB sesudah app.js. -->
   <script defer src="js/riwayat-login-ortu.js?v=7"></script>
   <script defer src="js/ortu-akun-admin.js?v=6"></script>
@@ -2136,7 +2136,7 @@
             <div><label class="label">Tanggal Selesai (opsional)</label><input id="kalenderTanggalSelesai" type="date" class="field"></div>
           </div>
           <div style="margin-bottom:10px;"><label class="label">Judul</label><input id="kalenderJudul" class="field" placeholder="Contoh: Libur Semester Ganjil / Pembagian Raport"></div>
-          <div id="kalenderHonorWrap" style="display:none;margin-bottom:10px;"><label class="label">Honor kehadiran per guru per hari (Rp) — khusus Non-KBM, kosongkan bila tanpa honor</label><input id="kalenderHonorHadir" type="number" min="0" max="1000000" step="1000" class="field" placeholder="Contoh: 25000"><div style="font-size:11px;color:#6b7280;margin-top:3px;">Diberikan otomatis ke guru yang absen Datang pada hari Non-KBM; masuk kolom Event/Lembur di Rekap Honor.</div></div>
+          <div id="kalenderHonorWrap" style="display:none;margin-bottom:10px;"><label class="label">Honor kehadiran per guru per hari (Rp) — khusus Non-KBM, kosongkan bila tanpa honor</label><input id="kalenderHonorHadir" type="number" min="0" max="1000000" step="1000" class="field" placeholder="Contoh: 25000"><div style="font-size:11px;color:#6b7280;margin-top:3px;">Diberikan otomatis ke guru yang absen Datang pada hari Non-KBM; masuk kolom Event/Lembur di Rekap Honor.</div><div style="margin-top:10px;"><label class="label">Absen Pulang mulai jam (opsional) — khusus Non-KBM</label><input id="kalenderJamPulang" type="time" class="field"><div style="font-size:11px;color:#6b7280;margin-top:3px;">Isi bila hari ini guru pulang lebih awal dari biasa (mis. 10:00). Pada tanggal agenda ini jendela Absen Pulang mulai jam tersebut, sehingga guru tidak tercatat "Pulang lebih awal". Kosongkan untuk memakai jam bawaan.</div></div></div>
           <div style="margin-bottom:10px;"><label class="label">Keterangan (opsional)</label><input id="kalenderKeterangan" class="field" placeholder="Detail tambahan..."></div>
           <button class="btn btn-success" id="btnSimpanAgendaKalender" onclick="simpanAgendaKalender()">💾 Simpan Agenda</button>
         </div>
