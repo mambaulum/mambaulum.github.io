@@ -806,7 +806,8 @@
     }
     function v4GabungTopik(arr){return arr.length<=1?(arr[0]||''):arr.slice(0,-1).join(', ')+' dan '+arr[arr.length-1];}
     // Kembalikan teks topik untuk satu kelas+mapel+semester, atau '' bila tidak ada bahan.
-    function v4TopikOtomatis(kelas,semester,mapel){
+    // Daftar topik unik berurutan tanggal (jurnal disetujui + judul materi) untuk satu kelas+mapel+semester. Dipakai juga oleh nilai-harian.js.
+    function v4DaftarTopikSemester(kelas,semester,mapel){
       const nm=v4NormMapel(mapel),butir=[];
       (typeof allJournals!=='undefined'&&allJournals||[]).forEach(j=>{
         if(!j||j.kelas!==kelas||v4NormMapel(j.subject)!==nm)return;
@@ -822,6 +823,10 @@
       butir.sort((a,b)=>a.tgl<b.tgl?-1:a.tgl>b.tgl?1:0);
       const seen=new Set(),uniq=[];
       butir.forEach(b=>{const k=b.t.toLowerCase();if(!seen.has(k)){seen.add(k);uniq.push(b.t);}});
+      return uniq;
+    }
+    function v4TopikOtomatis(kelas,semester,mapel){
+      const uniq=v4DaftarTopikSemester(kelas,semester,mapel);
       if(!uniq.length)return '';
       let pilih=uniq;
       if(uniq.length>V4_TOPIK_MAKS_ITEM){ // ambil merata sepanjang semester, bukan hanya yang awal

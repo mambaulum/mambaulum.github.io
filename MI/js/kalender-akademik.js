@@ -39,7 +39,7 @@
       const hasil = [];
       allKalenderAkademik.forEach(k => {
         const mulai = k.tanggalMulai, selesai = k.tanggalSelesai || k.tanggalMulai;
-        if (dateStr >= mulai && dateStr <= selesai) hasil.push({ jenis: k.jenis, judul: k.judul, keterangan: k.keterangan, key: k.key, sumber: 'manual' });
+        if (dateStr >= mulai && dateStr <= selesai) hasil.push({ jenis: k.jenis, judul: k.judul, keterangan: k.keterangan, key: k.key, sumber: 'manual', jamPulang: k.jamPulangMulai || null });
       });
       allEvents.forEach(e => { if (e.tanggal === dateStr) hasil.push({ jenis: 'acara', judul: e.nama, keterangan: e.jenis, sumber: 'acara' }); });
       allUjian.forEach(u => { if (u.tanggal === dateStr) hasil.push({ jenis: 'ujian', judul: u.nama, keterangan: u.jenis, sumber: 'ujian' }); });
@@ -93,7 +93,7 @@
       box.innerHTML = daftar.map(a => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f1f5f9;">
           <div>
             <span style="font-size:13px;">${iconJenis[a.jenis]||'📌'} <strong>${escapeHtml(a.judul)}</strong></span>
-            <span class="text-muted" style="font-size:11px;"> — ${escapeHtml(a.tanggal)}${a.keterangan ? ' — ' + escapeHtml(a.keterangan) : ''}</span>
+            <span class="text-muted" style="font-size:11px;"> — ${escapeHtml(a.tanggal)}${a.keterangan ? ' — ' + escapeHtml(a.keterangan) : ''}${a.jamPulang ? ' — Absen Pulang mulai ' + escapeHtml(a.jamPulang) : ''}</span>
           </div>
           ${(a.sumber === 'manual' && isAdmin()) ? `<button class="btn btn-danger" style="padding:2px 8px;font-size:11px;flex-shrink:0;" onclick="hapusAgendaKalender('${a.key}')">🗑️</button>` : ''}
         </div>`).join('');
@@ -340,17 +340,19 @@
       if (!judul || !tanggalMulai) return toast('Judul & tanggal mulai wajib diisi!', true);
       const honorHadir = jenis === 'nonkbm' ? Math.round(Number((document.getElementById('kalenderHonorHadir') || {}).value) || 0) : 0;   // Rp per guru per hari (0 = tanpa honor)
       if (honorHadir < 0 || honorHadir > 1000000) return toast('Honor kehadiran harus 0 – 1.000.000 per hari.', true);
+      const jamPulangRaw = jenis === 'nonkbm' ? String((document.getElementById('kalenderJamPulang') || {}).value || '').trim() : '';
+      if (jamPulangRaw && !/^([01]\d|2[0-3]):[0-5]\d$/.test(jamPulangRaw)) return toast('Jam Absen Pulang tidak valid (contoh 10:00).', true);
       if (tanggalSelesai && tanggalSelesai < tanggalMulai) return toast('Tanggal selesai tidak boleh sebelum tanggal mulai!', true);
       const btnSimpanAgenda = document.getElementById('btnSimpanAgendaKalender');
       setBusy('simpanAgendaKalender', btnSimpanAgenda);
       const ref = db.ref('kalender_akademik').push();
-      const data = { jenis, judul, tanggalMulai, tanggalSelesai, keterangan: keterangan || null, honorHadir: honorHadir > 0 ? honorHadir : null, tahunAjaran: currentTahunAjaran, inputBy: currentUser.name, inputAt: new Date().toISOString() };
+      const data = { jenis, judul, tanggalMulai, tanggalSelesai, keterangan: keterangan || null, honorHadir: honorHadir > 0 ? honorHadir : null, jamPulangMulai: jamPulangRaw || null, tahunAjaran: currentTahunAjaran, inputBy: currentUser.name, inputAt: new Date().toISOString() };
       ref.set(data, err => {
         clearBusy('simpanAgendaKalender', btnSimpanAgenda);
         if (err) return toast('Gagal: ' + err.message, true);
         toast('✅ Agenda tersimpan!'); addLog('tambah_agenda_kalender', judul);
         allKalenderAkademik.push({ key: ref.key, ...data });
-        document.getElementById('kalenderJudul').value = ''; document.getElementById('kalenderKeterangan').value = ''; document.getElementById('kalenderTanggalSelesai').value = ''; { const hh = document.getElementById('kalenderHonorHadir'); if (hh) hh.value = ''; }
+        document.getElementById('kalenderJudul').value = ''; document.getElementById('kalenderKeterangan').value = ''; document.getElementById('kalenderTanggalSelesai').value = ''; { const hh = document.getElementById('kalenderHonorHadir'); if (hh) hh.value = ''; } { const jp = document.getElementById('kalenderJamPulang'); if (jp) jp.value = ''; }
         renderKalenderAkademik();
       });
     }
@@ -365,3 +367,47 @@
       });
     }
 
+    // ===== v9: JENDELA ABSEN PULANG HARI NON-KBM =====
+    // Agenda Non-KBM boleh punya `jamPulangMulai` ("HH:MM"). Pada tanggal agenda itu, jendela Absen Pulang guru MULAI jam tersebut
+    // (selesai tetap jam bawaan hari itu), sehingga guru yang pulang lebih awal di hari Non-KBM tidak dicatat "Pulang lebih awal".
+    // Tidak mengubah app.js: getJamAbsenWindow dibungkus di sini (dimuat SESUDAH app.js). Libur menang; bila beberapa agenda Non-KBM
+    // bertumpuk dipakai jam paling awal. Jam yang tidak lebih awal dari jam selesai diabaikan. Kalender dimuat malas, jadi dimuat
+    // sekali saat jendela Pulang pertama kali dibutuhkan, lalu label & kotak Pulang Duluan digambar ulang.
+    (function () {
+      if (typeof getJamAbsenWindow !== 'function') return;
+      const asli = getJamAbsenWindow;
+      let terakhirMuat = 0;
+      function muatKalender() {
+        try {
+          if (typeof lazyLoadedSet === 'undefined' || lazyLoadedSet.has('kalenderAkademik') || typeof ensureLazyDatasets !== 'function') return;
+          if (Date.now() - terakhirMuat < 60000) return;   // tidak berulang-ulang (mis. saat offline)
+          terakhirMuat = Date.now();
+          ensureLazyDatasets(['kalenderAkademik'], () => {
+            if (!lazyLoadedSet.has('kalenderAkademik')) return;
+            try { if (typeof updateLabelJamPulang === 'function') updateLabelJamPulang(); } catch (e) {}
+            try { if (typeof renderEarlyLeaveBlock === 'function') renderEarlyLeaveBlock(); } catch (e) {}
+          });
+        } catch (e) {}
+      }
+      function jamPulangNonKbm(tgl) {
+        if (typeof hariLiburSinkron === 'function' && hariLiburSinkron(tgl)) return null;
+        let jam = null;
+        (allKalenderAkademik || []).forEach(k => {
+          if (!k || k.jenis !== 'nonkbm' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(k.jamPulangMulai || ''))) return;
+          const r = typeof rentangLiburValid === 'function' ? rentangLiburValid(k) : null;
+          if (!r || tgl < r.mulai || tgl > r.selesai) return;
+          if (jam === null || k.jamPulangMulai < jam) jam = k.jamPulangMulai;
+        });
+        return jam;
+      }
+      getJamAbsenWindow = function (type) {
+        const w = asli.apply(this, arguments);
+        if (type !== 'Pulang') return w;
+        try {
+          muatKalender();
+          const j = jamPulangNonKbm(tglLokal());
+          if (j && j < w.selesai) w.mulai = j;
+        } catch (e) { console.warn('[SI MAMBA] jendela Pulang Non-KBM gagal:', e); }
+        return w;
+      };
+    })();

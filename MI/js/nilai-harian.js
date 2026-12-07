@@ -5,7 +5,7 @@
 // Alur: di halaman Nilai (kelas + mapel + semester terpilih), tombol "Catatan Nilai Harian" membuka panel.
 // Guru mencatat beberapa penilaian harian (tugas, kuis, observasi, dst.) per siswa untuk NH1 / NH2 / NH3.
 // Tombol "Terapkan rata-rata" mengisi kotak NH di tabel nilai dengan rata-ratanya (2 desimal), lalu guru menekan
-// "Simpan Nilai" seperti biasa. Catatan mentah tersimpan di Firebase node grades_harian sebagai bukti.
+// "Simpan Nilai" seperti biasa. v8: tombol "Isi NH1-NH3 dari Catatan" di tabel nilai mengisi ketiga NH sekaligus. Catatan mentah tersimpan di Firebase node grades_harian sebagai bukti.
 //
 // Halaman "Catatan Nilai Harian" (menu khusus Admin & Kepala): daftar semua catatan yang sudah dibuat guru + membuka/mengubahnya
 // (Admin: boleh mengubah, tiap simpan dicatat di log; Kepala: lihat saja). Menu "Nilai" bawaan hanya untuk Guru/Wali Kelas.
@@ -90,8 +90,28 @@
     return db.ref(jalur(c)).once('value').then(function (sn) {
       var v = sn.val() || {};
       var kol = normKolom(v.kolom);
-      return { kolom: kol.length ? kol : kolomBawaan(), nilai: v.nilai || {}, versi: v.versi || 0, meta: v.updatedAt ? { updatedBy: v.updatedBy, updatedAt: v.updatedAt } : null };
+      return { baru: !kol.length, kolom: kol.length ? kol : kolomBawaan(), nilai: v.nilai || {}, versi: v.versi || 0, meta: v.updatedAt ? { updatedBy: v.updatedBy, updatedAt: v.updatedAt } : null };
     });
+  }
+
+
+  // v9: judul kolom penilaian diisi MATERI YANG DIAJARKAN (jurnal mengajar + materi belajar semester ini) untuk catatan yang masih baru.
+  // Semester dibagi tiga berurutan tanggal: sepertiga pertama -> NH1, kedua -> NH2, ketiga -> NH3 (perkiraan; judul bisa diubah guru).
+  // Hanya judul yang diisi; nilai tidak disentuh, dan baru tersimpan bila guru mengisi nilai. Perlu minimal 3 materi, bila tidak judul bawaan dipakai.
+  function judulDariMateri(c, d) {
+    try {
+      if (!d || !d.baru || d.draf || typeof v4DaftarTopikSemester !== 'function') return;
+      var daftar = v4DaftarTopikSemester(c.kelas, c.sem, c.mapel), n = daftar.length, k = ['h1', 'h2', 'h3'].indexOf(c.nh);
+      if (n < 3 || k < 0) return;
+      var bagian = daftar.slice(Math.round(k * n / 3), Math.round((k + 1) * n / 3));
+      if (!bagian.length) return;
+      var pilih = bagian.length > 1 ? [bagian[0], bagian[bagian.length - 1]] : [bagian[0]];
+      pilih.forEach(function (t, i) {
+        if (!d.kolom[i]) return;
+        var j = String(t).charAt(0).toUpperCase() + String(t).slice(1);
+        d.kolom[i].judul = j.length > 40 ? j.slice(0, 40).replace(/\s+\S*$/, '') : j;
+      });
+    } catch (e) {}
   }
 
   function bersihNilai(st) {
@@ -358,11 +378,50 @@
     c.nh = nh || 'h1';
     var siswa = daftarSiswaDiTabel(); if (!siswa.length) return toastX('Tidak ada siswa di tabel nilai.', true);
     muat(c).then(function (d0) {
-      var d = terapkanDraf(c, d0), w = el('nhPanel');
+      var d = terapkanDraf(c, d0), w = el('nhPanel'); judulDariMateri(c, d);
       if (!w) { w = document.createElement('div'); w.id = 'nhPanel'; w.className = 'nh-wrap'; el('gradesContainer').insertAdjacentElement('afterend', w); }
       st = { c: c, siswa: siswa, kolom: d.kolom, nilai: d.nilai, versi: d.versi, dirty: false, mode: 'guru', wadah: w, meta: d.meta };
       w.style.display = ''; pulihkanDraf(d); gambar();
     }, function (err) { toastX('Catatan tidak bisa dibaca: ' + (err && err.message ? err.message : err), true, 6000); });
+  }
+
+  // v8: ISI SEMUA NH SEKALIGUS dari catatan yang sudah tersimpan (NH1+NH2+NH3), tanpa membuka panel satu per satu.
+  // Hanya memakai rata-rata catatan guru sendiri; tidak membuat nilai baru. Aturannya sama dengan "Terapkan rata-rata":
+  // kotak terkunci dilewati, siswa tanpa catatan dilewati, dan nilai yang sudah ada tetapi berbeda hanya ditimpa bila guru setuju.
+  // opsi.otomatis = true: dipanggil sendiri saat tabel nilai dibuka -> hanya mengisi kotak yang KOSONG, tanpa konfirmasi, diam bila tidak ada catatan.
+  function terapkanSemua(opsi) {
+    var oto = !!(opsi && opsi.otomatis && opsi.ref);
+    var c = konteks(); if (!c) return oto ? 0 : toastX('Pilih kelas, mata pelajaran, dan semester dulu.', true);
+    if (!bolehPakai(c)) return oto ? 0 : toastX('Anda tidak punya akses mencatat nilai kelas/mapel ini.', true);
+    var btn = oto ? null : el('nhSemuaBtn'); if (btn) { btn.disabled = true; btn.textContent = 'Mengambil catatan…'; }
+    function pulih() { if (btn) { btn.disabled = false; btn.textContent = '⚡ Isi NH1-NH3 dari Catatan'; } }
+    var siap = (!oto && st && st.dirty) ? autoSimpan() : Promise.resolve(true);   // simpan dulu perubahan panel yang masih terbuka
+    siap.then(function () {
+      return Promise.all(NH.map(function (x) { var cc = { ta: c.ta, kelas: c.kelas, mapel: c.mapel, sem: c.sem, nh: x[0] }; return muat(cc).then(function (d) { return { nh: x[0], d: d }; }); }));
+    }).then(function (hasil) {
+      pulih();
+      if (oto) { var k2 = konteks(); if (!k2 || k2.kelas !== c.kelas || k2.mapel !== c.mapel || k2.sem !== c.sem || !document.body.contains(opsi.ref)) return; }   // tabel sudah berganti selama menunggu
+      var peta = {}, total = { terisi: 0, terkunci: 0, kosong: 0 }, beda = [], perNh = {};
+      Array.prototype.forEach.call(document.querySelectorAll('.grade-input'), function (inp) { var k = inp.dataset.key; if (!peta[k]) peta[k] = {}; peta[k][inp.dataset.siswa] = inp; });
+      hasil.forEach(function (h) {
+        var inputs = peta[h.nh] || {}; perNh[h.nh] = 0;
+        Object.keys(inputs).forEach(function (sk) {
+          var inp = inputs[sk], a = rata(h.d.nilai[sk], h.d.kolom);
+          if (a === null) { total.kosong++; return; }
+          if (inp.disabled) { total.terkunci++; return; }
+          var lama = String(inp.value || '').trim();
+          if (oto && lama !== '') return;
+          if (lama !== '' && Math.abs(angka(lama) - a) > 1e-9) { beda.push({ inp: inp, a: a, nh: h.nh }); return; }
+          inp.value = a; perNh[h.nh]++; total.terisi++;
+        });
+      });
+      var tanya = (!oto && beda.length) ? window.confirm(beda.length + ' kotak NH sudah berisi nilai yang berbeda dari rata-rata catatan. Timpa semuanya dengan rata-rata catatan?') : false;
+      if (tanya) beda.forEach(function (b) { b.inp.value = b.a; perNh[b.nh]++; total.terisi++; });
+      var ringkas = NH.map(function (x) { return x[1] + ': ' + (perNh[x[0]] || 0); });
+      if (oto) { if (total.terisi) toastX('⚡ ' + total.terisi + ' nilai NH terisi otomatis dari Catatan Nilai Harian. Periksa lalu tekan Simpan Nilai.', false, 8000); return; }
+      if (!total.terisi && !beda.length) return toastX('Tidak ada catatan nilai harian untuk ' + c.kelas + ' · ' + c.mapel + ' · ' + c.sem + ' (atau semua kotak sudah sama).', true, 6000);
+      toastX(total.terisi + ' nilai terisi (' + ringkas.join(', ') + ')' + (beda.length && !tanya ? ', ' + beda.length + ' berbeda tidak ditimpa' : '') + (total.terkunci ? ', ' + total.terkunci + ' terkunci dilewati' : '') + '. Periksa lalu tekan Simpan Nilai.', false, 8000);
+    }, function (err) { pulih(); if (!oto) toastX('Catatan tidak bisa dibaca: ' + (err && err.message ? err.message : err), true, 6000); });
   }
   function pulihkanDraf(d) {
     if (!d || !d.draf || !st) return;
@@ -407,6 +466,11 @@
     b.id = 'nhBtn'; b.type = 'button'; b.className = 'btn'; b.style.cssText = 'margin-top:12px;margin-left:8px;'; b.textContent = '📝 Catatan Nilai Harian';
     b.addEventListener('click', function () { buka('h1'); });
     cont.appendChild(b);
+    var b2 = document.createElement('button');
+    b2.id = 'nhSemuaBtn'; b2.type = 'button'; b2.className = 'btn btn-soft'; b2.style.cssText = 'margin-top:12px;margin-left:8px;'; b2.textContent = '⚡ Isi NH1-NH3 dari Catatan';
+    b2.addEventListener('click', function () { terapkanSemua(); });
+    cont.appendChild(b2);
+    setTimeout(function () { if (b2.isConnected) terapkanSemua({ otomatis: true, ref: b2 }); }, 0);   // v9: isi otomatis kotak NH yang kosong saat tabel dibuka
   }
   function mulai() {
     var cont = el('gradesContainer'); if (!cont) return;
@@ -468,7 +532,7 @@
     if (!siswa.length) { wadah.style.display = 'none'; return toastX('Tidak ada siswa di ' + c.kelas + '.', true); }
     var lama = el('nhPanel'); if (lama) { lama.innerHTML = ''; lama.style.display = 'none'; }
     muat(c).then(function (d0) {
-      var d = bacaSaja ? d0 : terapkanDraf(c, d0);
+      var d = bacaSaja ? d0 : terapkanDraf(c, d0); if (!bacaSaja) judulDariMateri(c, d);
       st = { c: c, siswa: siswa, kolom: d.kolom, nilai: d.nilai, versi: d.versi, dirty: false, mode: bacaSaja ? 'lihat' : 'admin', wadah: wadah, meta: d.meta };
       wadah.style.display = ''; pulihkanDraf(d); gambar();
       try { wadah.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
@@ -555,5 +619,5 @@
   function awal() { mulai(); pasangHalaman(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', awal); else awal();
 
-  window.NilaiHarian = { rata: rata, aman: aman, jalur: jalur };
+  window.NilaiHarian = { rata: rata, aman: aman, jalur: jalur, terapkanSemua: terapkanSemua };
 })();
