@@ -1,6 +1,6 @@
 {
-  "appVersion": "v8.654",
-  "disimpan": "2026-12-07T00:57:27.829Z",
+  "appVersion": "v8.656",
+  "disimpan": "2026-12-07T01:09:55.321Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
@@ -411,8 +411,8 @@
       "hash": "34fcc78c75bfdd332e865ce7fa353c617711525a"
     },
     "js/surat-guru.js": {
-      "v": "v=52",
-      "hash": "510e64f8454e10b3d98429bde7fdfe6ddcf690d3"
+      "v": "v=54",
+      "hash": "2bc77902add00c3b2d4d00f1c60dae5046bc32f5"
     },
     "js/ijin-ortu.js": {
       "v": "v=9",
