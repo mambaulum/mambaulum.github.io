@@ -790,7 +790,30 @@
     function setZoom(z) { zoom = Math.max(0.3, Math.min(2, z)); kertasEl.style.zoom = zoom; zl.textContent = Math.round(zoom * 100) + '%'; }
     function fit() { setZoom(Math.min(1, (window.innerWidth - 24) / (210 * 96 / 25.4))); }
     tb('−', function () { setZoom(zoom - 0.1); }); bar.appendChild(zl); tb('+', function () { setZoom(zoom + 0.1); }); tb('Pas', fit);
-    tb('🖨️ Cetak', function () { cetakPratinjau(kertasEl, f4, margin); }, 'btn btn-primary');
+    var sibukKunci = false;
+    tb('🖨️ Cetak', function () {                                // Surat baru (bukan dari Riwayat): kunci nomor dulu (counter +1) agar nomor di kertas = nomor tercatat
+      if (dariRiwayat || (mode !== 'siswa' && mode !== 'guru')) return cetakPratinjau(kertasEl, f4, margin);
+      if (sibukKunci) return toast('Sedang mengunci nomor surat…', false, 1500);
+      sibukKunci = true;
+      var kunci;
+      try {
+        if (mode === 'siswa') {
+          var sw = (typeof selectedSiswaSurat !== 'undefined') ? selectedSiswaSurat : null, jn = $('suratJenisSelect').value;
+          if (!sw) { sibukKunci = false; return cetakPratinjau(kertasEl, f4, margin); }
+          var iso = tglSuratSiswa(jn);
+          kunci = kunciNomorSiswa(jn, iso, kunciSiswa(sw, jn, iso));       // setNomorPreview ikut memperbarui nomor di jendela ini
+        } else {
+          var jg = $('sg_jenis').value, dg = ambil();
+          kunci = pastikanNomor(jg, dg).then(function (nomor) {
+            var en = kertasEl.querySelector('.nomor-surat'); if (en && nomor) en.textContent = 'NOMOR: ' + nomor;
+          });
+        }
+      } catch (e) { kunci = Promise.reject(e); }
+      Promise.resolve(kunci).then(function () { sibukKunci = false; cetakPratinjau(kertasEl, f4, margin); }, function (e) {
+        sibukKunci = false;
+        toast('❌ Nomor otomatis gagal: ' + (e && e.message ? e.message : e) + '. Cek koneksi internet atau Firebase Rules node nomor_surat. Surat belum dicetak.', true);
+      });
+    }, 'btn btn-primary');
     if (!dariRiwayat && (mode === 'siswa' || mode === 'guru')) tb('📥 Download PDF', function () { if (mode === 'siswa') window.downloadSuratPDF(); else unduhPDF(); }, 'btn btn-success');
     tb('✕ Tutup', tutupPratinjau, 'btn btn-danger');
     o.appendChild(bar);
@@ -1437,6 +1460,8 @@
   function setNomorPreview(nomor, k) {
     var p = $('suratPreview'); if (!p || p.dataset.noKey !== k) return;
     var e = p.querySelector('.nomor-surat'); if (e) e.textContent = 'Nomor: ' + nomor;
+    // Jendela Pratinjau Cetak menyalin isi preview saat dibuka (nomor masih titik-titik karena counter dibaca async) -> ikut diperbarui
+    var ov = document.querySelector('#sgPrevOverlay .sgKertas .nomor-surat'); if (ov) ov.textContent = 'Nomor: ' + nomor;
   }
   function segarkanNomorSiswa(jenis, iso, k) {               // baca counter, tampilkan nomor berikutnya
     if (sKunci[k]) return;
@@ -1445,7 +1470,7 @@
       if (tok !== sNoToken || sKunci[k]) return;
       sPrev = { key: k, nomor: susunNomor(jenis, (parseInt(snap.val(), 10) || 0) + 1, { tanggal: iso, klas: klasSiswa(jenis) }) };
       setNomorPreview(sPrev.nomor, k);
-    }).catch(function (err) { console.error('[SI MAMBA] Gagal membaca penomoran surat siswa:', err); });
+    }).catch(function (err) { console.error('[SI MAMBA] Gagal membaca penomoran surat siswa:', err); try { toast('⚠️ Nomor surat belum bisa dibaca (' + (err && err.message ? err.message : err) + '). Cek Firebase Rules node nomor_surat.', true); } catch (e) {} });
   }
   var sProses = {};                                          // kunci surat -> promise penguncian yang sedang berjalan (cegah counter naik dua kali)
   function kunciNomorSiswa(jenis, iso, k) {                  // kunci nomor (counter +1) sekali per surat
