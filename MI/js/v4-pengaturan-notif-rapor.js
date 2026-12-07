@@ -22,10 +22,23 @@
     // v4RemoveActivitySubstitute, state V4.activitySubstitutes -- TIDAK ikut dihapus,
     // itu fitur berbeda untuk kegiatan/amalan harian, bukan jadwal mengajar.)
 
+    // -------- Gerbang peran Admin (satu pintu) --------
+    // Sebelumnya file ini memakai isAdmin() / v4IsAdmin() / v4CanAdmin() bercampur. Semua pengecekan
+    // "khusus Admin" sekarang lewat v4AdminGate(), dengan v4CanAdmin() sebagai acuan (sama dengan yang
+    // dipakai v4SaveHonorRates). Pemilihan SESI Firebase (adminSesiSiap vs guruSesiSiap) sengaja tetap
+    // memakai isAdmin() karena itu soal jenis sesi, bukan izin.
+    function v4AdminGate(){
+      try{
+        if(typeof v4CanAdmin==='function')return !!v4CanAdmin();
+        if(typeof v4IsAdmin==='function')return !!v4IsAdmin();
+        return typeof isAdmin==='function'&&!!isAdmin();
+      }catch(e){return false;}
+    }
+
     // -------- Honor configuration: guru asli, pengganti, kegiatan --------
     function v4RenderHonorConfig(){
       const card=document.getElementById('ekskulRateCard'); if(!card)return;
-      if(v4IsAdmin()||v4IsHead()){
+      if(v4AdminGate()){
         let host=document.getElementById('v4HonorConfig');
         if(!host){host=document.createElement('div');host.id='v4HonorConfig';host.className='card';host.setAttribute('data-menutab','ekskul');const tabAktif=document.querySelector('#honorMenuTabs .honor-tab-btn.aktif');host.style.display=(tabAktif&&tabAktif.getAttribute('data-menutab')!=='ekskul')?'none':'';card.parentElement.insertBefore(host,card);}
         host.innerHTML=`<div class="v4-section-title"><h3>⚙️ Tarif Honor Terpusat</h3><span class="v4-chip blue">Admin</span></div><div class="v4-grid-3"><div><label class="label">Honor Guru Asli / sesi</label><input id="v4RateOriginal" type="number" class="field" value="${V4.rates.original||V4_TARIF_DEFAULT.original}"></div><div><label class="label">Honor Guru Pengganti / sesi</label><input id="v4RateSubstitute" type="number" class="field" value="${V4.rates.substitute||V4_TARIF_DEFAULT.substitute}"></div><div><label class="label">Honor Kegiatan / sesi (Lembur-Rapat &amp; Ujian)</label><input id="v4RateActivity" type="number" class="field" value="${V4.rates.activity||0}"></div><div><label class="label">Honor Sholat Dhuha / hadir</label><input id="v4RateDluha" type="number" class="field" value="${V4.rates.dluha||V4_TARIF_DEFAULT.dluha}"></div><div><label class="label">Honor Sholat Dzuhur / hadir</label><input id="v4RateDzuhur" type="number" class="field" value="${V4.rates.dzuhur||V4_TARIF_DEFAULT.dzuhur}"></div><div><label class="label">Honor Tetap Kepala Madrasah / bulan</label><input id="v4RateKepsek" type="number" min="0" class="field" value="${V4.rates.kepsek ?? V4_TARIF_DEFAULT.kepsek}"></div><div><label class="label">Honor Tetap Ketua Yayasan / bulan</label><input id="v4RateYayasan" type="number" min="0" class="field" value="${V4.rates.yayasan ?? V4_TARIF_DEFAULT.yayasan}"></div><div><label class="label">Rate Ekskul default / jam</label><input id="v4RateEkstra" type="number" min="1" step="1000" class="field" value="${V4.rates.ekstra||V4_TARIF_DEFAULT.ekstra}"></div></div><p class="v4-muted" style="margin-top:8px;">Honor Guru Asli &amp; Guru Pengganti langsung berlaku ke semua perhitungan honor. Honor Kegiatan hanya jadi <strong>nilai default</strong> yang otomatis terisi saat Admin membuat acara Lembur/Rapat atau Ujian baru di menu masing-masing -- tetap bisa diubah manual per acara, dan tidak mengubah honor acara yang sudah dibuat sebelumnya. Honor Sholat Dhuha &amp; Dzuhur langsung berlaku ke semua perhitungan honor bulan berjalan (dihitung per kehadiran "Hadir" guru pada absen religi). Honor Tetap Kepala Madrasah &amp; Ketua Yayasan adalah nominal bulanan di dua baris paling atas rekap Honor (tabel, PDF, dan laporan); isi 0 bila tidak ada honor tetap. Rate Ekskul default dipakai untuk kegiatan ekstrakurikuler yang belum diatur ratenya di kartu Rate Ekstrakurikuler; kegiatan yang sudah punya rate sendiri tidak berubah. Perubahan berlaku untuk perhitungan semua bulan yang dibuka sesudahnya.</p><button class="btn btn-success" style="margin-top:9px;" onclick="v4SaveHonorRates()">💾 Simpan Tarif</button>`;
@@ -36,7 +49,7 @@
     // `|| 7000/5000` -- nilai 0 yang tersimpan akan DIAM-DIAM dibaca sebagai tarif default, sementara
     // toast tetap bilang "diperbarui". Hanya `activity` (default prefill acara) yang boleh 0.
     function v4SaveHonorRates(){
-      if(!v4CanAdmin())return toast('Hanya Admin!',true);
+      if(!v4AdminGate())return toast('Hanya Admin!',true);
       const defs=[
         ['original','v4RateOriginal','Honor Guru Asli',false,null],
         ['substitute','v4RateSubstitute','Honor Guru Pengganti',false,null],
@@ -50,7 +63,11 @@
       const rates={};
       for(const [k,id,label,bolehNol,fallback] of defs){
         const el=document.getElementById(id);
-        if(!el&&fallback!==null){rates[k]=(V4.rates&&V4.rates[k])||fallback;continue;} // input tak ada di DOM: pertahankan nilai lama
+        if(!el){ // input tak ada di DOM: pertahankan nilai lama (0 yang sah untuk kepsek/yayasan/activity TIDAK dianggap kosong)
+          const lama=V4.rates&&V4.rates[k];
+          rates[k]=(lama!=null)?lama:(fallback!==null?fallback:(V4_TARIF_DEFAULT[k]!=null?V4_TARIF_DEFAULT[k]:0));
+          continue;
+        }
         const raw=String(el.value).trim(),n=Number(raw);
         if(raw===''||!isFinite(n)||n<0||(!bolehNol&&n===0)){
           toast(`⚠️ ${label} harus berupa angka ${bolehNol?'0 atau lebih':'lebih dari 0'}.`,true);
@@ -185,15 +202,51 @@
       if(riwayat.length) html+=`<h4 style="font-weight:700;margin:16px 0 8px;">🕘 Riwayat Koreksi Raport (10 terakhir)</h4>`+riwayat.map(x=>`<div class="v4-task"><div class="v4-task-main"><div class="v4-task-title">↩️ ${escapeHtml(x.title||x.type||'Koreksi raport')}</div><div class="v4-task-meta">Pengaju: ${escapeHtml(x.requestedBy||'-')} · ${x.createdAt?escapeHtml(new Date(x.createdAt).toLocaleString('id-ID')):''}${x.reason?' · '+escapeHtml(x.reason):''}</div></div><span class="v4-final-badge">${escapeHtml(x.status)}</span></div>`).join('');
       el.innerHTML=html;
     }
+    // Sesi tulis menurut peran: Admin -> sesi_admin; Kepala -> sesi_kepsek (Kunci Kepala; kredGuruSiap() TIDAK menyiapkan sesi Kepala, jadi dulu
+    // Kepala ditolak Rules saat finalisasi/menyetujui koreksi/menulis catatan raport); selain itu -> sesi_guru.
+    function v4SesiTulisSiap(){
+      if(typeof isAdmin==='function'&&isAdmin())return adminSesiSiap();
+      if(typeof isKepsek==='function'&&isKepsek()&&typeof window.kredKepsekSiap==='function')return window.kredKepsekSiap();
+      return guruSesiSiap();
+    }
+    // Cabut semua QR verifikasi (ttd_qr) milik satu raport: dicari lewat field ref = kunci raport. Mengembalikan jumlah yang dicabut.
+    // QR yang dicetak SEBELUM field ref ada tidak ikut tercabut (tidak punya ref).
+    function v4CabutQrRaport(kunci,alasan){
+      if(!kunci)return Promise.resolve(0);
+      return db.ref('ttd_qr').orderByChild('ref').equalTo(kunci).once('value').then(snap=>{
+        const up={},at=new Date().toISOString();let n=0;
+        snap.forEach(c=>{const v=c.val()||{};if(v.dicabut)return;
+          up[c.key+'/dicabut']=true;up[c.key+'/alasanDicabut']=String(alasan||'').slice(0,200);
+          up[c.key+'/dicabutOleh']=String((currentUser&&currentUser.name)||'').slice(0,100);up[c.key+'/dicabutAt']=at;n++;});
+        return n?db.ref('ttd_qr').update(up).then(()=>n):0;
+      });
+    }
     function v4ProcessApproval(key,status){
       if(!v4CanHead())return toast('Tidak berwenang!',true);
       const x=V4.approvals.find(a=>a.key===key); if(!x)return;
-      const reason=status==='REJECTED'?prompt('Alasan penolakan/perbaikan:')||'Tanpa catatan':'';
+      // Batal pada prompt = batalkan aksi (dulu tetap menolak dengan "Tanpa catatan").
+      let reason='';
+      if(status==='REJECTED'){const p=prompt('Alasan penolakan/perbaikan:');if(p===null)return;reason=p.trim()||'Tanpa catatan';}
       const approvedAt=new Date().toISOString();
-      db.ref('approval_requests_v4/'+key).update({status,approvedBy:currentUser.name,approvedAt,reason}).then(()=>{
-        const statusLama=x.status;
-        // Koreksi raport DISETUJUI -> buka kunci raport siswa tsb (nilai bisa diedit & raport bisa difinalisasi ulang).
-        if(status==='APPROVED'&&x.type==='CORRECTION'&&x.studentId){((typeof isAdmin==='function'&&isAdmin())?adminSesiSiap():guruSesiSiap()).then(()=>db.ref('report_locks_v4/'+raporKunciKey(x.studentId,x.tahunAjaran||currentTahunAjaran,x.semester||currentSemesterAktif)).update({status:'UNLOCKED',unlockedBy:currentUser.name,unlockedAt:approvedAt,unlockRequestKey:key})).then(()=>{window._raporKunciCache=null;window._raporLockInfo=null;}).catch(e=>console.warn('[SI MAMBA] Gagal membuka kunci raport:',e));}
+      const statusLama=x.status;
+      // Koreksi raport DISETUJUI -> buka kunci raport siswa tsb (nilai bisa diedit & raport bisa difinalisasi ulang).
+      // Status approval dan pembukaan kunci ditulis dalam SATU update atomik: berhasil keduanya atau gagal keduanya,
+      // sehingga tidak ada lagi keadaan "disetujui tapi raport tetap terkunci" tanpa pemberitahuan.
+      const kunciRaport=(status==='APPROVED'&&x.type==='CORRECTION'&&x.studentId)
+        ?raporKunciKey(x.studentId,x.tahunAjaran||currentTahunAjaran,x.semester||currentSemesterAktif):null;
+      const base='approval_requests_v4/'+key+'/';
+      const updates={};
+      updates[base+'status']=status;updates[base+'approvedBy']=currentUser.name;updates[base+'approvedAt']=approvedAt;updates[base+'reason']=reason;
+      if(kunciRaport){
+        const lk='report_locks_v4/'+kunciRaport+'/';
+        updates[lk+'status']='UNLOCKED';updates[lk+'unlockedBy']=currentUser.name;updates[lk+'unlockedAt']=approvedAt;updates[lk+'unlockRequestKey']=key;
+      }
+      const siap=kunciRaport?v4SesiTulisSiap():Promise.resolve();
+      siap.then(()=>db.ref().update(updates)).then(()=>{
+        if(kunciRaport){window._raporKunciCache=null;window._raporLockInfo=null;
+          // QR verifikasi raport lama dicabut: lembar yang sudah tercetak tidak lagi dinyatakan sah (raport dikoreksi lalu difinalisasi ulang -> QR baru).
+          v4CabutQrRaport(kunciRaport,'Raport dibuka kembali untuk koreksi ('+v4TglPanjang(approvedAt)+'). Gunakan raport terbaru.').then(n=>{if(n)toast('🔒 '+n+' QR verifikasi raport lama dicabut.',false,4000);}).catch(e=>{console.warn('[SI MAMBA] Pencabutan QR raport gagal:',e);toast('⚠️ Raport dibuka, tetapi QR lama belum bisa dicabut ('+(e&&e.message||e)+'). Cek Rules ttd_qr.',true,7000);});
+        }
         // FIX: perbarui salinan lokal & render halaman SEKARANG JUGA, tidak menunggu v4LoadCore()
         // (~15 query) selesai -- kartu langsung pindah dari daftar menunggu ke riwayat.
         x.status=status; x.approvedBy=currentUser.name; x.approvedAt=approvedAt; x.reason=reason;
@@ -263,7 +316,7 @@
       recs.forEach(r => {
         if (!grouped[r.ekskulName]) grouped[r.ekskulName] = { nama: r.ekskulName, hadir: 0, total: 0 };
         grouped[r.ekskulName].total += 1;
-        if (r.status === 'Hadir') grouped[r.ekskulName].hadir += 1;
+        if (v4StatusHadir(r)) grouped[r.ekskulName].hadir += 1; // terima 'H' dan 'Hadir' (sama dengan sholat)
       });
       return Object.values(grouped);
     }
@@ -291,8 +344,22 @@
     window._raporCatatanCache=window._raporCatatanCache||{};
     function v4MuatCatatanRapor(kunci){
       const C=window._raporCatatanCache;
-      const baca=db.ref('report_notes_v4/'+kunci).once('value').then(s=>{const v=s.val();C[kunci]=(v&&typeof v.catatan==='string')?v.catatan:'';},()=>{C[kunci]='';});
+      const baca=db.ref('report_notes_v4/'+kunci).once('value').then(s=>{const v=s.val();C[kunci]=(v&&typeof v.catatan==='string')?v.catatan:'';},()=>{if(C[kunci]===undefined)C[kunci]='';}); // gagal baca: JANGAN timpa catatan yang sudah ada di cache
       return Promise.race([baca,new Promise(r=>setTimeout(r,8000))]).then(()=>{if(C[kunci]===undefined)C[kunci]='';});
+    }
+    // Versi KETAT untuk finalisasi: gagal jaringan/timeout = batalkan finalisasi (jangan membekukan catatan kosong
+    // ke snapshot permanen). PERMISSION_DENIED (Rules belum dipasang) tetap dianggap kosong/cache, karena
+    // dalam kondisi itu catatan memang tidak mungkin pernah tersimpan.
+    function v4BacaCatatanRaporKetat(kunci){
+      const C=window._raporCatatanCache;
+      const baca=db.ref('report_notes_v4/'+kunci).once('value').then(s=>{
+        const v=s.val();const t=(v&&typeof v.catatan==='string')?v.catatan:'';C[kunci]=t;return t;
+      },err=>{
+        const denied=err&&(err.code==='PERMISSION_DENIED'||/permission_denied/i.test(String(err.message||err)));
+        if(denied)return C[kunci]||'';
+        throw err;
+      });
+      return Promise.race([baca,new Promise((_,rej)=>setTimeout(()=>rej(new Error('Timeout membaca catatan wali kelas, finalisasi dibatalkan')),8000))]);
     }
     function v4PastikanCatatan(st){
       const k=raporKunciKey(st.key,currentTahunAjaran,currentSemesterAktif);
@@ -325,19 +392,20 @@
       const fin=document.querySelector('button[onclick="v4FinalizeReport()"]');
       if(!fin||document.getElementById('btnPortalNilai'))return;
       const b=document.createElement('button');b.id='btnPortalNilai';b.className='btn btn-soft';b.textContent='🌐 Portal Ortu: memuat...';b.onclick=v4TogglePortalNilai;fin.parentNode.appendChild(b);
-      try{if(isAdmin()&&!document.getElementById('btnSkalaPredikat')){const p=document.createElement('button');p.id='btnSkalaPredikat';p.className='btn btn-soft';p.textContent='⚙️ Skala Predikat';p.onclick=v4AturSkalaPredikat;fin.parentNode.appendChild(p);}}catch(e){}
+      try{if(v4AdminGate()&&!document.getElementById('btnSkalaPredikat')){const p=document.createElement('button');p.id='btnSkalaPredikat';p.className='btn btn-soft';p.textContent='⚙️ Skala Predikat';p.onclick=v4AturSkalaPredikat;fin.parentNode.appendChild(p);}}catch(e){}
+      try{if(v4AdminGate()&&!document.getElementById('btnFormatRapor')){const f=document.createElement('button');f.id='btnFormatRapor';f.className='btn btn-soft';f.textContent='🧾 Format Raport';f.onclick=v4BukaPengaturanFormatRapor;fin.parentNode.appendChild(f);}}catch(e){}
       v4MuatSaklarPortal();
     }
     function v4TogglePortalNilai(){
       const c=document.getElementById('v4ReportClass');const kls=c&&c.value;
       if(!kls)return toast('Pilih kelas!',true);
-      if(!(v4IsAdmin()||v4IsHead()||(isWaliKelasAssigned()&&currentUser.waliKelasOf===kls)))return toast('Hanya Admin, Kepala Madrasah, atau Wali Kelas '+kls+'!',true);
+      if(!(v4AdminGate()||v4IsHead()||(isWaliKelasAssigned()&&currentUser.waliKelasOf===kls)))return toast('Hanya Admin, Kepala Madrasah, atau Wali Kelas '+kls+'!',true);
       const sekarang=window._portalNilaiCache[kls];if(sekarang===undefined)return toast('Status masih dimuat, coba sebentar lagi.',true);
       const baru=!sekarang;
       const pesan=baru?'BUKA nilai raport '+kls+' ke Portal Orang Tua?\n\nOrang tua siswa '+kls+' akan bisa melihat nilai anaknya. Nilai yang belum final tetap tampil berlabel "sementara".':'TUTUP nilai raport '+kls+' dari Portal Orang Tua?\n\nOrang tua tidak akan melihat nilai sampai dibuka lagi.';
       if(!confirm(pesan))return;
       const ref=db.ref('portal_nilai_v4/'+v4PortalKelasKey(kls));
-      return ((typeof isAdmin==='function'&&isAdmin())?adminSesiSiap():guruSesiSiap())
+      return v4SesiTulisSiap()
         .then(()=>ref.set({buka:baru,kelas:kls,oleh:currentUser.name||'',ts:new Date().toISOString()}))
         .then(()=>{window._portalNilaiCache[kls]=baru;v4SaklarPortalLabel();toast(baru?'🌐 Nilai '+kls+' DIBUKA ke Portal Ortu':'🔒 Nilai '+kls+' DITUTUP dari Portal Ortu');})
         .catch(err=>{
@@ -354,7 +422,7 @@
     function v4EditCatatanRapor(){
       const s=document.getElementById('v4ReportStudent');const st=(allSiswa||[]).find(x=>x.key===s?.value);
       if(!st)return toast('Pilih siswa!',true);
-      if(!(v4IsAdmin()||(isWaliKelasAssigned()&&currentUser.waliKelasOf===st.kelas)))return toast('Hanya Wali Kelas dari kelas siswa ini atau Admin!',true);
+      if(!(v4AdminGate()||(isWaliKelasAssigned()&&currentUser.waliKelasOf===st.kelas)))return toast('Hanya Wali Kelas dari kelas siswa ini atau Admin!',true);
       if(!v4RaporPeriode().aktif)return toast('Catatan hanya bisa diubah pada periode aktif.',true);
       const kunci=raporKunciKey(st.key,currentTahunAjaran,currentSemesterAktif);
       raporTerkunciSet(true).then(set=>{
@@ -365,7 +433,7 @@
         const teks=baru.trim();
         if(teks.length>300)return toast('Catatan terlalu panjang ('+teks.length+' karakter). Maksimal 300.',true,5000);
         const ref=db.ref('report_notes_v4/'+kunci);
-        return ((typeof isAdmin==='function'&&isAdmin())?adminSesiSiap():guruSesiSiap())
+        return v4SesiTulisSiap()
           .then(()=>teks?ref.set({studentId:st.key,kelas:st.kelas,tahunAjaran:currentTahunAjaran,semester:currentSemesterAktif,catatan:teks,oleh:currentUser.name||'',ts:new Date().toISOString()}):ref.remove())
           .then(()=>{window._raporCatatanCache[kunci]=teks;toast(teks?'📝 Catatan tersimpan':'Catatan dihapus');v4RenderReportPreview();});
       }).catch(err=>{
@@ -419,11 +487,12 @@
       return {pelanggaran:sum('pelanggaran'),prestasi:sum('prestasi'),rincian};
     }
     function v4RaporSikapHtmlDari(sk){
-      const net=sk.prestasi-sk.pelanggaran;
+      if(sk&&sk.tidakTersimpan)return '<h4 style="margin:12px 0 6px;">🌟 Sikap &amp; Kedisiplinan</h4><p class="v4-muted">Data sikap tidak tersimpan pada arsip raport ini.</p>';
+      const pel=Number(sk.pelanggaran)||0,pres=Number(sk.prestasi)||0,net=pres-pel;
       const predikat=net>=0?'Baik':(net>=-20?'Cukup':'Perlu Perhatian Khusus');
       const warna=net>=0?'#059669':(net>=-20?'#d97706':'#dc2626');
-      const rincian=sk.rincian&&sk.rincian.length?sk.rincian.map(d=>'<p class="v4-muted">'+(d.jenis==='prestasi'?'🌟':'⚠️')+' '+v4Safe(d.kategori)+' ('+d.poin+' poin) — '+v4Safe(d.tanggal)+'</p>').join(''):'<p class="v4-muted">Belum ada catatan sikap semester ini.</p>';
-      return '<h4 style="margin:12px 0 6px;">🌟 Sikap &amp; Kedisiplinan</h4><p>Predikat: <strong style="color:'+warna+';">'+predikat+'</strong> (Poin pelanggaran: '+sk.pelanggaran+', Poin prestasi: '+sk.prestasi+')</p>'+rincian;
+      const rincian=sk.rincian&&sk.rincian.length?sk.rincian.map(d=>'<p class="v4-muted">'+(d.jenis==='prestasi'?'🌟':'⚠️')+' '+v4Safe(d.kategori)+' ('+(Number(d.poin)||0)+' poin) — '+v4Safe(d.tanggal)+'</p>').join(''):'<p class="v4-muted">Belum ada catatan sikap semester ini.</p>';
+      return '<h4 style="margin:12px 0 6px;">🌟 Sikap &amp; Kedisiplinan</h4><p>Predikat: <strong style="color:'+warna+';">'+predikat+'</strong> (Poin pelanggaran: '+pel+', Poin prestasi: '+pres+')</p>'+rincian;
     }
     function v4RaporSikapHtml(siswaKey){return v4RaporSikapHtmlDari(v4HitungSikapSiswa(siswaKey));}
     // Cadangan bila thfRaporHtml() (tahfidz-grafik.js) tidak termuat: tabel 10 setoran terbaru, bukan sekadar jumlah.
@@ -452,8 +521,9 @@
         tahun:snap.tahunAjaran,semester:snap.semester,grades:A(src.grades),kehadiran:keh,
         tahfidz:A(src.tahfidz).filter(x=>x&&(v4SemesterDariTanggal(x.tanggal)||snap.semester)===snap.semester),
         sholat:src.sholat||{dluhaHadir:0,dluhaTotal:0,dzuhurHadir:0,dzuhurTotal:0},pramuka:src.pramuka||null,ekskul:A(src.ekskul),
-        sikap:sk||v4HitungSikapSiswa(st.key),catatan:src.catatanWaliKelas||'',
-        final:{oleh:snap.finalizedBy||'',waktu:snap.finalizedAt||''}
+        sikap:sk||((snap.tahunAjaran===currentTahunAjaran&&snap.semester===currentSemesterAktif)?v4HitungSikapSiswa(st.key):{pelanggaran:0,prestasi:0,rincian:[],tidakTersimpan:true}),catatan:src.catatanWaliKelas||'',
+        final:{oleh:snap.finalizedBy||'',waktu:snap.finalizedAt||''},
+        ekstra:src.ekstra||null
       };
     }
     // ===== v8.410: PREDIKAT & DESKRIPSI CAPAIAN (Kurikulum Merdeka tidak memakai KKM) =====
@@ -473,7 +543,7 @@
         :'Ananda masih perlu bimbingan dalam memahami materi '+m+'; perlu pendampingan dan latihan rutin.';
     }
     function v4AturSkalaPredikat(){
-      if(!isAdmin())return toast('Hanya Admin yang bisa mengubah skala predikat!',true);
+      if(!v4AdminGate())return toast('Hanya Admin yang bisa mengubah skala predikat!',true);
       const t=v4PredikatBatas();
       const v=prompt('Batas bawah nilai untuk predikat A (Sangat Baik), B (Baik), C (Cukup), dipisah koma.\nDi bawah batas C = D (Perlu Bimbingan).\nContoh: 90,80,70',t.sb+','+t.b+','+t.c);
       if(v===null)return;
@@ -494,6 +564,7 @@
       return '<div style="display:grid;grid-template-columns:auto 1fr;gap:2px 8px;font-size:13px;margin:10px 0 4px;">'+baris.join('')+'</div>';
     }
     function v4RaporTtdHtml(st,D){
+      const M=(typeof MADRASAH!=='undefined'&&MADRASAH)||{};
       let kota=String((typeof MADRASAH!=='undefined'&&MADRASAH.kabupaten)||'').replace(/^\s*(kabupaten|kab\.?\/?kota|kab\.?|kota)\s*/i,'').trim();if(/\.\.\./.test(kota))kota='';
       const tgl=v4TglPanjang((D.final&&D.final.waktu)||new Date());
       let wali='';try{const g=(typeof allGuru!=='undefined'?allGuru:[]).find(x=>x&&x.waliKelasOf===st.kelas);wali=g?g.name:'';}catch(e){}
@@ -507,10 +578,233 @@
         +'<div style="display:flex;flex-wrap:wrap;gap:12px;">'
         +kol('Orang Tua/Wali',ruang+garis(st.namaOrtu))
         +kol('Wali Kelas',ruang+garis(wali))
-        +kol('Mengetahui,<br>Kepala '+v4Safe(MADRASAH.nama),ttdK+garis(MADRASAH.kepala_sekolah)+nip)
+        +kol('Mengetahui,<br>Kepala '+v4Safe(M.nama||''),ttdK+garis(M.kepala_sekolah)+nip)
         +'</div></div>';
     }
+    // ===== v8.420: FORMAT RAPORT MODEL KEMENAG (halaman 1: Capaian Hasil Belajar | halaman 2: Kokurikuler s.d. tanda tangan) =====
+    // Pengaturan opsional di objek MADRASAH (school_settings): formatRapor ('lama' = format lama), kokurikuler (teks umum),
+    // capaianTopik ({ 'Fikih':'Hikmah ...', 'II.A|Genap|Fikih':'...' }), kenaikanOtomatis (true = Genap otomatis "NAIK ke kelas ..."),
+    // alamat, nip_kepala_sekolah. NIP wali kelas diambil dari allGuru[].nip.
+    function v4RaporNormalisasi(D){
+      const nn=v=>Number(v)||0,_k=D.kehadiran||{},_s=D.sholat||{},_p=D.pramuka;
+      return Object.assign({},D,{
+        kehadiran:{H:nn(_k.H),S:nn(_k.S),I:nn(_k.I),A:nn(_k.A),total:nn(_k.total)},
+        sholat:{dluhaHadir:nn(_s.dluhaHadir),dluhaTotal:nn(_s.dluhaTotal),dzuhurHadir:nn(_s.dzuhurHadir),dzuhurTotal:nn(_s.dzuhurTotal)},
+        pramuka:_p?Object.assign({},_p,{done:nn(_p.done),totalItems:nn(_p.totalItems),pct:nn(_p.pct)}):null,
+        ekskul:(D.ekskul||[]).map(x=>({nama:x&&x.nama,hadir:nn(x&&x.hadir),total:nn(x&&x.total)}))
+      });
+    }
+    function v4RaporKelasAngka(kelas){
+      const s=String(kelas||'').trim().toUpperCase();
+      const d=/^(\d{1,2})/.exec(s);if(d)return parseInt(d[1],10);
+      const m=/^(VI|V|IV|III|II|I)/.exec(s);if(!m)return 0;
+      return {I:1,II:2,III:3,IV:4,V:5,VI:6}[m[1]]||0;
+    }
+    function v4RaporRomawi(n){return ['','I','II','III','IV','V','VI'][n]||'';}
+    function v4RaporFase(kelas){const n=v4RaporKelasAngka(kelas);return !n?'':(n<=2?'A':(n<=4?'B':'C'));}
+    // Urutan & pengelompokan mapel (dicocokkan lewat nama; mapel yang tidak cocok tetap tampil di bagian akhir).
+    function v4RaporSusunMapel(grades){
+      const S=[
+        {g:'Pendidikan Agama Islam',a:[/qur.?an.*hadis|hadis/i,/akidah|aqidah/i,/fikih|fiqih/i,/\bski\b|sejarah kebudayaan/i]},
+        {m:/arab/i},{m:/pancasila|ppkn|pkn/i},{m:/indonesia/i},{m:/matematika/i},{m:/ipas|alam dan sosial|ilmu pengetahuan/i},
+        {m:/jasmani|pjok|olahraga/i},{m:/seni|prakarya/i},{m:/inggris/i},
+        {g:'Muatan Lokal',a:[/daerah|jawa|madura/i,/tahfid|tahfiz/i]}
+      ];
+      const pakai=new Set(),rows=[];let no=0;
+      const cari=re=>{const i=grades.findIndex((g,ix)=>!pakai.has(ix)&&re.test(String(g.subject||'')));if(i>=0)pakai.add(i);return i>=0?grades[i]:null;};
+      S.forEach(s=>{
+        if(s.g){
+          const anak=s.a.map(re=>cari(re)).filter(Boolean);if(!anak.length)return;
+          no++;rows.push({tipe:'grup',no,nama:s.g});
+          anak.forEach((g,i)=>rows.push({tipe:'anak',huruf:String.fromCharCode(65+i),g}));
+        }else{const g=cari(s.m);if(!g)return;no++;rows.push({tipe:'tunggal',no,g});}
+      });
+      grades.forEach((g,i)=>{if(!pakai.has(i)){no++;rows.push({tipe:'tunggal',no,g});}});
+      return rows;
+    }
+    function v4RaporTopikKey(kelas,semester,mapel){return (String(kelas||'')+'|'+String(semester||'')+'|'+String(mapel||'')).replace(/[.#$\[\]\/]/g,'_');}
+    function v4RaporCapaianKemenag(g,r,kelas,semester,peta){
+      if(r.nilai===null)return '';
+      const pr=v4Predikat(r.nilai);
+      const kata=pr.k==='A'?'sangat baik':pr.k==='B'?'baik':pr.k==='C'?'cukup baik':'';
+      const nama=(peta&&peta[v4RaporTopikKey(kelas,semester,g.subject)])||String(g.subject||'mata pelajaran ini');
+      return kata?('Menunjukkan penguasaan yang '+kata+' dalam '+nama+'.'):('Perlu bimbingan dalam '+nama+'.');
+    }
+    function v4RaporKenaikan(kelas,semester,M){
+      if(semester!=='Genap'||!M||M.kenaikanOtomatis!==true)return '';
+      const n=v4RaporKelasAngka(kelas);if(!n)return '';
+      return n<6?'NAIK ke kelas '+v4RaporRomawi(n+1):'LULUS';
+    }
+    // Isi yang DIBEKUKAN ke snapshot saat finalisasi (supaya raport final tidak berubah bila pengaturan diubah kemudian).
+    function v4RaporEkstraDari(st,grades,semester){
+      const M=(typeof MADRASAH!=='undefined'&&MADRASAH)||{};
+      const capaian=[];
+      (grades||[]).forEach(g=>{const r=g&&g.data?statusRapor(g.data):{nilai:null,final:false};
+        if(r.nilai!==null&&r.final)capaian.push({subject:String(g.subject||''),teks:v4RaporCapaianKemenag(g,r,st.kelas,semester,M.capaianTopik)});});
+      return {kokurikuler:String(M.kokurikuler||''),kenaikan:v4RaporKenaikan(st.kelas,semester,M),alamat:String(M.alamat||st.alamat||''),capaian};
+    }
+    function v4RaporHtmlKemenag(st,D){
+      const M=(typeof MADRASAH!=='undefined'&&MADRASAH)||{};
+      const T=v=>v4Safe(v==null?'':v);
+      const final=!!(D&&D.final);
+      const X=D.ekstra||null;   // hanya ada pada raport final yang dibekukan (v8.421); selain itu pakai pengaturan live
+      const beku=X&&X.capaian?(Array.isArray(X.capaian)?X.capaian:Object.values(X.capaian)):null;
+      const koko=X?String(X.kokurikuler||''):String(M.kokurikuler||'');
+      const teksCapaian=(g,r)=>{const c=beku&&beku.find(x=>x&&x.subject===String(g.subject||''));return c?String(c.teks||''):v4RaporCapaianKemenag(g,r,st.kelas,D.semester,M.capaianTopik);};
+      const rows=v4RaporSusunMapel(D.grades.slice(0,30));
+      let jumlah=0,adaSem=false,adaNilai=false;
+      const trNilai=rows.map(w=>{
+        if(w.tipe==='grup')return '<tr><td class="c">'+w.no+'</td><td>'+T(w.nama)+'</td><td></td><td></td></tr>';
+        const g=w.g,r=g.data?statusRapor(g.data):{nilai:null,final:false};
+        if(r.nilai!==null){adaNilai=true;jumlah+=Number(r.nilai)||0;if(!r.final)adaSem=true;}
+        const angka=r.nilai!==null?(r.final?T(r.nilai):raporSementaraHtml(r.nilai)):'-';
+        const cap=r.nilai===null?'':(r.final?T(teksCapaian(g,r)):'<i style="color:#6b7280;">Nilai sementara</i>');
+        if(w.tipe==='anak')return '<tr><td></td><td class="ind">'+w.huruf+'. '+T(g.subject)+'</td><td class="c">'+angka+'</td><td class="j">'+cap+'</td></tr>';
+        return '<tr><td class="c">'+w.no+'</td><td>'+T(g.subject)+'</td><td class="c">'+angka+'</td><td class="j">'+cap+'</td></tr>';
+      }).join('')||'<tr><td colspan="4" class="c">Belum ada nilai.</td></tr>';
+      const trJumlah=adaNilai?'<tr><td colspan="2"><b>Jumlah</b></td><td class="c"><b>'+jumlah+'</b></td><td></td></tr>':'';
+      // Ekstrakurikuler (ekskul + Pramuka) & Prestasi (dari catatan sikap jenis "prestasi")
+      const ek=[];
+      (D.ekskul||[]).forEach(x=>ek.push({n:x.nama,k:'Hadir '+x.hadir+'/'+x.total+' pertemuan'+(x.total?' ('+Math.round(x.hadir/x.total*100)+'%)':'')}));
+      if(D.pramuka)ek.push({n:'Pramuka ('+D.pramuka.tingkatLabel+')',k:'SKU tercapai '+D.pramuka.done+'/'+D.pramuka.totalItems+' poin ('+D.pramuka.pct+'%)'});
+      while(ek.length<2)ek.push({n:'',k:''});
+      const trEk=ek.map((x,i)=>'<tr><td class="c b">'+(i+1)+'</td><td>'+T(x.n)+'</td><td></td><td>'+T(x.k)+'</td></tr>').join('');
+      const pres=((D.sikap&&D.sikap.rincian)||[]).filter(d=>d&&d.jenis==='prestasi').slice(0,3).map(d=>({j:d.kategori,k:d.tanggal&&d.tanggal!=='-'?'Tanggal '+d.tanggal:''}));
+      while(pres.length<3)pres.push({j:'',k:''});
+      const trPres=pres.map((x,i)=>'<tr><td class="c b">'+(i+1)+'</td><td>'+T(x.j)+'</td><td>'+T(x.k)+'</td></tr>').join('');
+      const k=D.kehadiran;
+      const naik=X?String(X.kenaikan||''):v4RaporKenaikan(st.kelas,D.semester,M);
+      // Tanda tangan (tanggal & TTD digital Kepala hanya setelah raport FINAL)
+      let kota=String(M.kabupaten||'').replace(/^\s*(kabupaten|kab\.?\/?kota|kab\.?|kota)\s*/i,'').trim();if(/\.\.\./.test(kota))kota='';
+      const tgl=v4TglPanjang((D.final&&D.final.waktu)||new Date());
+      let wali='',nipW='';try{const g=(typeof allGuru!=='undefined'?allGuru:[]).find(x=>x&&x.waliKelasOf===st.kelas);if(g){wali=g.name||'';nipW=g.nip||'';}}catch(e){}
+      const nipK=M.nip_kepala_sekolah&&String(M.nip_kepala_sekolah).replace(/[\s\-–]/g,'')?String(M.nip_kepala_sekolah):'';
+      const ttdK=(final&&M.ttdKepalaBase64)?'<img src="'+T(M.ttdKepalaBase64)+'" alt="Tanda tangan" style="max-height:45px;display:block;margin:3px 0;">':'<div style="height:48px;"></div>';
+      const alamat=X?String(X.alamat||''):(M.alamat||st.alamat||'');
+      const kelasNis=T(st.name?String(st.name).toUpperCase():'')+' _ '+T(st.nisn||'');
+      // QR verifikasi di pojok kiri bawah halaman 2, HANYA untuk raport FINAL. Kotak kosong ini diisi QR sungguhan
+      // saat dicetak (v4IsiQrCetak -> TTD.htmlBlok, catatan di ttd_qr), bukan di pratinjau, supaya tiap render tidak membuat catatan baru.
+      const qrMeta=final?{jenis:'Raport Peserta Didik',ket:['Raport '+(st.name||''),'Kelas '+(st.kelas||''),'TA '+(D.tahun||''),'Semester '+(D.semester||''),'Final '+tgl].concat(adaNilai?['Jumlah nilai '+jumlah]:[]).join(' | '),ref:(typeof raporKunciKey==='function'&&st.key)?raporKunciKey(st.key,D.tahun,D.semester):''}:null;
+      const qrBox=n=>(n===2&&qrMeta)?'<span class="rp-qr" data-qr="'+encodeURIComponent(JSON.stringify(qrMeta))+'"></span>':'';
+      const foot=n=>'<div class="rp-foot"><span class="rp-fl">'+qrBox(n)+'<span>'+T(st.kelas)+' _ '+kelasNis+'</span></span><span>Halaman '+n+'</span></div>';
+      const css='<style>.rp-wrap{font-family:Arial,Helvetica,sans-serif;color:#111;font-size:12px}'
+        +'.rp-page{display:flex;flex-direction:column;break-after:page;page-break-after:always}.rp-page:last-child{break-after:auto;page-break-after:auto}'
+        +'@media print{.rp-page{min-height:268mm}}@page{size:A4;margin:12mm}'
+        +'.rp-id{width:100%;border-collapse:collapse;border-top:1px solid #111;border-bottom:1px solid #111;margin:8px 0 0}.rp-id td{padding:4px 6px;font-size:12px;border:0}'
+        +'.rp-h{text-align:center;font-size:15px;font-weight:700;margin:22px 0 10px}.rp-s{font-size:13px;font-weight:700;margin:10px 0 3px}'
+        +'.rp-t{width:100%;border-collapse:collapse}.rp-t th,.rp-t td{border:1px solid #111;padding:4px 6px;font-size:11px;background:#fff;vertical-align:middle}'
+        +'.rp-t th{text-align:center;font-weight:700}.rp-t td.c{text-align:center}.rp-t td.b{font-weight:700}.rp-t td.ind{padding-left:10px}.rp-t td.j{text-align:justify;font-size:10px}'
+        +'.rp-box{border:1px solid #111;padding:5px 7px;font-size:10.5px;min-height:34px;white-space:pre-wrap}.rp-m{color:#6b7280;font-style:italic}'
+        +'.rp-foot{display:flex;justify-content:space-between;align-items:flex-end;font-size:11px;margin-top:auto;padding-top:18px}'
+        +'.rp-fl{display:flex;align-items:flex-end;gap:3mm}'
+        +'.rp-page{position:relative}.rp-wm{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:58%;max-width:130mm;opacity:.07;pointer-events:none;z-index:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+        +'@media screen{.rp-qr:empty{display:inline-block;width:17mm;height:17mm;border:1px dashed #9ca3af;border-radius:2px}}@media print{.rp-qr:empty{display:none}}'
+        +'.rp-ttd{display:flex;justify-content:space-between;margin-top:22px;font-size:12px}.rp-ttd .ln{border-top:1px solid #111;width:180px;margin-top:2px}'
+        +'.rp-kep{margin:6px 0 0 42%;font-size:12px}</style>';
+      const p1=(typeof generateKopSuratHTML==='function'?generateKopSuratHTML():'')
+        +'<table class="rp-id"><tr><td style="width:12%">NAMA</td><td style="width:38%">: '+T(st.name?String(st.name).toUpperCase():'')+'</td><td style="width:16%">Kelas</td><td>: '+T(st.kelas)+'</td></tr>'
+        +'<tr><td>NIS/NISN</td><td>: '+T(st.nis||'')+' / '+T(st.nisn||'')+'</td><td>Fase</td><td>: '+T(v4RaporFase(st.kelas))+'</td></tr>'
+        +'<tr><td>Madrasah</td><td>: '+T(M.nama||'')+'</td><td>Semester</td><td>: '+T(D.semester)+'</td></tr>'
+        +'<tr><td>Alamat</td><td>: '+T(alamat)+'</td><td>Tahun Ajaran</td><td>: '+T(D.tahun)+'</td></tr></table>'
+        +'<div class="rp-h">CAPAIAN HASIL BELAJAR</div>'
+        +'<table class="rp-t"><thead><tr><th style="width:5%">&nbsp;</th><th style="width:27%">Mata Pelajaran</th><th style="width:11%">Nilai Akhir</th><th>Capaian Kompetensi</th></tr></thead><tbody>'+trNilai+trJumlah+'</tbody></table>'
+        +(adaSem?'<p style="color:#6b7280;font-size:11px;font-style:italic;margin:4px 0 0;">Nilai berlabel sementara belum final. Angka menjadi final setelah minimal satu NH, MID, dan PAS terisi.</p>':'')
+        +foot(1);
+      const p2='<div class="rp-s" style="margin-top:0">Kokurikuler</div><div class="rp-box">'+T(koko)+'</div>'
+        +'<div class="rp-s">Ekstrakurikuler</div><table class="rp-t"><thead><tr><th style="width:6%">No</th><th style="width:34%">Kegiatan Ekstrakurikuler</th><th style="width:16%">Nilai</th><th>Keterangan</th></tr></thead><tbody>'+trEk+'</tbody></table>'
+        +'<div class="rp-s">Prestasi</div><table class="rp-t"><thead><tr><th style="width:6%">No</th><th style="width:44%">Jenis Prestasi</th><th>Keterangan</th></tr></thead><tbody>'+trPres+'</tbody></table>'
+        +'<div class="rp-s">Ketidakhadiran</div><table class="rp-t"><tbody><tr><td class="b" style="width:50%">Sakit</td><td class="c" style="width:12%">'+k.S+'</td><td>Hari</td></tr><tr><td class="b">Izin</td><td class="c">'+k.I+'</td><td>Hari</td></tr><tr><td class="b">Alpa</td><td class="c">'+k.A+'</td><td>Hari</td></tr></tbody></table>'
+        +'<div class="rp-s">Catatan Wali Kelas</div><div class="rp-box" style="min-height:44px;">'+(D.catatan===undefined?'<span class="rp-m">Memuat catatan...</span>':T(D.catatan))+'</div>'
+        +'<div class="rp-s">Tanggapan Orang Tua/Wali</div><div class="rp-box" style="min-height:70px;"></div>'
+        +(D.semester==='Genap'?'<div class="rp-box" style="min-height:0;margin-top:10px;">Keterangan Kenaikan Kelas: <b>'+T(naik)+'</b></div>':'')
+        +(final?'':'<p class="rp-m" style="text-align:center;font-size:11px;margin:12px 0 0;">Raport belum final (draf) — belum ditandatangani.</p>')
+        +'<div class="rp-ttd"><div style="padding-left:10px;"><div>Orang Tua/Wali</div><div style="height:58px;"></div><div class="ln"></div></div>'
+        +'<div style="width:40%;"><div>'+(final?(kota?T(kota)+', ':'')+T(tgl):',')+'</div><div>Wali Kelas</div><div style="height:48px;"></div><b>'+T(wali)+'</b><div>NIP. '+T(nipW)+'</div></div></div>'
+        +'<div class="rp-kep"><div>Mengetahui</div><div>Kepala Madrasah</div>'+ttdK+'<b>'+T(M.kepala_sekolah||'')+'</b><div>NIP. '+T(nipK)+'</div></div>'
+        +foot(2);
+      const wm='<img class="rp-wm" src="logo/logo-lembaga.png" alt="" onerror="this.style.visibility=\'hidden\'">';   // watermark logo; disembunyikan bila berkas logo tak ada (saat cetak diganti sumber logo kop, lihat v4IsiQrCetak)
+      return css+'<div class="rp-wrap"><div class="rp-page">'+wm+p1+'</div><div class="rp-page">'+wm+p2+'</div></div>';
+    }
+    // ===== v8.421: PENGATURAN FORMAT RAPORT (Admin): alamat, kokurikuler, kenaikan otomatis, topik capaian per kelas =====
+    // Disimpan di school_settings lewat tulisSettingsAdmin (jalur yang sama dengan Skala Predikat).
+    // Kunci capaianTopik: "<kelas>|<semester>|<mapel>" dengan karakter terlarang Firebase (. # $ [ ] /) diganti "_".
+    function v4BukaPengaturanFormatRapor(){
+      if(!v4AdminGate())return toast('Hanya Admin!',true);
+      if(document.getElementById('v4FormatRaporModal'))return;
+      const M=(typeof MADRASAH!=='undefined'&&MADRASAH)||{};
+      const semester=currentSemesterAktif,tahun=currentTahunAjaran;
+      const kelasList=[...new Set((allSiswa||[]).map(x=>x.kelas).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'id'));
+      const peta=Object.assign({},M.capaianTopik||{});
+      const mapelKelas=kelas=>{
+        const keys=new Set((allSiswa||[]).filter(x=>x.kelas===kelas).map(x=>x.key));
+        return [...new Set((allGrades||[]).filter(g=>keys.has(g.siswaKey)&&(!g.semester||g.semester===semester)).map(g=>String(g.subject||'').trim()).filter(Boolean))];
+      };
+      const ov=document.createElement('div');ov.id='v4FormatRaporModal';
+      ov.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:16px;';
+      ov.innerHTML='<div style="background:#fff;border-radius:12px;max-width:680px;width:100%;padding:16px;margin:auto;">'
+        +'<h3 style="margin:0 0 10px;">⚙️ Pengaturan Format Raport</h3>'
+        +'<label class="label">Alamat madrasah (tampil di identitas raport)</label><input id="frAlamat" class="field" maxlength="200">'
+        +'<label class="label" style="margin-top:8px;">Kokurikuler (satu teks untuk semua siswa)</label><textarea id="frKoko" class="field" rows="4" maxlength="600"></textarea>'
+        +'<label style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13px;"><input type="checkbox" id="frNaik" style="margin-top:3px;"><span>Isi otomatis "Keterangan Kenaikan Kelas" pada semester Genap (NAIK ke kelas berikutnya / LULUS untuk kelas 6). Hilangkan centang bila kenaikan diisi tangan.</span></label>'
+        +'<label class="label" style="margin-top:10px;">Topik capaian kompetensi · '+v4Safe(tahun)+' · '+v4Safe(semester)+'</label>'
+        +'<select id="frKelas" class="field"></select>'
+        +'<textarea id="frTopik" class="field" rows="10" style="margin-top:6px;font-family:monospace;font-size:12px;"></textarea>'
+        +'<p class="v4-muted" style="margin-top:6px;">Satu mapel per baris: <b>Nama Mapel = topik</b>. Nama mapel harus persis sama dengan yang ada di nilai. Hasil di raport: "Menunjukkan penguasaan yang baik dalam <i>topik</i>." Baris tanpa topik memakai nama mapel.</p>'
+        +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;"><button class="btn btn-soft" id="frBatal" type="button">Batal</button><button class="btn btn-success" id="frSimpan" type="button">💾 Simpan</button></div></div>';
+      document.body.appendChild(ov);
+      const $=id=>document.getElementById(id);
+      $('frAlamat').value=M.alamat||'';$('frKoko').value=M.kokurikuler||'';$('frNaik').checked=M.kenaikanOtomatis===true;
+      const sel=$('frKelas');
+      kelasList.forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;sel.appendChild(o);});
+      let kelasAktif=sel.value||'';
+      const muat=kelas=>{
+        $('frTopik').value=mapelKelas(kelas).map(m=>m+' = '+(peta[v4RaporTopikKey(kelas,semester,m)]||'')).join('\n');
+      };
+      // Terapkan isi textarea ke peta untuk kelas tertentu; kembalikan daftar nama baris yang tidak cocok dengan mapel kelas itu.
+      const terapkan=kelas=>{
+        const ada=new Set(mapelKelas(kelas)),tak=[],isi={};
+        String($('frTopik').value||'').split('\n').forEach(b=>{
+          const i=b.indexOf('=');if(i<0)return;
+          const nama=b.slice(0,i).trim(),topik=b.slice(i+1).trim().slice(0,200);
+          if(!nama)return;
+          if(!ada.has(nama)){if(topik)tak.push(nama);return;}
+          isi[nama]=topik;
+        });
+        ada.forEach(m=>{const k=v4RaporTopikKey(kelas,semester,m);if(isi[m])peta[k]=isi[m];else delete peta[k];});
+        return tak;
+      };
+      if(kelasAktif)muat(kelasAktif);
+      sel.onchange=()=>{terapkan(kelasAktif);kelasAktif=sel.value;muat(kelasAktif);};
+      const tutup=()=>{if(ov.parentNode)ov.parentNode.removeChild(ov);};
+      $('frBatal').onclick=tutup;
+      $('frSimpan').onclick=()=>{
+        const tak=kelasAktif?terapkan(kelasAktif):[];
+        const data={alamat:$('frAlamat').value.trim().slice(0,200),kokurikuler:$('frKoko').value.trim().slice(0,600),kenaikanOtomatis:!!$('frNaik').checked,capaianTopik:peta};
+        tulisSettingsAdmin('school_settings',data,err=>{
+          if(err)return toast('Gagal: '+err.message,true);
+          MADRASAH.alamat=data.alamat;MADRASAH.kokurikuler=data.kokurikuler;MADRASAH.kenaikanOtomatis=data.kenaikanOtomatis;MADRASAH.capaianTopik=peta;
+          try{addLog('simpan_format_raport',tahun+' '+semester);}catch(e){}
+          toast(tak.length?'✅ Disimpan. '+tak.length+' baris tidak cocok dengan nama mapel dan dilewati: '+tak.slice(0,3).join(', ')+(tak.length>3?', ...':''):'✅ Pengaturan format raport disimpan',false,tak.length?7000:undefined);
+          tutup();v4RenderReportPreview();
+        });
+      };
+    }
     function v4RaporHtml(st,D){
+      const M=(typeof MADRASAH!=='undefined'&&MADRASAH)||{};
+      D=v4RaporNormalisasi(D);
+      if(M.formatRapor==='lama')return v4RaporHtmlLama(st,D);
+      try{return v4RaporHtmlKemenag(st,D);}
+      catch(e){console.warn('[SI MAMBA] Format raport Kemenag gagal, memakai format lama:',e);return v4RaporHtmlLama(st,D);}
+    }
+    function v4RaporHtmlLama(st,D){
+      // Angka dari snapshot/DB dipaksa jadi Number sebelum disisipkan ke HTML (cegah markup dari data tak tepercaya).
+      const nn=v=>Number(v)||0,_k=D.kehadiran||{},_s=D.sholat||{},_p=D.pramuka;
+      D=Object.assign({},D,{
+        kehadiran:{H:nn(_k.H),S:nn(_k.S),I:nn(_k.I),A:nn(_k.A),total:nn(_k.total)},
+        sholat:{dluhaHadir:nn(_s.dluhaHadir),dluhaTotal:nn(_s.dluhaTotal),dzuhurHadir:nn(_s.dzuhurHadir),dzuhurTotal:nn(_s.dzuhurTotal)},
+        pramuka:_p?Object.assign({},_p,{done:nn(_p.done),totalItems:nn(_p.totalItems),pct:nn(_p.pct)}):null,
+        ekskul:(D.ekskul||[]).map(x=>({nama:x&&x.nama,hadir:nn(x&&x.hadir),total:nn(x&&x.total)}))
+      });
       const adaSem=D.grades.slice(0,30).some(g=>g.data&&statusRapor(g.data).nilai!==null&&!statusRapor(g.data).final);
       const capaian=[];
       const nilaiRows=D.grades.slice(0,30).map(g=>{
@@ -584,29 +878,29 @@
       // cek cuma "apakah dia wali kelas di kelas mana pun" (isWaliKelasAssigned()), sehingga
       // wali kelas 1A misalnya bisa mengunci raport siswa 6B kalau tahu cara memanggil fungsi
       // ini langsung. Sekarang harus cocok persis dengan kelas siswa yang dipilih.
-      if(!(v4IsAdmin()||v4IsHead()||(isWaliKelasAssigned()&&currentUser.waliKelasOf===st.kelas)))return toast('Hanya Wali Kelas dari kelas siswa ini/Admin/Kepala!',true);
+      if(!(v4AdminGate()||v4IsHead()||(isWaliKelasAssigned()&&currentUser.waliKelasOf===st.kelas)))return toast('Hanya Wali Kelas dari kelas siswa ini/Admin/Kepala!',true);
       // PERINGATAN: nilai yang masih SEMENTARA (NH, MID, atau PAS belum lengkap) ikut terkunci kalau raport difinalisasi sekarang.
       const _mapelSem=(allGrades||[]).filter(x=>x.siswaKey===st.key&&x.data&&(!x.semester||x.semester===currentSemesterAktif)&&sesuaiTahunAjaranTermasukDataLama(x)).map(x=>({m:x.subject||'-',s:statusRapor(x.data)})).filter(o=>o.s.nilai!==null&&!o.s.final).map(o=>o.m);
       if(_mapelSem.length&&!confirm(`⚠️ ${_mapelSem.length} mapel masih bernilai SEMENTARA (NH, MID, atau PAS belum lengkap):\n\n- ${_mapelSem.join('\n- ')}\n\nJika difinalisasi sekarang, raport ${st.name} dikunci dengan nilai yang belum lengkap dan koreksinya harus lewat pengajuan Approval.\n\nTetap finalisasi?`))return;
       const tahunFin=currentTahunAjaran,semFin=currentSemesterAktif,kunciFin=raporKunciKey(st.key,tahunFin,semFin);
-      ((typeof isAdmin==='function'&&isAdmin())?adminSesiSiap():guruSesiSiap()).then(()=>Promise.all([db.ref('report_locks_v4/'+kunciFin).once('value'),v4MuatCatatanRapor(kunciFin)]).then(r=>r[0])).then(ls=>{
+      v4SesiTulisSiap().then(()=>Promise.all([db.ref('report_locks_v4/'+kunciFin).once('value'),v4BacaCatatanRaporKetat(kunciFin)]).then(r=>r[0])).then(ls=>{
         const lv=ls.val();
         if(lv&&lv.status==='LOCKED')return toast('🔒 Raport '+st.name+' semester '+semFin+' sudah difinalisasi. Untuk mengubahnya klik "Ajukan Koreksi" dan tunggu persetujuan Admin/Kepala.',true,7000);
         const ref=db.ref('report_cards_v4').push();
         // Snapshot HANYA memuat data siswa ini (bukan seluruh kelas): nilai semester/tahun ajaran ini + kehadiran miliknya.
-        const snapshot={studentId:st.key,studentName:st.name,kelas:st.kelas,finalizedBy:currentUser.name,finalizedAt:new Date().toISOString(),status:'LOCKED',tahunAjaran:tahunFin,semester:semFin,source:{grades:(allGrades||[]).filter(g=>g.siswaKey===st.key&&(!g.semester||g.semester===semFin)&&sesuaiTahunAjaranTermasukDataLama(g)),attendance:(allAttendance||[]).filter(a=>a.kelas===st.kelas&&sesuaiTahunAjaranTermasukDataLama(a)&&a.data&&a.data[st.key]!==undefined).map(a=>Object.assign({},a,{data:{[st.key]:a.data[st.key]}})),tahfidz:(V4.tahfidz||[]).filter(t=>t.studentId===st.key&&v4DalamSemester(t)),sholat:v4HitungSholatSiswa(st.key),pramuka:v4HitungPramukaSiswa(st.key,st.kelas),ekskul:v4HitungEkskulSiswa(st.key),kehadiran:v4HitungKehadiranSiswa(st),catatanWaliKelas:(window._raporCatatanCache||{})[kunciFin]||'',sikap:v4HitungSikapSiswa(st.key)}};
+        const snapshot={studentId:st.key,studentName:st.name,kelas:st.kelas,finalizedBy:currentUser.name,finalizedAt:new Date().toISOString(),status:'LOCKED',tahunAjaran:tahunFin,semester:semFin,source:{grades:(allGrades||[]).filter(g=>g.siswaKey===st.key&&(!g.semester||g.semester===semFin)&&sesuaiTahunAjaranTermasukDataLama(g)),attendance:(allAttendance||[]).filter(a=>a.kelas===st.kelas&&sesuaiTahunAjaranTermasukDataLama(a)&&a.data&&a.data[st.key]!==undefined).map(a=>Object.assign({},a,{data:{[st.key]:a.data[st.key]}})),tahfidz:(V4.tahfidz||[]).filter(t=>t.studentId===st.key&&v4DalamSemester(t)),sholat:v4HitungSholatSiswa(st.key),pramuka:v4HitungPramukaSiswa(st.key,st.kelas),ekskul:v4HitungEkskulSiswa(st.key),kehadiran:v4HitungKehadiranSiswa(st),catatanWaliKelas:(window._raporCatatanCache||{})[kunciFin]||'',sikap:v4HitungSikapSiswa(st.key),ekstra:v4RaporEkstraDari(st,(allGrades||[]).filter(g=>g.siswaKey===st.key&&(!g.semester||g.semester===semFin)&&sesuaiTahunAjaranTermasukDataLama(g)),semFin)}};
         const updates={};updates['report_cards_v4/'+ref.key]=snapshot;updates['report_locks_v4/'+kunciFin]={studentId:st.key,studentName:st.name,kelas:st.kelas,tahunAjaran:tahunFin,semester:semFin,status:'LOCKED',snapshotKey:ref.key,lockedBy:currentUser.name,lockedAt:snapshot.finalizedAt};
         return db.ref().update(updates).then(()=>{window._raporKunciCache=null;window._raporLockInfo=null;v4Audit('FINALIZE_REPORT','REPORT',ref.key,null,snapshot);v4Notify('Raport difinalisasi',`Raport ${st.name} telah dikunci.`,'SUCCESS',currentUser.key,'REPORT',ref.key);toast('🔒 Raport difinalisasi');v4RenderReportPreview();});
       }).catch(err=>{console.error('[SI MAMBA] Gagal finalisasi raport:',err);toast('❌ Gagal finalisasi: '+(err&&err.message||err),true);});}
     // ADMIN: buat node kunci (report_locks_v4) dari raport yang difinalisasi SEBELUM fitur pengunci ada.
     // Aman dijalankan berulang: kunci yang sudah ada (termasuk UNLOCKED) tidak ditimpa.
     function v4TambahTombolAdminKunci(){
-      if(!v4IsAdmin())return;const fin=document.querySelector('button[onclick="v4FinalizeReport()"]');
+      if(!v4AdminGate())return;const fin=document.querySelector('button[onclick="v4FinalizeReport()"]');
       if(!fin||document.getElementById('btnKunciRaportLama'))return;
       const b=document.createElement('button');b.id='btnKunciRaportLama';b.className='btn';b.textContent='🛠️ Kunci Raport Lama';b.title='Admin: buat penanda kunci untuk raport yang sudah difinalisasi sebelum fitur pengunci ada';b.onclick=v4BuatKunciRaportLama;fin.parentNode.appendChild(b);
     }
     function v4BuatKunciRaportLama(){
-      if(!v4IsAdmin())return toast('Hanya Admin!',true);
+      if(!v4AdminGate())return toast('Hanya Admin!',true);
       if(!confirm('Buat penanda kunci untuk semua raport yang sudah difinalisasi sebelumnya?\n\nKunci yang sudah ada tidak diubah. Proses membaca seluruh arsip raport, mungkin butuh beberapa detik.'))return;
       toast('⏳ Membaca arsip raport...',false,3000);
       db.ref('report_cards_v4').once('value').then(snap=>{
@@ -622,6 +916,27 @@
       }).catch(err=>{console.error('[SI MAMBA] Gagal membuat kunci raport lama:',err);toast('❌ Gagal: '+(err&&err.message||err),true);});
     }
     function v4RequestReportCorrection(){const s=document.getElementById('v4ReportStudent');const st=(allSiswa||[]).find(x=>x.key===s?.value);if(!st)return toast('Pilih siswa!',true);const per=v4RaporPeriode();const reason=prompt('Bagian raport yang perlu dikoreksi ('+per.tahun+' · '+per.semester+'):');if(!reason)return;db.ref('approval_requests_v4').push().set({type:'CORRECTION',title:`Koreksi raport ${st.name}`,requestedBy:currentUser.name,requestedByKey:currentUser.key||currentUser.name,status:'PENDING',studentId:st.key,semester:per.semester,reason,createdAt:new Date().toISOString(),tahunAjaran:per.tahun}).then(()=>{v4Notify('Pengajuan koreksi raport','Pengajuan koreksi telah dikirim.','ACTION',null,'REPORT_CORRECTION','');toast('📤 Pengajuan koreksi dikirim');v4LoadCore();}).catch(err => { console.error('[SI MAMBA] Gagal simpan:', err); toast('❌ Gagal menyimpan: ' + (err && err.message || err), true); });}
+    // ganti kotak .rp-qr (raport final) dengan QR verifikasi dari TTD.htmlBlok (ttd-digital.js). Hanya QR-nya yang diambil
+    // (tanpa gambar TTD mode 'keduanya'); mode 'gambar' = Admin tidak mau QR -> kotak dibiarkan kosong (disembunyikan saat cetak).
+    // Gagal apa pun = raport tetap tercetak tanpa QR. Tiap cetak menghasilkan satu catatan ttd_qr (kode unik, mencatat pencetak & waktu).
+    function v4IsiQrCetak(el){
+      const tmp=document.createElement('div');tmp.innerHTML=el.innerHTML;
+      // Watermark memakai sumber gambar yang SAMA dengan logo kop yang sudah termuat (termasuk hasil v4LogoFallback di js/logo-fallback.js), jadi tak ikut hilang bila logo/logo-lembaga.png tak ada.
+      const kop=tmp.querySelector('.logo-kop-img'),srcKop=kop&&kop.getAttribute('src');
+      tmp.querySelectorAll('.rp-wm').forEach(w=>{if(srcKop)w.setAttribute('src',srcKop);w.style.visibility='';});
+      const kotak=tmp.querySelectorAll('.rp-qr[data-qr]');
+      if(!kotak.length||!window.TTD||typeof TTD.htmlBlok!=='function'||typeof TTD.config!=='function')return Promise.resolve(tmp.innerHTML);
+      let meta;try{meta=JSON.parse(decodeURIComponent(kotak[0].getAttribute('data-qr')));}catch(e){return Promise.resolve(tmp.innerHTML);}
+      return TTD.config().then(cfg=>{
+        if(cfg.mode==='gambar')return tmp.innerHTML;
+        return TTD.htmlBlok('kepala',meta,{mm:17}).then(h=>{
+          const t=document.createElement('div');t.innerHTML=h;
+          const im=t.querySelector('img[alt="QR verifikasi"]'),qr=im&&(im.closest('span')||im);
+          if(qr)kotak.forEach(b=>{b.removeAttribute('data-qr');b.innerHTML=qr.outerHTML;});
+          return tmp.innerHTML;
+        });
+      }).catch(e=>{console.warn('[SI MAMBA] QR raport gagal dibuat, raport dicetak tanpa QR:',e);return tmp.innerHTML;});
+    }
     function v4PrintReport(){const el=document.getElementById('v4ReportPreview');if(!el)return;
       // v8.413: judul jendela cetak = nama file PDF bawaan saat "Simpan sebagai PDF" -> Raport - NAMA - Kelas - TA Semester
       let judul='Raport SI MAMBA';
@@ -636,5 +951,5 @@
       // cetak ini di-resolve relatif terhadap lokasi halaman utama, sehingga logo (dan aset
       // relatif lain) ikut muncul saat dicetak.
       // FIX: sebelumnya ikut menempelkan blok "Aturan Honor Guru Pengganti" (#aturan-honor-pengganti-v4)
-      w.document.write(`<html><head><base href="${document.baseURI}"><title>${v4Safe(judul)}</title><style>body{font-family:Arial,sans-serif;padding:30px;color:#111}table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:7px}th{background:#eee}@media print{button,.no-print{display:none}}</style></head><body>${el.innerHTML}</body></html>`);w.document.close();w.focus();setTimeout(()=>w.print(),300);}
+      v4IsiQrCetak(el).then(html=>{if(w.closed)return;w.document.write(`<html><head><base href="${document.baseURI}"><title>${v4Safe(judul)}</title><style>body{font-family:Arial,sans-serif;color:#111}@media screen{body{padding:30px}}table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:7px}th{background:#eee}@media print{button,.no-print{display:none}}</style></head><body>${html}</body></html>`);w.document.close();w.focus();setTimeout(()=>w.print(),300);});}
 

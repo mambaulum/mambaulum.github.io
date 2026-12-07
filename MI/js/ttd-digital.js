@@ -206,6 +206,7 @@
         dicetakOleh: String(namaPencetak()).slice(0, 100)
       };
       if (/^[0-9A-F]{64}$/.test(meta.sidik || '')) rekam.sidik = meta.sidik;
+      if (meta.ref) rekam.ref = String(meta.ref).slice(0, 120);   // kunci dokumen (mis. kunci raport): dipakai untuk mencabut semua QR dokumen itu
       // Tidak ditunggu: saat offline Firebase menyimpan antrean dan mengirim begitu online (QR baru valid setelah tersinkron).
       db.ref(NODE_REKAM + '/' + kode).set(rekam).catch(function (e) {
         console.error('[SI MAMBA] Gagal menyimpan catatan tanda tangan QR:', pesanErr(e));
