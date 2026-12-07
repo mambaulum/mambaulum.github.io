@@ -623,12 +623,61 @@
       return rows;
     }
     function v4RaporTopikKey(kelas,semester,mapel){return (String(kelas||'')+'|'+String(semester||'')+'|'+String(mapel||'')).replace(/[.#$\[\]\/]/g,'_');}
+    // v8.668: CAPAIAN PER SISWA. Bila topik sebuah mapel ditulis dipisah titik koma ("Wudhu ; Sholat ; Puasa"), topik ke-1/2/3
+    // dikaitkan dengan NH1/NH2/NH3 siswa itu. Tiap topik dinilai dari NH-nya: >= batas "Baik" = penguasaan baik,
+    // < batas "Cukup" = perlu bimbingan, di antaranya = cukup baik. Bila nilai akhir siswa predikat D, topik "baik" diturunkan ke "cukup baik"
+    // supaya kalimat tidak bertentangan dengan nilai akhir. Tanpa titik koma / tanpa NH terisi: kalimat lama (satu kalimat per predikat).
+    function v4CapaianPerTopik(g,pr,mentah){
+      const bagi=String(mentah||'').split(';').map(x=>x.trim()).slice(0,3);
+      const d=(g&&g.data)||{},na=typeof nilaiAngka==='function'?nilaiAngka:(v=>{const n=Number(v);return v===''||v==null||!isFinite(n)?null:n;});
+      const nh=[d.h1,d.h2,d.h3].map(na),t=v4PredikatBatas();
+      const baik=[],cukup=[],kurang=[];
+      bagi.forEach((nama,i)=>{
+        if(!nama||nh[i]===null||nh[i]===undefined)return;
+        const n=nh[i];
+        if(n>=t.b)(pr.k==='D'?cukup:baik).push(nama);else if(n>=t.c)cukup.push(nama);else kurang.push(nama);
+      });
+      if(!baik.length&&!cukup.length&&!kurang.length)return '';
+      const out=[];
+      if(baik.length)out.push('Menunjukkan penguasaan yang baik dalam '+v4GabungTopik(baik));
+      if(cukup.length)out.push((out.length?'cukup baik dalam ':'Menunjukkan penguasaan yang cukup baik dalam ')+v4GabungTopik(cukup));
+      if(kurang.length)out.push((out.length?'perlu bimbingan dalam ':'Perlu bimbingan dalam ')+v4GabungTopik(kurang));
+      return out.join('; ')+'.';
+    }
     function v4RaporCapaianKemenag(g,r,kelas,semester,peta){
       if(r.nilai===null)return '';
       const pr=v4Predikat(r.nilai);
+      const mentah=String((peta&&peta[v4RaporTopikKey(kelas,semester,g.subject)])||'');
+      if(mentah.indexOf(';')>=0){
+        const khusus=v4CapaianPerTopik(g,pr,mentah);if(khusus)return khusus;
+      }
       const kata=pr.k==='A'?'sangat baik':pr.k==='B'?'baik':pr.k==='C'?'cukup baik':'';
-      const nama=(peta&&peta[v4RaporTopikKey(kelas,semester,g.subject)])||String(g.subject||'mata pelajaran ini');
+      const daftar=mentah.split(';').map(x=>x.trim()).filter(Boolean);
+      const nama=daftar.length?v4GabungTopik(daftar):String(g.subject||'mata pelajaran ini');
       return kata?('Menunjukkan penguasaan yang '+kata+' dalam '+nama+'.'):('Perlu bimbingan dalam '+nama+'.');
+    }
+    // ===== v8.664: KOKURIKULER OTOMATIS per siswa (pembiasaan sholat berjamaah + tahfidz) =====
+    // Aktif bila MADRASAH.kokurikulerOtomatis===true (checkbox di Pengaturan Format Raport). Ditambahkan DI BAWAH teks umum Admin.
+    // Raport final memakai teks yang sudah dibekukan (ekstra.kokurikuler), jadi raport lama tidak berubah.
+    function v4KokurikulerOtomatis(sholat,tahfidz){
+      const n=v=>Number(v)||0,bagian=[];
+      const s=sholat||{};
+      const sh=(nama,h,t)=>{h=n(h);t=n(t);return t>0?nama+' (hadir '+h+' dari '+t+' pertemuan, '+Math.round(h/t*100)+'%)':'';};
+      const sl=[sh('sholat Dhuha berjamaah',s.dluhaHadir,s.dluhaTotal),sh('sholat Dzuhur berjamaah',s.dzuhurHadir,s.dzuhurTotal)].filter(Boolean);
+      if(sl.length)bagian.push('Ananda mengikuti pembiasaan '+sl.join(' dan ')+'.');
+      const th=Array.isArray(tahfidz)?tahfidz.filter(x=>x):[];
+      if(th.length){
+        const seen=new Set(),sur=[];
+        th.slice().sort((a,b)=>String(a.tanggal||'')<String(b.tanggal||'')?-1:1).forEach(x=>{const k=String(x.surah||'').trim();if(k&&!seen.has(k.toLowerCase())){seen.add(k.toLowerCase());sur.push(k);}});
+        bagian.push('Pada kegiatan tahfidz tercatat '+th.length+' setoran/murojaah'+(sur.length?', antara lain surah '+v4GabungTopik(sur.slice(-4))+'.':'.'));
+      }
+      return bagian.join(' ');
+    }
+    function v4KokurikulerGabung(M,sholat,tahfidz){
+      const umum=String((M&&M.kokurikuler)||'').trim();
+      if(!M||M.kokurikulerOtomatis!==true)return umum;
+      let oto='';try{oto=v4KokurikulerOtomatis(sholat,tahfidz);}catch(e){console.warn('[SI MAMBA] Kokurikuler otomatis gagal:',e);}
+      return umum&&oto?umum+'\n'+oto:(umum||oto);
     }
     function v4RaporKenaikan(kelas,semester,M){
       if(semester!=='Genap'||!M||M.kenaikanOtomatis!==true)return '';
@@ -641,7 +690,9 @@
       const capaian=[];
       (grades||[]).forEach(g=>{const r=g&&g.data?statusRapor(g.data):{nilai:null,final:false};
         if(r.nilai!==null&&r.final)capaian.push({subject:String(g.subject||''),teks:v4RaporCapaianKemenag(g,r,st.kelas,semester,M.capaianTopik)});});
-      return {kokurikuler:String(M.kokurikuler||''),kenaikan:v4RaporKenaikan(st.kelas,semester,M),alamat:String(M.alamat||st.alamat||''),capaian};
+      let koko=String(M.kokurikuler||'');
+      try{koko=v4KokurikulerGabung(M,v4HitungSholatSiswa(st.key),(V4.tahfidz||[]).filter(t=>t.studentId===st.key&&v4DalamSemester(t)));}catch(e){}
+      return {kokurikuler:koko,kenaikan:v4RaporKenaikan(st.kelas,semester,M),alamat:String(M.alamat||st.alamat||''),capaian};
     }
     function v4RaporHtmlKemenag(st,D){
       const M=(typeof MADRASAH!=='undefined'&&MADRASAH)||{};
@@ -649,7 +700,7 @@
       const final=!!(D&&D.final);
       const X=D.ekstra||null;   // hanya ada pada raport final yang dibekukan (v8.421); selain itu pakai pengaturan live
       const beku=X&&X.capaian?(Array.isArray(X.capaian)?X.capaian:Object.values(X.capaian)):null;
-      const koko=X?String(X.kokurikuler||''):String(M.kokurikuler||'');
+      const koko=X?String(X.kokurikuler||''):v4KokurikulerGabung(M,D.sholat,D.tahfidz);
       const teksCapaian=(g,r)=>{const c=beku&&beku.find(x=>x&&x.subject===String(g.subject||''));return c?String(c.teks||''):v4RaporCapaianKemenag(g,r,st.kelas,D.semester,M.capaianTopik);};
       const rows=v4RaporSusunMapel(D.grades.slice(0,30));
       let jumlah=0,adaSem=false,adaNilai=false;
@@ -728,6 +779,58 @@
     // ===== v8.421: PENGATURAN FORMAT RAPORT (Admin): alamat, kokurikuler, kenaikan otomatis, topik capaian per kelas =====
     // Disimpan di school_settings lewat tulisSettingsAdmin (jalur yang sama dengan Skala Predikat).
     // Kunci capaianTopik: "<kelas>|<semester>|<mapel>" dengan karakter terlarang Firebase (. # $ [ ] /) diganti "_".
+
+    // ===== v8.663: ISI OTOMATIS TOPIK CAPAIAN dari Jurnal Mengajar + Materi Belajar =====
+    // Hasilnya hanya DRAF di kotak teks (Admin tetap bisa mengedit sebelum Simpan). Baris yang sudah terisi tidak ditimpa.
+    // Sumber: journal (status disetujui, kelas+mapel+semester sama, ambil dari kolom "activity") dan materi_belajar (kolom "judul").
+    const V4_TOPIK_MAKS_ITEM=4, V4_TOPIK_MAKS_HURUF=200;
+    function v4NormMapel(x){return String(x||'').toLowerCase().replace(/\s+/g,' ').trim();}
+    function v4TopikHurufKecil(t){return (t.length>1&&t[1]===t[1].toUpperCase()&&t[1]!==t[1].toLowerCase())?t:t.charAt(0).toLowerCase()+t.slice(1);}
+    function v4TopikDariKegiatan(teks){
+      let t=String(teks||'').replace(/\s+/g,' ').trim();
+      t=t.replace(/\((?:[^)]*)\)/g,' ').replace(/\b(?:halaman|hal\.?|hlm\.?)\s*\d+(?:\s*[-–]\s*\d+)?/gi,' ').replace(/\bbuku (?:paket|siswa|teks)\b/gi,' ');
+      const KERJA='menjelaskan|menerangkan|membahas|mempelajari|memahami|melatih|membimbing|mempraktikkan|mempraktekkan|mengerjakan|mengulas|mengenalkan|memperkenalkan|mengajarkan|menyampaikan|mendiskusikan|menyimak|mengamati|mengulang|melanjutkan|membuat|menyelesaikan|menulis|membaca|menghafal|menghafalkan|menghapal|melafalkan|mengidentifikasi|menganalisis|menerapkan|mengenal|belajar|siswa|peserta didik|murid';
+      for(let i=0;i<3;i++)t=t.replace(new RegExp('^\\s*(?:'+KERJA+')\\s+','i'),'');
+      t=t.replace(/^(?:materi|tentang|mengenai|cara|pengertian dan)\s+/i,'').replace(/^(?:materi|tentang|mengenai)\s+/i,'');
+      t=t.replace(/\s*(?:[,;.]|\bdan\b|\blalu\b|\bkemudian\b|\bserta\b|\bsetelah itu\b|\bdilanjutkan\b)\s*(?:latihan|tanya jawab|evaluasi|mengerjakan|praktik|praktek|diskusi|kuis|tugas|me[a-z]+|di[a-z]+|ber[a-z]+)\b.*$/i,'');
+      t=t.replace(/^[\s,;:.\-–]+|[\s,;:.\-–]+$/g,'').replace(/\s+/g,' ');
+      if(t.length<3||/^(?:latihan|soal|evaluasi|ulangan|tugas|review|pengulangan)(?:\s+soal)?$/i.test(t))return '';
+      if(t.length>70)t=t.slice(0,70).replace(/\s+\S*$/,'');
+      return v4TopikHurufKecil(t);
+    }
+    function v4TopikDariJudulMateri(j){
+      let t=String(j||'').replace(/\s+/g,' ').trim().replace(/^(?:bab|materi|tema|unit|pertemuan|pekan|minggu)\s*(?:ke-?)?\s*[\dIVXivx]+\s*[-–:.]?\s*/i,'').replace(/^[\s,;:.\-–]+|[\s,;:.\-–]+$/g,'');
+      if(t.length<3)return '';
+      if(t.length>70)t=t.slice(0,70).replace(/\s+\S*$/,'');
+      return v4TopikHurufKecil(t);
+    }
+    function v4GabungTopik(arr){return arr.length<=1?(arr[0]||''):arr.slice(0,-1).join(', ')+' dan '+arr[arr.length-1];}
+    // Kembalikan teks topik untuk satu kelas+mapel+semester, atau '' bila tidak ada bahan.
+    function v4TopikOtomatis(kelas,semester,mapel){
+      const nm=v4NormMapel(mapel),butir=[];
+      (typeof allJournals!=='undefined'&&allJournals||[]).forEach(j=>{
+        if(!j||j.kelas!==kelas||v4NormMapel(j.subject)!==nm)return;
+        if(j.status&&j.status!=='approved')return;
+        if(v4SemesterDariTanggal(j.tanggal)!==semester)return;
+        const t=v4TopikDariKegiatan(j.activity);if(t)butir.push({tgl:String(j.tanggal||''),t});
+      });
+      (typeof allMateri!=='undefined'&&allMateri||[]).forEach(m=>{
+        if(!m||m.kelas!==kelas||v4NormMapel(m.mapel)!==nm)return;
+        if(v4SemesterDariTanggal(m.tanggal)!==semester)return;
+        const t=v4TopikDariJudulMateri(m.judul);if(t)butir.push({tgl:String(m.tanggal||''),t});
+      });
+      butir.sort((a,b)=>a.tgl<b.tgl?-1:a.tgl>b.tgl?1:0);
+      const seen=new Set(),uniq=[];
+      butir.forEach(b=>{const k=b.t.toLowerCase();if(!seen.has(k)){seen.add(k);uniq.push(b.t);}});
+      if(!uniq.length)return '';
+      let pilih=uniq;
+      if(uniq.length>V4_TOPIK_MAKS_ITEM){ // ambil merata sepanjang semester, bukan hanya yang awal
+        pilih=[];for(let i=0;i<V4_TOPIK_MAKS_ITEM;i++)pilih.push(uniq[Math.round(i*(uniq.length-1)/(V4_TOPIK_MAKS_ITEM-1))]);
+      }
+      let hasil=v4GabungTopik(pilih);
+      while(hasil.length>V4_TOPIK_MAKS_HURUF&&pilih.length>1){pilih=pilih.slice(0,-1);hasil=v4GabungTopik(pilih);}
+      return hasil.length>V4_TOPIK_MAKS_HURUF?hasil.slice(0,V4_TOPIK_MAKS_HURUF).replace(/\s+\S*$/,''):hasil;
+    }
     function v4BukaPengaturanFormatRapor(){
       if(!v4AdminGate())return toast('Hanya Admin!',true);
       if(document.getElementById('v4FormatRaporModal'))return;
@@ -745,15 +848,20 @@
         +'<h3 style="margin:0 0 10px;">⚙️ Pengaturan Format Raport</h3>'
         +'<label class="label">Alamat madrasah (tampil di identitas raport)</label><input id="frAlamat" class="field" maxlength="200">'
         +'<label class="label" style="margin-top:8px;">Kokurikuler (satu teks untuk semua siswa)</label><textarea id="frKoko" class="field" rows="4" maxlength="600"></textarea>'
+        +'<label style="display:flex;gap:8px;align-items:flex-start;margin-top:6px;font-size:13px;"><input type="checkbox" id="frKokoOto" style="margin-top:3px;"><span>Tambahkan otomatis ke Kokurikuler: ringkasan pembiasaan sholat Dhuha/Dzuhur berjamaah dan setoran tahfidz tiap siswa semester ini (di bawah teks di atas).</span></label>'
         +'<label style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13px;"><input type="checkbox" id="frNaik" style="margin-top:3px;"><span>Isi otomatis "Keterangan Kenaikan Kelas" pada semester Genap (NAIK ke kelas berikutnya / LULUS untuk kelas 6). Hilangkan centang bila kenaikan diisi tangan.</span></label>'
         +'<label class="label" style="margin-top:10px;">Topik capaian kompetensi · '+v4Safe(tahun)+' · '+v4Safe(semester)+'</label>'
         +'<select id="frKelas" class="field"></select>'
+        +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;"><button class="btn btn-soft" id="frOto" type="button">✨ Isi otomatis kelas ini</button><button class="btn btn-soft" id="frOtoSemua" type="button">✨ Isi otomatis semua kelas</button></div>'
+        +'<p class="v4-muted" style="margin-top:4px;">Otomatis mengambil dari Jurnal Mengajar &amp; Materi Belajar semester ini. Bawaannya hanya baris yang masih kosong yang diisi; periksa dulu lalu tekan Simpan.</p>'
+        +'<label style="display:flex;gap:6px;align-items:flex-start;margin-top:6px;font-size:12px;"><input type="checkbox" id="frOtoTimpa" style="margin-top:2px;"><span>Timpa juga topik yang sudah terisi (berguna di tahun ajaran baru: topik tahun lalu tersimpan dengan kunci yang sama). Topik tetap tidak berubah bila tidak ada bahan baru.</span></label>'
+        +'<div id="frOtoLapor" style="display:none;margin-top:6px;padding:8px 10px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:12px;"></div>'
         +'<textarea id="frTopik" class="field" rows="10" style="margin-top:6px;font-family:monospace;font-size:12px;"></textarea>'
-        +'<p class="v4-muted" style="margin-top:6px;">Satu mapel per baris: <b>Nama Mapel = topik</b>. Nama mapel harus persis sama dengan yang ada di nilai. Hasil di raport: "Menunjukkan penguasaan yang baik dalam <i>topik</i>." Baris tanpa topik memakai nama mapel.</p>'
+        +'<p class="v4-muted" style="margin-top:6px;">Satu mapel per baris: <b>Nama Mapel = topik</b>. Nama mapel harus persis sama dengan yang ada di nilai. Hasil di raport: "Menunjukkan penguasaan yang baik dalam <i>topik</i>." Baris tanpa topik memakai nama mapel.<br><b>Capaian berbeda tiap siswa:</b> tulis topik dipisah titik koma urut sesuai NH, mis. <code>Fikih = Wudhu ; Sholat ; Puasa</code> (topik 1 = NH1, topik 2 = NH2, topik 3 = NH3). Topik yang NH-nya tinggi disebut "dikuasai", yang rendah "perlu bimbingan".</p>'
         +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;"><button class="btn btn-soft" id="frBatal" type="button">Batal</button><button class="btn btn-success" id="frSimpan" type="button">💾 Simpan</button></div></div>';
       document.body.appendChild(ov);
       const $=id=>document.getElementById(id);
-      $('frAlamat').value=M.alamat||'';$('frKoko').value=M.kokurikuler||'';$('frNaik').checked=M.kenaikanOtomatis===true;
+      $('frAlamat').value=M.alamat||'';$('frKoko').value=M.kokurikuler||'';$('frNaik').checked=M.kenaikanOtomatis===true;$('frKokoOto').checked=M.kokurikulerOtomatis===true;
       const sel=$('frKelas');
       kelasList.forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;sel.appendChild(o);});
       let kelasAktif=sel.value||'';
@@ -774,15 +882,50 @@
         return tak;
       };
       if(kelasAktif)muat(kelasAktif);
+      // Isi otomatis: hanya mengisi topik yang kosong; tidak pernah menimpa isian Admin.
+      // Mengembalikan jumlah terisi, daftar mapel yang tetap kosong (tidak ada bahan), dan nama mapel di jurnal/materi
+      // yang TIDAK cocok dengan satu pun mapel di nilai kelas itu (biasanya penyebab: nama mapel berbeda penulisan).
+      const otomatisKelas=(kelas)=>{
+        let n=0;const timpa=!!$('frOtoTimpa').checked;const tanpa=[],mapelKls=mapelKelas(kelas),kenal=new Set(mapelKls.map(v4NormMapel));
+        mapelKls.forEach(m=>{const k=v4RaporTopikKey(kelas,semester,m);if(peta[k]&&!timpa)return;const t=v4TopikOtomatis(kelas,semester,m);if(t){if(peta[k]!==t){peta[k]=t;n++;}}else if(!peta[k])tanpa.push(m);});
+        const asing=new Map();
+        const catat=(nama,tgl)=>{const nm=v4NormMapel(nama);if(nm&&!kenal.has(nm)&&v4SemesterDariTanggal(tgl)===semester&&!asing.has(nm))asing.set(nm,String(nama).trim());};
+        (typeof allJournals!=='undefined'&&allJournals||[]).forEach(j=>{if(j&&j.kelas===kelas&&(!j.status||j.status==='approved'))catat(j.subject,j.tanggal);});
+        (typeof allMateri!=='undefined'&&allMateri||[]).forEach(m=>{if(m&&m.kelas===kelas)catat(m.mapel,m.tanggal);});
+        return {n,tanpa,asing:[...asing.values()]};
+      };
+      const laporkan=(hasil)=>{
+        const box=$('frOtoLapor');let h='';
+        hasil.forEach(x=>{
+          if(!x.r.tanpa.length&&!x.r.asing.length)return;
+          h+='<div style="margin-bottom:6px;"><b>'+v4Safe(x.kelas)+'</b>'
+            +(x.r.tanpa.length?'<br>Belum ada bahan topik: '+x.r.tanpa.map(v4Safe).join(', '):'')
+            +(x.r.asing.length?'<br>Ada di jurnal/materi tetapi namanya tidak cocok dengan mapel di nilai: '+x.r.asing.map(v4Safe).join(', '):'')+'</div>';
+        });
+        if(!h){box.style.display='none';box.innerHTML='';return;}
+        box.innerHTML='<b>⚠️ Perlu dicek</b><div style="margin-top:4px;">'+h+'</div><div class="v4-muted" style="margin-top:2px;">Kalau namanya hanya beda penulisan, samakan nama mapel di jurnal/nilai, atau isi topiknya manual.</div>';
+        box.style.display='block';
+      };
+      $('frOto').onclick=()=>{
+        if(!kelasAktif)return toast('Pilih kelas dulu.',true);
+        terapkan(kelasAktif);const r=otomatisKelas(kelasAktif);muat(kelasAktif);laporkan([{kelas:kelasAktif,r}]);
+        toast(r.n?'✨ '+r.n+' topik terisi otomatis. Periksa lalu tekan Simpan.':'Tidak ada bahan baru dari Jurnal/Materi (atau semua baris sudah terisi).',!r.n,5000);
+      };
+      $('frOtoSemua').onclick=()=>{
+        if(kelasAktif)terapkan(kelasAktif);
+        let n=0;const hasil=[];kelasList.forEach(k=>{const r=otomatisKelas(k);n+=r.n;hasil.push({kelas:k,r});});
+        if(kelasAktif)muat(kelasAktif);laporkan(hasil);
+        toast(n?'✨ '+n+' topik terisi otomatis di '+kelasList.length+' kelas. Periksa per kelas lalu tekan Simpan.':'Tidak ada bahan baru dari Jurnal/Materi (atau semua baris sudah terisi).',!n,6000);
+      };
       sel.onchange=()=>{terapkan(kelasAktif);kelasAktif=sel.value;muat(kelasAktif);};
       const tutup=()=>{if(ov.parentNode)ov.parentNode.removeChild(ov);};
       $('frBatal').onclick=tutup;
       $('frSimpan').onclick=()=>{
         const tak=kelasAktif?terapkan(kelasAktif):[];
-        const data={alamat:$('frAlamat').value.trim().slice(0,200),kokurikuler:$('frKoko').value.trim().slice(0,600),kenaikanOtomatis:!!$('frNaik').checked,capaianTopik:peta};
+        const data={alamat:$('frAlamat').value.trim().slice(0,200),kokurikuler:$('frKoko').value.trim().slice(0,600),kenaikanOtomatis:!!$('frNaik').checked,kokurikulerOtomatis:!!$('frKokoOto').checked,capaianTopik:peta};
         tulisSettingsAdmin('school_settings',data,err=>{
           if(err)return toast('Gagal: '+err.message,true);
-          MADRASAH.alamat=data.alamat;MADRASAH.kokurikuler=data.kokurikuler;MADRASAH.kenaikanOtomatis=data.kenaikanOtomatis;MADRASAH.capaianTopik=peta;
+          MADRASAH.alamat=data.alamat;MADRASAH.kokurikuler=data.kokurikuler;MADRASAH.kenaikanOtomatis=data.kenaikanOtomatis;MADRASAH.kokurikulerOtomatis=data.kokurikulerOtomatis;MADRASAH.capaianTopik=peta;
           try{addLog('simpan_format_raport',tahun+' '+semester);}catch(e){}
           toast(tak.length?'✅ Disimpan. '+tak.length+' baris tidak cocok dengan nama mapel dan dilewati: '+tak.slice(0,3).join(', ')+(tak.length>3?', ...':''):'✅ Pengaturan format raport disimpan',false,tak.length?7000:undefined);
           tutup();v4RenderReportPreview();
@@ -882,6 +1025,24 @@
       // PERINGATAN: nilai yang masih SEMENTARA (NH, MID, atau PAS belum lengkap) ikut terkunci kalau raport difinalisasi sekarang.
       const _mapelSem=(allGrades||[]).filter(x=>x.siswaKey===st.key&&x.data&&(!x.semester||x.semester===currentSemesterAktif)&&sesuaiTahunAjaranTermasukDataLama(x)).map(x=>({m:x.subject||'-',s:statusRapor(x.data)})).filter(o=>o.s.nilai!==null&&!o.s.final).map(o=>o.m);
       if(_mapelSem.length&&!confirm(`⚠️ ${_mapelSem.length} mapel masih bernilai SEMENTARA (NH, MID, atau PAS belum lengkap):\n\n- ${_mapelSem.join('\n- ')}\n\nJika difinalisasi sekarang, raport ${st.name} dikunci dengan nilai yang belum lengkap dan koreksinya harus lewat pengajuan Approval.\n\nTetap finalisasi?`))return;
+      // v8.665: PERINGATAN topik capaian & kokurikuler yang masih kosong (format Kemenag). Bukan penghalang: wali kelas boleh lanjut.
+      // Topik kosong = kalimat capaian memakai nama mapel saja; setelah final teksnya terkunci, jadi lebih baik dilengkapi Admin dulu.
+      const _Mk=(typeof MADRASAH!=='undefined'&&MADRASAH)||{};
+      if(_Mk.formatRapor!=='lama'){
+        const _kosong=[];
+        (allGrades||[]).filter(x=>x.siswaKey===st.key&&x.data&&(!x.semester||x.semester===currentSemesterAktif)&&sesuaiTahunAjaranTermasukDataLama(x)).forEach(x=>{
+          const r=statusRapor(x.data);if(r.nilai===null||!r.final)return;
+          if(!(_Mk.capaianTopik&&_Mk.capaianTopik[v4RaporTopikKey(st.kelas,currentSemesterAktif,x.subject)]))_kosong.push(String(x.subject||'-'));
+        });
+        let _kokoKosong=false;
+        try{_kokoKosong=!v4KokurikulerGabung(_Mk,v4HitungSholatSiswa(st.key),(V4.tahfidz||[]).filter(t=>t.studentId===st.key&&v4DalamSemester(t))).trim();}catch(e){}
+        if(_kosong.length||_kokoKosong){
+          const baris=[];
+          if(_kosong.length)baris.push('Topik capaian belum diisi untuk '+_kosong.length+' mapel (kalimat capaian hanya memakai nama mapel):\n- '+_kosong.join('\n- '));
+          if(_kokoKosong)baris.push('Kokurikuler masih kosong.');
+          if(!confirm('⚠️ Raport '+st.name+' belum lengkap:\n\n'+baris.join('\n\n')+'\n\nAdmin dapat melengkapinya di Pengaturan Format Raport (tombol "✨ Isi otomatis"). Setelah final, teks ini terkunci dan perubahan harus lewat pengajuan Approval.\n\nTetap finalisasi sekarang?'))return;
+        }
+      }
       const tahunFin=currentTahunAjaran,semFin=currentSemesterAktif,kunciFin=raporKunciKey(st.key,tahunFin,semFin);
       v4SesiTulisSiap().then(()=>Promise.all([db.ref('report_locks_v4/'+kunciFin).once('value'),v4BacaCatatanRaporKetat(kunciFin)]).then(r=>r[0])).then(ls=>{
         const lv=ls.val();
