@@ -1,6 +1,6 @@
 {
-  "appVersion": "v8.668",
-  "disimpan": "2026-12-07T02:41:47.668Z",
+  "appVersion": "v8.671",
+  "disimpan": "2026-12-07T11:56:20.235Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
@@ -123,16 +123,16 @@
       "hash": "5b287347766f53f58c638ac00a0af5526f8ab4a1"
     },
     "js/v4-pengaturan-notif-rapor.js": {
-      "v": "v=28",
-      "hash": "2d3292eadc86adf1015a965a388778fc41f6bab6"
+      "v": "v=29",
+      "hash": "815f7b510132b017dea684afdb7812ed7f3d7bd8"
     },
     "js/rekap-nilai.js": {
       "v": "v=8",
       "hash": "81d3ef94985b8a826c6b60b3a8208330fee1c8ef"
     },
     "js/kalender-akademik.js": {
-      "v": "v=4",
-      "hash": "0ac422af1124e617c3541e234bc57f34aef5e4ac"
+      "v": "v=5",
+      "hash": "2aa6bee14863a4e7ae6156c097dccefae5f80496"
     },
     "js/saran-kritik.js": {
       "v": "v=1",
@@ -167,8 +167,8 @@
       "hash": "092539a5469084556b715b1a46e689ca935fc33f"
     },
     "js/nilai-harian.js": {
-      "v": "v=7",
-      "hash": "4d551dc877277e5b6dc531c3cc8448404e06d258"
+      "v": "v=9",
+      "hash": "40c0456c32c9adcb9b445a60ed0dbadac0c9a4ca"
     },
     "js/riwayat-login-ortu.js": {
       "v": "v=7",
