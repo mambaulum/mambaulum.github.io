@@ -55,7 +55,7 @@
     return db.ref('surat').orderByChild('createdAt').limitToLast(300).once('value').then(function (snap) {
       var arr = [];
       snap.forEach(function (c) {
-        var s = c.val() || {}, m = /class="nomor-surat">\s*Nomor:\s*([^<]*)</i.exec(String(s.htmlContent || '')), no = m ? m[1].trim() : '';
+        var s = c.val() || {}, m = /class="nomor-surat"[^>]*>\s*Nomor:\s*([^<]*)</i.exec(String(s.htmlContent || '')), no = m ? m[1].trim() : '';
         if (/^[….\s]*$/.test(no)) no = '';
         arr.push({ key: 'oto:' + c.key, otomatis: true, jenis: 'keluar', tanggal: lokalYMD(s.createdAt || s.tanggal), nomor: no,
           pihak: (s.kelas === 'GURU' ? 'Guru: ' : 'Siswa: ') + (s.siswaName || '-') + (s.kelas && s.kelas !== 'GURU' ? ' (' + s.kelas + ')' : ''),

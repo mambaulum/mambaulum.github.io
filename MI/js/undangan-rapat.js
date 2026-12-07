@@ -250,6 +250,12 @@
     window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank');
   }
 
+  // Dipakai tab Riwayat Surat (js/surat-guru.js): cetak ulang surat yang sudah terbit dari rekaman Agenda (isi dibekukan)
+  window.SIMambaSuratCetak = window.SIMambaSuratCetak || {};
+  window.SIMambaSuratCetak['undangan-rapat'] = function (rec) {
+    if (!rec || !rec.isi) return Promise.reject(new Error('isi surat tidak tersedia'));
+    return buatPDF(rec.isi, rec.nomor).then(function (doc) { doc.save('Undangan_Rapat_' + String(rec.nomor).replace(/[^\w]+/g, '_') + '.pdf'); });
+  };
   if (window.SIMambaSuratTab) window.SIMambaSuratTab.daftar({ id: 'undangan-rapat', label: '✉️ Undangan Rapat', boleh: boleh, buat: buat, buka: buka });
   else console.warn('[SI MAMBA] undangan-rapat.js: js/surat-guru.js (v2+) belum dimuat; tab Undangan Rapat tidak muncul.');
 })();
