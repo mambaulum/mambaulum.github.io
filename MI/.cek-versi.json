@@ -1,6 +1,6 @@
 {
-  "appVersion": "v8.671",
-  "disimpan": "2026-12-07T11:56:20.235Z",
+  "appVersion": "v8.672",
+  "disimpan": "2026-12-08T01:10:38.129Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
@@ -103,8 +103,8 @@
       "hash": "49852dbf8622283ee167d2f8b0b885b56fa735c4"
     },
     "js/honor-guru.js": {
-      "v": "v=34",
-      "hash": "928f4088575937d4a3abe4bf3dc8e756d6b0aa58"
+      "v": "v=35",
+      "hash": "0779e380f64b4fdd98ccba0404f0c8cac46e2edc"
     },
     "js/honor-kebersihan.js": {
       "v": "v=3",
