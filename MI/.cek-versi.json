@@ -1,6 +1,6 @@
 {
-  "appVersion": "v8.672",
-  "disimpan": "2026-12-08T01:10:38.129Z",
+  "appVersion": "v8.676",
+  "disimpan": "2026-12-08T01:49:53.199Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
@@ -63,12 +63,12 @@
       "hash": "5e88bdbcedde88a3a747e92ecfd64c204ac4d92c"
     },
     "js/app.js": {
-      "v": "v=182",
-      "hash": "cd68774d14a1f93309f2139a8ef6f621e458a269"
+      "v": "v=183",
+      "hash": "1fc906c53cab146efd9f09a6a5e0d5f12b098910"
     },
     "js/portal-ortu.js": {
-      "v": "v=52",
-      "hash": "518c831d352c6b6a974c7666726e211672d6dfe5"
+      "v": "v=53",
+      "hash": "32b541b6c63604f9f8b71810a5882c97ab61d681"
     },
     "js/mode-ortu.js": {
       "v": "v=7",
@@ -123,16 +123,16 @@
       "hash": "5b287347766f53f58c638ac00a0af5526f8ab4a1"
     },
     "js/v4-pengaturan-notif-rapor.js": {
-      "v": "v=29",
-      "hash": "815f7b510132b017dea684afdb7812ed7f3d7bd8"
+      "v": "v=30",
+      "hash": "2c07bbe94390e21f7eb90e948feb31328923874e"
     },
     "js/rekap-nilai.js": {
       "v": "v=8",
       "hash": "81d3ef94985b8a826c6b60b3a8208330fee1c8ef"
     },
     "js/kalender-akademik.js": {
-      "v": "v=5",
-      "hash": "2aa6bee14863a4e7ae6156c097dccefae5f80496"
+      "v": "v=8",
+      "hash": "c61c68330aaa61713c7e28ae5399ff1bfaa0db3f"
     },
     "js/saran-kritik.js": {
       "v": "v=1",
@@ -147,8 +147,8 @@
       "hash": "5dd402f3971b41a4e9c813c3661d0f27bdb980a0"
     },
     "js/kpi.js": {
-      "v": "v=32",
-      "hash": "a5447302bd1e04d9500b03ee8e3a1851d85262a6"
+      "v": "v=33",
+      "hash": "dfa9183066db80c075a7717d48a909d8ac5bd63b"
     },
     "js/docx-mini.js": {
       "v": "v=1",
