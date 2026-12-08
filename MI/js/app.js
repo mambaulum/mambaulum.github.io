@@ -740,10 +740,12 @@
       // datanya dimuat & ia boleh mengisinya. loaderScopeKelas() juga aman kalau currentUser.kelas undefined.
       const kelasScope = loaderScopeKelas();
       const absensiHariIni = allAttendance.filter(a => a.tanggal === today && kelasScope.includes(a.kelas));
-      const kelasBelumAbsen = kelasScope.filter(k => !absensiHariIni.some(a => a.kelas === k));
+      pastikanKalenderUntukAbsensi();
+      const hariNonKbmIni = typeof hariNonKbmSinkron === 'function' && hariNonKbmSinkron(today);   // Non-KBM: tidak ada pelajaran -> tanpa pengingat absensi siswa & jurnal
+      const kelasBelumAbsen = hariNonKbmIni ? [] : kelasScope.filter(k => !absensiHariIni.some(a => a.kelas === k));
 
       const jurnalHariIni = getJurnalSayaHariIni(today);
-      const kelasBelumJurnal = kelasScope.filter(k => !jurnalHariIni.some(j => j.kelas === k));
+      const kelasBelumJurnal = hariNonKbmIni ? [] : kelasScope.filter(k => !jurnalHariIni.some(j => j.kelas === k));
 
       const absenGuruHariIni = getAbsenGuruSayaHariIni(today);
       const sudahLaporHariIni = absenGuruHariIni.length > 0;
@@ -2699,6 +2701,19 @@
       renderDashboardNilaiChart();
       renderDashboardInfaqChart();
     }
+    // v8.674: absensi siswa pada hari Non-KBM (Kalender Akademik) tetap tersimpan, tetapi TIDAK dihitung di Dashboard, grafik, laporan bulanan, raport & KPI.
+    // Kalender dimuat malas: dimuat sekali lalu Dashboard digambar ulang (dicoba SEKALI agar tidak berulang saat offline).
+    let _kalenderAbsenDicoba = false;
+    function absensiDihitung(a) { return !(a && typeof hariNonKbmSinkron === 'function' && hariNonKbmSinkron(a.tanggal)); }
+    function pastikanKalenderUntukAbsensi() {
+      if (_kalenderAbsenDicoba || typeof lazyLoadedSet === 'undefined' || lazyLoadedSet.has('kalenderAkademik')) return;
+      _kalenderAbsenDicoba = true;
+      ensureLazyDatasets(['kalenderAkademik'], () => {
+        if (!lazyLoadedSet.has('kalenderAkademik')) return;
+        try { renderRingkasanKepsekKartu(); } catch (e) {}
+        try { renderSiswaChart(); } catch (e) {}
+      });
+    }
     // Kehadiran guru = HANYA catatan bertipe 'Datang' (Telat adalah bagian dari Datang). Catatan Izin, Sakit, dan
     // Alpha (termasuk Alpha otomatis sistem) BUKAN hadir. Dihitung per guru per hari (Datang ganda di hari yang
     // sama tidak dihitung dua kali). Dulu semua catatan dihitung -> persen kehadiran selalu 100%.
@@ -2708,6 +2723,7 @@
     function renderRingkasanKepsekKartu() {
       const grid = document.getElementById('dashboardRingkasanGrid');
       if (!grid) return;
+      pastikanKalenderUntukAbsensi();
       const now = new Date();
       const monthStr = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
       // Kehadiran guru bulan ini -- rumus persis sama dengan renderGuruChart() supaya angka di
@@ -2717,7 +2733,7 @@
       const totalGuru = allGuru.length;
       const persenGuru = (hariAktifGuru > 0 && totalGuru > 0) ? Math.min(100, Math.round((hariHadirGuruUnik(attendanceGuruBulan) / (hariAktifGuru * totalGuru)) * 100)) : 0;
       // Kehadiran siswa bulan ini -- rumus persis sama dengan hitungPersen() di renderSiswaChart()
-      const attendanceSiswaBulan = allAttendance.filter(a => a.tanggal && a.tanggal.startsWith(monthStr) && sesuaiTahunAjaranTermasukDataLama(a));
+      const attendanceSiswaBulan = allAttendance.filter(a => a.tanggal && a.tanggal.startsWith(monthStr) && sesuaiTahunAjaranTermasukDataLama(a) && absensiDihitung(a));
       let totalHadirSiswa = 0, totalSiswaTercatat = 0;
       attendanceSiswaBulan.forEach(a => { if (a.data) { const values = Object.values(a.data); totalHadirSiswa += values.filter(v => v === 'H').length; totalSiswaTercatat += values.length; } });
       const persenSiswa = totalSiswaTercatat > 0 ? Math.round((totalHadirSiswa / totalSiswaTercatat) * 100) : 0;
@@ -2817,6 +2833,7 @@
     function renderSiswaChartNow() {
       const ctx = document.getElementById('siswaChart');
       if (!ctx) return;
+      pastikanKalenderUntukAbsensi();
       const modeSelect = document.getElementById('siswaChartMode'), kelasSelect = document.getElementById('siswaChartKelas');
       const mode = modeSelect ? modeSelect.value : 'bulanan';
       const kelasUnikAll = [...new Set(allSiswa.map(s => s.kelas))].filter(Boolean).sort();
@@ -2841,7 +2858,7 @@
           const d = new Date(now); d.setDate(d.getDate() - i);
           const tgl = tglLokal(d);
           labels.push(d.getDate() + '/' + (d.getMonth()+1));
-          let list = allAttendance.filter(a => a.tanggal === tgl && sesuaiTahunAjaranTermasukDataLama(a));
+          let list = allAttendance.filter(a => a.tanggal === tgl && sesuaiTahunAjaranTermasukDataLama(a) && absensiDihitung(a));
           if (filterKelas) list = list.filter(a => a.kelas === filterKelas);
           dataValues.push(hitungPersen(list));
         }
@@ -2852,7 +2869,7 @@
         const monthStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
         kelasUnikAll.forEach(k => {
           labels.push(k);
-          const list = allAttendance.filter(a => a.tanggal && a.tanggal.startsWith(monthStr) && sesuaiTahunAjaranTermasukDataLama(a) && a.kelas === k);
+          const list = allAttendance.filter(a => a.tanggal && a.tanggal.startsWith(monthStr) && sesuaiTahunAjaranTermasukDataLama(a) && absensiDihitung(a) && a.kelas === k);
           dataValues.push(hitungPersen(list));
         });
       } else if (mode === 'bulanan-perkelas') {
@@ -2867,7 +2884,7 @@
         multiDatasets = kelasUnikAll.map((k, idx) => {
           const color = barPalette[idx % barPalette.length];
           const data = bulanInfo.map(b => {
-            const list = allAttendance.filter(a => a.tanggal && a.tanggal.startsWith(b.monthStr) && sesuaiTahunAjaranTermasukDataLama(a) && a.kelas === k);
+            const list = allAttendance.filter(a => a.tanggal && a.tanggal.startsWith(b.monthStr) && sesuaiTahunAjaranTermasukDataLama(a) && absensiDihitung(a) && a.kelas === k);
             return hitungPersen(list);
           });
           return { label: k, data: data, borderColor: color, backgroundColor: color, borderWidth: 2, fill: false, tension: 0.3, pointRadius: 3, pointBackgroundColor: color };
@@ -2880,7 +2897,7 @@
           const namaBulan = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des'][d.getMonth()];
           labels.push(namaBulan + ' ' + d.getFullYear());
           const monthStr = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
-          let list = allAttendance.filter(a => a.tanggal && a.tanggal.startsWith(monthStr) && sesuaiTahunAjaranTermasukDataLama(a));
+          let list = allAttendance.filter(a => a.tanggal && a.tanggal.startsWith(monthStr) && sesuaiTahunAjaranTermasukDataLama(a) && absensiDihitung(a));
           if (filterKelas) list = list.filter(a => a.kelas === filterKelas);
           dataValues.push(hitungPersen(list));
         }
@@ -3331,7 +3348,7 @@
       document.getElementById('pageTitle').innerHTML = titleMap[page] || 'Dashboard';
       if (window.innerWidth <= 768) { document.getElementById('sidebar').classList.remove('open'); document.getElementById('sidebarOverlay').classList.remove('show'); }
       flushRenderTertunda(page); // render yang ditunda saat halaman ini tersembunyi (lihat renderAll)
-      if (page === 'attendance') { loadAttendance(); renderAttendanceLateBlock(); }
+      if (page === 'attendance') { ensureLazyDatasets(['kalenderAkademik'], () => {}); loadAttendance(); renderAttendanceLateBlock(); }   // kalender dimuat agar peringatan Non-KBM saat simpan akurat
       if (page === 'grades') loadGrades();
       if (page === 'journal') { ensureLazyDatasets(['kalenderAkademik'], () => {}); renderJournals(); cancelEditJournal(); }   // kalender dimuat agar hari Non-KBM ikut dikenali pagar jurnal
       if (page === 'kelola-absen-guru') setupKelolaAbsenGuruPage();
@@ -5583,6 +5600,7 @@
       if (belumDiisi.length > 0) { const namaBelum = belumDiisi.map(s => s.name).join(', '); if (!confirm(`⚠️ ${belumDiisi.length} siswa belum diisi: ${namaBelum}. Lanjutkan menyimpan?`)) return; }
       const today = tglLokal();
       if (date > today) return toast('Tidak bisa mengisi absensi untuk tanggal di masa depan!', true);
+      if (typeof hariNonKbmSinkron === 'function' && hariNonKbmSinkron(date) && !confirm('ℹ️ Tanggal ' + date + ' adalah hari Non-KBM (tidak ada pelajaran).\n\nAbsensi tetap disimpan, tetapi TIDAK dihitung di raport, KPI, dan Dashboard.\n\nLanjutkan menyimpan?')) return;
       const now = new Date(), sekarangMenit = menitWIB(now), jamSekarang = Math.floor(sekarangMenit / 60), menitSekarang = sekarangMenit % 60;
       const jamPertama = jamSettings[1] || { mulai: '07:30', selesai: '08:15' };
       const mulai = jamPertama.mulai.split(':'), selesai = jamPertama.selesai.split(':');

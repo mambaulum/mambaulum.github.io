@@ -923,9 +923,20 @@
         const agendaRows = agendaList.map(a => `<div style="padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:13px;">${iconJenisAgenda[a.jenis]||'📌'} <strong>${escapeHtml(a.judul)}</strong> <span class="text-muted" style="font-size:11px;">— ${escapeHtml(a.tanggal)}${a.keterangan ? ' — ' + escapeHtml(a.keterangan) : ''}</span></div>`).join('') || '<p class="text-muted" style="font-size:13px;">Belum ada agenda mendatang.</p>';
         const jadwalKartu = ortuJadwalKartuHtml(jadwalSnap, jamSnap, jujianSnap);
         const rekapAbsen = {}; rekapAbsen[monthStr] = { H: 0, S: 0, I: 0, A: 0 }; rekapAbsen[prevMonthStr] = { H: 0, S: 0, I: 0, A: 0 };
+        // v8.675: hari Non-KBM (Kalender Akademik) tidak dihitung di rekap kehadiran (absensi tetap tersimpan); Libur & Minggu menang, jadi tidak dianggap Non-KBM.
+        const rentangNonKbm = [], rentangLibur = [];
+        kalenderSnap.forEach(c => {
+          const k = c.val() || {}; if (k.jenis !== 'nonkbm' && k.jenis !== 'libur') return;
+          const m = k.tanggalMulai, a = k.tanggalSelesai || k.tanggalMulai, murni = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+          if (!murni(m) || !murni(a) || a < m) return;
+          (k.jenis === 'libur' ? rentangLibur : rentangNonKbm).push([m, a]);
+        });
+        const dalamRentang = (daftar, t) => daftar.some(r => t >= r[0] && t <= r[1]);
+        const hariNonKbmOrtu = t => /^\d{4}-\d{2}-\d{2}$/.test(t || '') && new Date(t + 'T00:00:00Z').getUTCDay() !== 0 && !dalamRentang(rentangLibur, t) && dalamRentang(rentangNonKbm, t);
         absenSnap.forEach(c => {
           const rec = c.val();
           const bln = rec && rec.tanggal ? String(rec.tanggal).slice(0, 7) : '';
+          if (rec && hariNonKbmOrtu(rec.tanggal)) return;
           if (rekapAbsen[bln] && rec.kelas === siswa.kelas && rec.data && rec.data[siswa.key] && sesuaiTahunAjaran(rec)) {
             const st = rec.data[siswa.key];
             if (rekapAbsen[bln][st] !== undefined) rekapAbsen[bln][st]++;

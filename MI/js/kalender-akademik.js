@@ -95,7 +95,7 @@
             <span style="font-size:13px;">${iconJenis[a.jenis]||'📌'} <strong>${escapeHtml(a.judul)}</strong></span>
             <span class="text-muted" style="font-size:11px;"> — ${escapeHtml(a.tanggal)}${a.keterangan ? ' — ' + escapeHtml(a.keterangan) : ''}${a.jamPulang ? ' — Absen Pulang mulai ' + escapeHtml(a.jamPulang) : ''}</span>
           </div>
-          ${(a.sumber === 'manual' && isAdmin()) ? `<button class="btn btn-danger" style="padding:2px 8px;font-size:11px;flex-shrink:0;" onclick="hapusAgendaKalender('${a.key}')">🗑️</button>` : ''}
+          ${(a.sumber === 'manual' && isAdmin()) ? `<span style="display:flex;gap:4px;flex-shrink:0;"><button class="btn btn-soft" style="padding:2px 8px;font-size:11px;" title="Ubah agenda" onclick="editAgendaKalender('${a.key}')">✏️</button><button class="btn btn-danger" style="padding:2px 8px;font-size:11px;" onclick="hapusAgendaKalender('${a.key}')">🗑️</button></span>` : ''}
         </div>`).join('');
     }
     // Data resmi: SKB 3 Menteri (Kemenag+Kemenaker+KemenPANRB) ttg Hari Libur Nasional & Cuti
@@ -329,6 +329,42 @@
     }
     hariIniInit();
     // ===== END CHOOSER-HARIINI =====
+    // ===== v8.676: UBAH AGENDA (tombol ✏️ di daftar agenda, Admin) =====
+    // Mengisi formulir "Tambah Agenda" dengan data agenda, lalu "Simpan Perubahan" menimpa agenda yang sama (kunci tetap).
+    let _kalenderEditKey = null;
+    function aturModeFormAgenda(mengubah) {
+      const kartu = document.getElementById('kalenderAdminFormCard'); if (!kartu) return;
+      const h3 = kartu.querySelector('h3'); if (h3) h3.textContent = mengubah ? '✏️ Ubah Agenda' : '➕ Tambah Agenda';
+      const btn = document.getElementById('btnSimpanAgendaKalender'); if (btn) btn.textContent = mengubah ? '💾 Simpan Perubahan' : '💾 Simpan Agenda';
+      let batal = document.getElementById('btnBatalEditAgendaKalender');
+      if (mengubah && !batal && btn) {
+        batal = document.createElement('button'); batal.id = 'btnBatalEditAgendaKalender'; batal.type = 'button'; batal.className = 'btn btn-soft'; batal.style.marginLeft = '8px'; batal.textContent = 'Batal';
+        batal.onclick = batalEditAgendaKalender; btn.parentNode.insertBefore(batal, btn.nextSibling);
+      }
+      if (batal) batal.style.display = mengubah ? '' : 'none';
+    }
+    function editAgendaKalender(key) {
+      if (!isAdmin()) return toast('Hanya Admin!', true);
+      const k = (allKalenderAkademik || []).find(x => x && x.key === key);
+      if (!k) return toast('Agenda tidak ditemukan.', true);
+      const sel = document.getElementById('kalenderJenis');
+      if (!sel || !Array.from(sel.options).some(o => o.value === k.jenis)) return toast('Jenis agenda ini tidak bisa diubah lewat formulir. Hapus lalu buat ulang.', true, 5000);
+      const isi = (id, v) => { const e = document.getElementById(id); if (e) e.value = v == null ? '' : v; };
+      sel.value = k.jenis;
+      isi('kalenderJudul', k.judul); isi('kalenderTanggalMulai', k.tanggalMulai); isi('kalenderTanggalSelesai', k.tanggalSelesai);
+      isi('kalenderKeterangan', k.keterangan); isi('kalenderHonorHadir', k.honorHadir); isi('kalenderJamPulang', k.jamPulangMulai);
+      const w = document.getElementById('kalenderHonorWrap'); if (w) w.style.display = k.jenis === 'nonkbm' ? 'block' : 'none';
+      _kalenderEditKey = key;
+      aturModeFormAgenda(true);
+      const kartu = document.getElementById('kalenderAdminFormCard');
+      if (kartu) { kartu.style.display = ''; kartu.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      toast('✏️ Ubah data di formulir, lalu tekan "Simpan Perubahan".', false, 3500);
+    }
+    function batalEditAgendaKalender() {
+      _kalenderEditKey = null;
+      ['kalenderJudul', 'kalenderKeterangan', 'kalenderTanggalMulai', 'kalenderTanggalSelesai', 'kalenderHonorHadir', 'kalenderJamPulang'].forEach(id => { const e = document.getElementById(id); if (e) e.value = ''; });
+      aturModeFormAgenda(false);
+    }
     function simpanAgendaKalender() {
       if (!isAdmin() && !isKepsek()) return toast('Hanya Admin & Kepsek!', true);
       if (isBusy('simpanAgendaKalender')) return toast('Sedang menyimpan...', false, 1500);
@@ -343,13 +379,23 @@
       const jamPulangRaw = jenis === 'nonkbm' ? String((document.getElementById('kalenderJamPulang') || {}).value || '').trim() : '';
       if (jamPulangRaw && !/^([01]\d|2[0-3]):[0-5]\d$/.test(jamPulangRaw)) return toast('Jam Absen Pulang tidak valid (contoh 10:00).', true);
       if (tanggalSelesai && tanggalSelesai < tanggalMulai) return toast('Tanggal selesai tidak boleh sebelum tanggal mulai!', true);
+      const editKey = _kalenderEditKey;   // v8.676: mode ubah agenda (tombol ✏️); null = agenda baru
+      const lama = editKey ? (allKalenderAkademik || []).find(x => x && x.key === editKey) : null;
+      if (editKey && !lama) { batalEditAgendaKalender(); return toast('Agenda yang diubah sudah tidak ada. Isi ulang sebagai agenda baru.', true); }
       const btnSimpanAgenda = document.getElementById('btnSimpanAgendaKalender');
       setBusy('simpanAgendaKalender', btnSimpanAgenda);
-      const ref = db.ref('kalender_akademik').push();
-      const data = { jenis, judul, tanggalMulai, tanggalSelesai, keterangan: keterangan || null, honorHadir: honorHadir > 0 ? honorHadir : null, jamPulangMulai: jamPulangRaw || null, tahunAjaran: currentTahunAjaran, inputBy: currentUser.name, inputAt: new Date().toISOString() };
+      const ref = editKey ? db.ref('kalender_akademik/' + editKey) : db.ref('kalender_akademik').push();
+      const data = { jenis, judul, tanggalMulai, tanggalSelesai, keterangan: keterangan || null, honorHadir: honorHadir > 0 ? honorHadir : null, jamPulangMulai: jamPulangRaw || null, tahunAjaran: (lama && lama.tahunAjaran) || currentTahunAjaran, inputBy: (lama && lama.inputBy) || currentUser.name, inputAt: (lama && lama.inputAt) || new Date().toISOString() };
       ref.set(data, err => {
         clearBusy('simpanAgendaKalender', btnSimpanAgenda);
         if (err) return toast('Gagal: ' + err.message, true);
+        if (editKey) {
+          toast('✅ Perubahan agenda tersimpan!'); addLog('ubah_agenda_kalender', judul);
+          allKalenderAkademik = allKalenderAkademik.map(k => k.key === editKey ? { key: editKey, ...data } : k);
+          batalEditAgendaKalender();
+          renderKalenderAkademik();
+          return;
+        }
         toast('✅ Agenda tersimpan!'); addLog('tambah_agenda_kalender', judul);
         allKalenderAkademik.push({ key: ref.key, ...data });
         document.getElementById('kalenderJudul').value = ''; document.getElementById('kalenderKeterangan').value = ''; document.getElementById('kalenderTanggalSelesai').value = ''; { const hh = document.getElementById('kalenderHonorHadir'); if (hh) hh.value = ''; } { const jp = document.getElementById('kalenderJamPulang'); if (jp) jp.value = ''; }
@@ -363,6 +409,7 @@
         if (err) return toast('Gagal: ' + err.message, true);
         toast('✅ Agenda dihapus.'); addLog('hapus_agenda_kalender', key);
         allKalenderAkademik = allKalenderAkademik.filter(k => k.key !== key);
+        if (_kalenderEditKey === key) batalEditAgendaKalender();
         renderKalenderAkademik();
       });
     }

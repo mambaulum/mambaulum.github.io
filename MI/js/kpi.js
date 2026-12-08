@@ -66,6 +66,7 @@
     var kelas = {}, total = { H: 0, S: 0, I: 0, A: 0 }, hari = {};
     (att || []).forEach(function (a) {
       if (!a || !a.tanggal || !bs[String(a.tanggal).slice(0, 7)] || a.tanggal > today) return;
+      if (typeof hariNonKbmSinkron === 'function' && hariNonKbmSinkron(a.tanggal)) return;   // v8.674: hari Non-KBM tidak dihitung (absensi tetap tersimpan)
       hari[a.tanggal] = true;
       var k = kelas[a.kelas] || (kelas[a.kelas] = { H: 0, S: 0, I: 0, A: 0, hari: {} });
       k.hari[a.tanggal] = true;
@@ -413,6 +414,7 @@
 
   // Simpan otomatis arsip bulan yang sudah lewat (hanya Admin, hanya bila data inti sudah lengkap & arsip bulan itu belum ada).
   function arsipOtomatis(dp, today, nonaktif, guruList) {
+    if (typeof lazyLoadedSet !== 'undefined' && !lazyLoadedSet.has('kalenderAkademik') && navigator.onLine) return;   // arsip bulan tutup permanen: tunggu kalender (hari Non-KBM) termuat
     if (!isAdminKpi() || arsip.galat || arsip.data == null || arsip.sedangTulis || arsip.gagalTulis) return;
     if (!(allAttendance && allAttendance.length) || !adaAbsenGuru() || !guruList.length || guruMuat.sedang || guruCadangan.sedang) return;
     var ta = taKeyAktif(); if (!ta) return;
@@ -614,6 +616,7 @@
     var bp = el('kpiPdf'); if (bp && !bp.disabled) bp.textContent = labelPdf();
     if (k === 'tindak') autoTinggi(el('kpiTindak'));
   }
+  var kpiKalenderCoba = false;
   function render() {
     var p = el('page-kpi'); if (!p) return;
     pasangCss();
@@ -624,6 +627,12 @@
     var per = dp.peta[pilih] || dp.bulanList[0];
     var adaBulan = per.jenis !== 'bulan';
     if (kpiTab === 'rincian' || (kpiTab === 'bulan' && !adaBulan) || !NAMA_TAB[kpiTab]) kpiTab = 'ringkasan';
+    if (!kpiKalenderCoba && typeof lazyLoadedSet !== 'undefined' && typeof ensureLazyDatasets === 'function' && !lazyLoadedSet.has('kalenderAkademik')) {
+      kpiKalenderCoba = true;   // v8.674: kalender dimuat sekali agar hari Non-KBM tidak ikut dihitung; gagal/offline -> lanjut tanpa mengulang
+      p.innerHTML = '<div class="card"><p class="text-muted">⏳ Memuat kalender akademik…</p></div>';
+      ensureLazyDatasets(['kalenderAkademik'], function () { render(); });
+      return;
+    }
     var today = hariIniStr();
     if (!arsip.coba) muatArsip();
     var tg = terapkanTarget(per);

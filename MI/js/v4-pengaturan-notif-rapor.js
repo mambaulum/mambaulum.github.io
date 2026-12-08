@@ -324,10 +324,16 @@
     // Semester dari tanggal "YYYY-MM-DD": Jan-Jun = Genap, Jul-Des = Ganjil (sama dengan getSemesterOtomatis()).
     function v4SemesterDariTanggal(t){const m=/^(\d{4})-(\d{1,2})/.exec(String(t||'').trim());if(!m)return null;return parseInt(m[2],10)<=6?'Genap':'Ganjil';}
     // Jumlah H/S/I/A SATU siswa pada semester aktif (bukan jumlah catatan kelas). Kode status: H, S, I, A (Alfa).
+    // v8.673: hari Non-KBM (Kalender Akademik) tidak dihitung di raport: absensi hari itu tetap tersimpan, tapi tidak menambah Sakit/Izin/Alfa/Hadir.
+    // Kalender dimuat malas; v4KalenderSiap/v4PastikanKalender memastikan sudah termuat (dicoba SEKALI, agar tidak berulang bila gagal/offline).
+    let _v4KalenderDicoba=false;
+    function v4KalenderSiap(){try{if(_v4KalenderDicoba)return true;return typeof lazyLoadedSet==='undefined'||lazyLoadedSet.has('kalenderAkademik')||typeof ensureLazyDatasets!=='function';}catch(e){return true;}}
+    function v4PastikanKalender(cb){_v4KalenderDicoba=true;try{ensureLazyDatasets(['kalenderAkademik'],()=>{try{cb();}catch(e){console.warn('[raport] kalender',e);}});}catch(e){cb();}}
     function v4HitungKehadiranSiswa(st){
       const r={H:0,S:0,I:0,A:0,total:0};
       (allAttendance||[]).forEach(a=>{
         if(!a||a.kelas!==st.kelas||!sesuaiTahunAjaranTermasukDataLama(a))return;
+        if(typeof hariNonKbmSinkron==='function'&&hariNonKbmSinkron(a.tanggal))return;
         if(v4SemesterDariTanggal(a.tanggal)!==currentSemesterAktif)return;
         const s=a.data&&a.data[st.key];
         if(typeof s==='string'&&['H','S','I','A'].includes(s)){r[s]++;r.total++;}
@@ -989,6 +995,7 @@
     }
     function v4RenderLive(st,el,peringatan){
       try{v4PastikanCatatan(st);}catch(e){}
+      if(!v4KalenderSiap()){el.innerHTML='<p class="v4-muted">⏳ Memuat kalender akademik...</p>';v4PastikanKalender(()=>v4RenderReportPreview());return;}
       if(!v4ActSiap(v4ActBulanTahunAjaran())){el.innerHTML='<p class="v4-muted">⏳ Memuat absensi sholat satu tahun ajaran...</p>';v4ActPastikan(v4ActBulanTahunAjaran()).then(()=>v4RenderReportPreview());return;}
       el.innerHTML=(peringatan?'<p class="no-print" style="color:#b45309;font-size:12px;margin:0 0 8px;">'+v4Safe(peringatan)+'</p>':'')+v4RaporHtml(st,v4RaporDataLive(st));
     }
@@ -1021,7 +1028,7 @@
         else el.innerHTML='<p class="v4-muted">⚠️ Status raport '+v4Safe(periodeTeks)+' gagal dimuat. Periksa koneksi lalu pilih periode lagi.</p>';
       });
     }
-    function v4FinalizeReport(){const s=document.getElementById('v4ReportStudent');const st=(allSiswa||[]).find(x=>x.key===s?.value);if(!st)return toast('Pilih siswa!',true);if(!v4RaporPeriode().aktif)return toast('Finalisasi hanya untuk periode aktif. Pilih periode yang bertanda (aktif).',true,5000);if(!v4ActSiap(v4ActBulanTahunAjaran())){toast('Memuat absensi sholat satu tahun ajaran, mohon tunggu...',false,4000);v4ActPastikan(v4ActBulanTahunAjaran()).then(ok=>{if(ok)v4FinalizeReport();else toast('Gagal memuat absensi sholat setahun. Periksa koneksi lalu coba lagi.',true);});return;}
+    function v4FinalizeReport(){const s=document.getElementById('v4ReportStudent');const st=(allSiswa||[]).find(x=>x.key===s?.value);if(!st)return toast('Pilih siswa!',true);if(!v4RaporPeriode().aktif)return toast('Finalisasi hanya untuk periode aktif. Pilih periode yang bertanda (aktif).',true,5000);if(!v4KalenderSiap()){toast('Memuat kalender akademik, mohon tunggu...',false,3000);v4PastikanKalender(()=>v4FinalizeReport());return;}if(!v4ActSiap(v4ActBulanTahunAjaran())){toast('Memuat absensi sholat satu tahun ajaran, mohon tunggu...',false,4000);v4ActPastikan(v4ActBulanTahunAjaran()).then(ok=>{if(ok)v4FinalizeReport();else toast('Gagal memuat absensi sholat setahun. Periksa koneksi lalu coba lagi.',true);});return;}
       // Wali Kelas hanya boleh finalisasi raport siswa DI KELAS YANG DIA AMPU -- sebelumnya
       // cek cuma "apakah dia wali kelas di kelas mana pun" (isWaliKelasAssigned()), sehingga
       // wali kelas 1A misalnya bisa mengunci raport siswa 6B kalau tahu cara memanggil fungsi
