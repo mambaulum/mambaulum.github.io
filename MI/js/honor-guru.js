@@ -791,6 +791,19 @@
     // Hasilnya berupa pseudo-event yang ikut dijumlahkan di kolom Event/Lembur lewat honorKelompokkan -> sama di Rekap, Slip, dan PDF.
     // Libur menang bila bertumpuk; entri Non-KBM yang tumpang tindih dipakai nominal terbesar (tidak dobel). Hari Minggu tidak dihitung.
     let _nonKbmKalenderDicoba = false;
+    const HONOR_NONKBM_TOLERANSI_MENIT = 5;   // pulang lebih awal sampai 5 menit tidak dipotong
+    // Tabel rincian per tanggal (Rekap Admin & Slip). daftar = hasil honorNonKbmEvents; tampilkanNama = true di Rekap Admin.
+    function honorNonKbmRincianHtml(daftar, tampilkanNama) {
+      if (!daftar || !daftar.length) return '';
+      const urut = daftar.slice().sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)) || String(a.guru).localeCompare(String(b.guru), 'id'));
+      const jmlPot = urut.filter(e => e.potongPersen > 0).length;
+      let h = `<details ${tampilkanNama ? 'open ' : ''}style="margin-top:14px;background:#f0fdf4;border-radius:10px;padding:10px;border:1px solid #86efac;"><summary style="font-weight:700;cursor:pointer;color:#166534;font-size:13px;">📅 Rincian Honor Hari Non-KBM (${urut.length} hari${jmlPot ? ', ' + jmlPot + ' kena potongan' : ''})</summary><div style="margin-top:8px;overflow-x:auto;"><table style="font-size:12px;"><thead><tr><th>Tanggal</th>${tampilkanNama ? '<th>Guru</th>' : ''}<th>Honor penuh</th><th>Pulang awal</th><th>Potongan</th><th>Honor</th></tr></thead><tbody>`;
+      urut.forEach(e => {
+        const ket = e.awalMenit > 0 ? (e.awalMenit + ' menit' + (e.potongPersen ? '' : ' (toleransi)')) : '-';
+        h += `<tr><td>${escapeHtml(e.tanggal)}</td>${tampilkanNama ? '<td>' + escapeHtml(e.guru) + '</td>' : ''}<td>Rp ${Number(e.nominal || e.honor).toLocaleString('id-ID')}</td><td>${ket}</td><td>${e.potongPersen ? e.potongPersen + '%' : '-'}</td><td>Rp ${e.honor.toLocaleString('id-ID')}</td></tr>`;
+      });
+      return h + `</tbody></table><p class="text-muted" style="font-size:11px;margin:6px 0 0;">Potongan hanya bila Pulang sebelum jam mulai Absen Pulang agenda Non-KBM: 1 menit = 1%, sampai ${HONOR_NONKBM_TOLERANSI_MENIT} menit bebas. Tanpa absen Pulang tidak dipotong.</p></div></details>`;
+    }
     function honorNonKbmEvents(year, month) {
       try {
         const pre = String(year) + '-' + String(month).padStart(2, '0');
@@ -798,7 +811,7 @@
           _nonKbmKalenderDicoba = true;   // kalender dimuat malas: muat sekali, lalu gambar ulang rekap
           ensureLazyDatasets(['kalenderAkademik'], () => { try { renderHonor(); } catch (e) { /* abaikan */ } });
         }
-        const hari = {};   // tanggal -> nominal
+        const hari = {}, jamMulai = {};   // tanggal -> nominal ; tanggal -> jam mulai Absen Pulang agenda (HH:MM) bila diisi Admin
         (allKalenderAkademik || []).forEach(k => {
           if (!k || k.jenis !== 'nonkbm') return;
           const nom = Number(k.honorHadir); if (!(nom > 0)) return;
@@ -807,17 +820,27 @@
             const d = new Date(t).toISOString().slice(0, 10);
             if (d.slice(0, 7) !== pre) continue;
             if (typeof hariLiburSinkron === 'function' && hariLiburSinkron(d)) continue;   // Minggu / libur
-            hari[d] = Math.max(hari[d] || 0, nom);
+            if (nom >= (hari[d] || 0)) { hari[d] = nom; jamMulai[d] = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(k.jamPulangMulai || '')) ? String(k.jamPulangMulai) : ''; }   // nominal terbesar menang; jam ikut agenda yang menang
           }
         });
         if (!Object.keys(hari).length) return [];
         const resolve = honorBuatResolver(), sudah = {}, out = [];
+        // Potongan pulang awal: hanya bila agenda Non-KBM punya "Absen Pulang mulai jam". Dasarnya keterangan absen Pulang
+        // ("Pulang lebih awal N menit dari jadwal") yang dicatat saat scan. 1 menit = 1%, 5 menit pertama bebas (toleransi), maks 100%.
+        // Guru yang tidak absen Pulang TIDAK dipotong honor (dampaknya tetap di skor KPI).
+        const pulangAwal = {};
+        (allTeacherAttendance || []).forEach(a => {
+          if (!a || a.type !== 'Pulang' || !hari[a.tanggal] || !jamMulai[a.tanggal]) return;
+          const m = /Pulang lebih awal (\d+) menit/i.exec(String(a.keterangan || '')); if (!m) return;
+          pulangAwal[resolve(a.guruKey, a.guru) + '|' + a.tanggal] = parseInt(m[1], 10);
+        });
         (allTeacherAttendance || []).forEach(a => {
           if (!a || a.type !== 'Datang' || !hari[a.tanggal] || !sesuaiTahunAjaranTermasukDataLama(a)) return;
           const g = (allGuru || []).find(x => a.guruKey ? x.key === a.guruKey : x.name === a.guru);
           if (g && g.role !== 'guru' && g.role !== 'wali_kelas') return;   // hanya guru & wali kelas
           const gk = resolve(a.guruKey, a.guru), id = gk + '|' + a.tanggal; if (sudah[id]) return; sudah[id] = 1;
-          out.push({ guruKey: a.guruKey, guru: a.guru, tanggal: a.tanggal, honor: hari[a.tanggal], nama: 'Hari Non-KBM' });
+          const awal = pulangAwal[id] || 0, persen = awal > HONOR_NONKBM_TOLERANSI_MENIT ? Math.min(100, awal) : 0;
+          out.push({ guruKey: a.guruKey, guru: a.guru, tanggal: a.tanggal, honor: Math.round(hari[a.tanggal] * (100 - persen) / 100), nominal: hari[a.tanggal], awalMenit: awal, potongPersen: persen, jamMulai: jamMulai[a.tanggal], nama: 'Hari Non-KBM' });
         });
         return out;
       } catch (e) { console.warn('[honor] honorNonKbmEvents', e); return []; }
@@ -1010,8 +1033,10 @@
         mewakiliList.forEach(j => { htmlRincian += `<tr><td>${escapeHtml(j.tanggal)}</td><td>${escapeHtml(j.guru)}</td><td>${escapeHtml(j.mewakili)}</td><td>${escapeHtml(j.kelas)}</td><td>Jam ${escapeHtml(j.jam_ke)}</td><td>${escapeHtml(j.subject)}</td></tr>`; });
         htmlRincian += `</tbody></table></div></details>`;
       }
+      const nonKbmAdm = honorNonKbmEvents(year, month);
+      htmlRincian += honorNonKbmRincianHtml(nonKbmAdm, true);
       htmlRincian += honorSholatDitolakHtml(hs.hasil.ditolak, true);
-      const jmlRincian = mewakiliList.length + ((hs.hasil.ditolak || []).length);
+      const jmlRincian = mewakiliList.length + ((hs.hasil.ditolak || []).length) + (nonKbmAdm.length ? 1 : 0);
       html = honorTabBungkus([
         { id: 'rekap', label: '📋 Rekap Honor', html },
         { id: 'panjar', label: '💵 Panjar', html: htmlPanjar },
@@ -1339,7 +1364,8 @@
       const fEkskulPic = allEkskulPicHonor.filter(x => cocokSaya(x) && inBulan(x.tanggal) && sesuaiTahunAjaranTermasukDataLama(x));
       const rates = v4GetHonorRates();
       // Agregasi lewat util yang SAMA dengan rekap Admin & PDF (honorKelompokkan + honorRincianGuru), hanya dengan data milik guru ini.
-      const grupSaya = honorKelompokkan({ journals: fJournals, events: fEvents.concat(honorNonKbmEvents(year, month).filter(cocokSaya)), ujian: fUjian, ekskulPic: fEkskulPic, religiPerGuru: { [kunciSaya]: sholatSaya } });
+      const nonKbmSaya = honorNonKbmEvents(year, month).filter(cocokSaya);
+      const grupSaya = honorKelompokkan({ journals: fJournals, events: fEvents.concat(nonKbmSaya), ujian: fUjian, ekskulPic: fEkskulPic, religiPerGuru: { [kunciSaya]: sholatSaya } });
       const ring = honorRincianGuru(kunciSaya, grupSaya, rates, namaSaya);
       const reguler = ring.j.reguler, nonReguler = ring.j.nonReguler, ekstra = ring.j.ekstra, ekstraHonor = ring.j.ekstraHonor;
       const dluha = ring.r.dluha, dzuhur = ring.r.dzuhur;   // dari check-in petugas yang lolos pemeriksaan
@@ -1399,7 +1425,7 @@
             <div class="text-muted" style="font-size:12px;">${escapeHtml(namaSaya)} • ${namaBulan} ${year}</div>
           </div>
           <table style="width:100%;font-size:13px;border-collapse:collapse;"><tr><th style="text-align:left;">Rincian</th><th style="text-align:center;">Jumlah</th><th style="text-align:right;">Honor</th></tr>${rows}</table>${honorBentrokSlipHtml(honorCariBentrok(fUjian, fEvents, fJournals))}
-          ${mewakiliHtml}${ditolakHtml}
+          ${mewakiliHtml}${honorNonKbmRincianHtml(nonKbmSaya, false)}${ditolakHtml}
           <div style="border-top:2px dashed #94a3b8;margin-top:10px;padding-top:10px;display:flex;justify-content:space-between;font-weight:800;font-size:15px;">
             <span>TOTAL</span><span style="color:#059669;">Rp ${total.toLocaleString()}</span>
           </div>${panjarHtml}
