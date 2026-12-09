@@ -1,6 +1,6 @@
 {
-  "appVersion": "v8.678",
-  "disimpan": "2026-12-09T00:49:00.445Z",
+  "appVersion": "v8.681",
+  "disimpan": "2026-12-09T01:10:06.116Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
@@ -67,8 +67,8 @@
       "hash": "c53427de2e9a63e23e8825e05e26ab94b66dfbde"
     },
     "js/portal-ortu.js": {
-      "v": "v=53",
-      "hash": "32b541b6c63604f9f8b71810a5882c97ab61d681"
+      "v": "v=54",
+      "hash": "9355c83b8ce66d4fe3dce941f494517d79f6e6c6"
     },
     "js/mode-ortu.js": {
       "v": "v=7",
@@ -103,8 +103,8 @@
       "hash": "fbbd6a70b1a7b3e41355ecb4c8abfb3225ea43d9"
     },
     "js/honor-guru.js": {
-      "v": "v=36",
-      "hash": "94aded3130ecc73a36cf4a80b58687cbb927a8db"
+      "v": "v=39",
+      "hash": "6c287d6cf9c99f98c0eba2e3fa5a1f225d7552e9"
     },
     "js/honor-kebersihan.js": {
       "v": "v=3",
