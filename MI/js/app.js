@@ -5979,27 +5979,33 @@
       const n = Number(t);
       return isFinite(n) ? n : null;
     }
-    // NH yang KOSONG dilewati dari rata-rata (dibagi jumlah NH yang terisi), bukan dihitung 0.
-    // MID/PAS kosong tetap dihitung 0 (komponen wajib; rapor memang belum lengkap sampai diisi).
+    // RUMUS NILAI AKHIR (v8.682, disamakan dengan RDM Kemenag): 70% rata-rata SUMATIF + 30% PAS.
+    // Sumatif = rata-rata komponen yang TERISI di antara NH1, NH2, NH3, dan MID (tiap komponen setara satu Lingkup
+    // Materi di RDM). Komponen sumatif yang KOSONG dilewati dari rata-rata (bukan dihitung 0). PAS kosong dihitung 0
+    // (komponen wajib; rapor memang belum lengkap sampai diisi). Sebelumnya: rata-rata NH 40% + MID 30% + PAS 30%.
+    function komponenSumatif(data) {
+      data = data || {};
+      return [data.h1, data.h2, data.h3, data.mid].map(nilaiAngka).filter(n => n !== null);
+    }
     function calculateRapor(data) {
       data = data || {};
-      const nh = [data.h1, data.h2, data.h3].map(nilaiAngka).filter(n => n !== null);
-      const daily = nh.length ? nh.reduce((a, b) => a + b, 0) / nh.length : 0;
-      const mid = nilaiAngka(data.mid) || 0, pas = nilaiAngka(data.pas) || 0;
-      return Math.round(daily*0.4 + mid*0.3 + pas*0.3);
+      const sum = komponenSumatif(data);
+      const rataSumatif = sum.length ? sum.reduce((a, b) => a + b, 0) / sum.length : 0;
+      const pas = nilaiAngka(data.pas) || 0;
+      return Math.round(rataSumatif * 0.7 + pas * 0.3);
     }
     // STATUS RAPOR: "final" kalau minimal SATU NH, MID, dan PAS sudah terisi (angkanya sama persis dengan calculateRapor).
     // Selama NH (minimal satu), MID, atau PAS belum lengkap, angkanya "sementara": rata-rata berbobot dari komponen yang SUDAH ADA
-    // (NH 40%, MID 30%, PAS 30%; bobot dinormalkan ke komponen terisi), mis. NH saja -> rata-rata NH.
+    // (Sumatif 70%, PAS 30%; bobot dinormalkan ke komponen terisi), mis. sumatif saja -> rata-rata sumatif.
     // Return { nilai: angka|null, final: bool }. nilai null = belum ada komponen sama sekali.
     function statusRapor(data) {
       data = data || {};
       const nh = [data.h1, data.h2, data.h3].map(nilaiAngka).filter(n => n !== null);
       const mid = nilaiAngka(data.mid), pas = nilaiAngka(data.pas);
       if (nh.length > 0 && mid !== null && pas !== null) return { nilai: calculateRapor(data), final: true };
+      const sum = komponenSumatif(data);
       let jumlah = 0, bobot = 0;
-      if (nh.length) { jumlah += (nh.reduce((a, b) => a + b, 0) / nh.length) * 0.4; bobot += 0.4; }
-      if (mid !== null) { jumlah += mid * 0.3; bobot += 0.3; }
+      if (sum.length) { jumlah += (sum.reduce((a, b) => a + b, 0) / sum.length) * 0.7; bobot += 0.7; }
       if (pas !== null) { jumlah += pas * 0.3; bobot += 0.3; }
       return bobot > 0 ? { nilai: Math.round(jumlah / bobot), final: false } : { nilai: null, final: false };
     }
