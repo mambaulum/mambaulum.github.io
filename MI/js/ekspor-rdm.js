@@ -1,5 +1,5 @@
 // ============================================================
-// EKSPOR KE RDM -- js/ekspor-rdm.js   (v8.685)
+// EKSPOR KE RDM -- js/ekspor-rdm.js   (v8.686)
 // Dimuat SESUDAH js/app.js dan js/nilai-harian.js. Tidak menulis apa pun ke Firebase (hanya membaca),
 // jadi Rules Firebase TIDAK berubah.
 //
@@ -112,6 +112,20 @@
     return out;
   }
 
+  // Label template, mis. "III.1/Sejarah Kebudayaan Islam": sel di kanan tulisan "Kelas/Mapel:" (baris atas lembar)
+  function labelTemplate(XLSX, ws) {
+    if (!ws || !ws['!ref']) return '';
+    var rg = XLSX.utils.decode_range(ws['!ref']), batas = Math.min(rg.e.r, 6);
+    for (var r = rg.s.r; r <= batas; r++) for (var c = rg.s.c; c <= rg.e.c; c++) {
+      if (/kelas\s*\/\s*mapel/i.test(teks(ws[XLSX.utils.encode_cell({ r: r, c: c })]))) {
+        for (var k = c + 1; k <= rg.e.c; k++) { var t = teks(ws[XLSX.utils.encode_cell({ r: r, c: k })]); if (t) return t; }
+      }
+    }
+    return '';
+  }
+  // Template yang bukan milik kelas/mapel terpilih: tak ada satu pun siswa cocok, atau kurang dari separuh baris template.
+  function templateTidakCocok(l) { return !l || l.cocok === 0 || l.cocok * 2 < l.totalBaris; }
+
   function tulisAngka(XLSX, ws, r, c, n) { ws[XLSX.utils.encode_cell({ r: r, c: c })] = { t: 'n', v: n }; }
 
   // Isi template Sumatif. lm: [{ materi, nilaiPerSiswa:{siswaKey:angka|null} }]; hasil: { buffer, laporan }
@@ -133,7 +147,7 @@
       });
       if (!teks(ws['B2'])) ws['B2'] = { t: 's', v: String(nm) };   // sel pilihan LM (daftar "SUM 1, SUM 2, …") = nama lembarnya sendiri
       if (lm[i].materi) ws['B3'] = { t: 's', v: String(lm[i].materi) };
-      lap.lm.push({ no: no, lembar: nm, terisi: terisi, kosong: kosong, tanpaCocok: cm.tanpaCocok, lewatNama: cm.lewatNama, tidakAdaDiTemplate: cm.tidakAdaDiTemplate });
+      lap.lm.push({ no: no, lembar: nm, label: labelTemplate(XLSX, ws), cocok: cm.hasil.length, totalBaris: cm.hasil.length + cm.tanpaCocok.length, terisi: terisi, kosong: kosong, tanpaCocok: cm.tanpaCocok, lewatNama: cm.lewatNama, tidakAdaDiTemplate: cm.tidakAdaDiTemplate });
     }
     return { buffer: XLSX.write(wb, { bookType: 'xlsx', type: 'array' }), laporan: lap };
   }
@@ -151,10 +165,10 @@
       if (n === null) { kosong++; return; }
       tulisAngka(XLSX, ws, h.baris.r, lay.nilai, n); terisi++;
     });
-    return { buffer: XLSX.write(wb, { bookType: 'xlsx', type: 'array' }), laporan: { lembar: nm, terisi: terisi, kosong: kosong, tanpaCocok: cm.tanpaCocok, lewatNama: cm.lewatNama, tidakAdaDiTemplate: cm.tidakAdaDiTemplate } };
+    return { buffer: XLSX.write(wb, { bookType: 'xlsx', type: 'array' }), laporan: { lembar: nm, label: labelTemplate(XLSX, ws), cocok: cm.hasil.length, totalBaris: cm.hasil.length + cm.tanpaCocok.length, terisi: terisi, kosong: kosong, tanpaCocok: cm.tanpaCocok, lewatNama: cm.lewatNama, tidakAdaDiTemplate: cm.tidakAdaDiTemplate } };
   }
 
-  ROOT.rdmEkspor = { angka: angka, bulat: bulat, cariLayout: cariLayout, barisSiswa: barisSiswa, lembarLm: lembarLm, lembarSas: lembarSas, cocokkan: cocokkan, isiSumatif: isiSumatif, isiSas: isiSas, materiDariAtp: materiDariAtp, KOMPONEN: KOMPONEN, MAKS_LM: MAKS_LM };
+  ROOT.rdmEkspor = { angka: angka, bulat: bulat, cariLayout: cariLayout, barisSiswa: barisSiswa, lembarLm: lembarLm, lembarSas: lembarSas, cocokkan: cocokkan, isiSumatif: isiSumatif, isiSas: isiSas, templateTidakCocok: templateTidakCocok, labelTemplate: labelTemplate, materiDariAtp: materiDariAtp, KOMPONEN: KOMPONEN, MAKS_LM: MAKS_LM };
 
   if (typeof document === 'undefined') return;   // pengujian di Node: hanya fungsi murni
 
@@ -326,6 +340,12 @@
   function lmTerpilih() {
     return panel.lm.filter(function (l) { return l.pakai && l.ada; }).map(function (l) { return { materi: l.materi.trim(), nilaiPerSiswa: panel.nilai[l.kode] }; });
   }
+  function pesanTemplateSalah(l, c, jenis) {
+    return 'Template ' + jenis + ' ini tidak cocok dengan kelas yang dipilih, jadi tidak ada berkas yang diunduh. ' +
+      'Template untuk: ' + (l.label || '(label tidak terbaca)') + '. Yang dipilih di SI MAMBA: ' + c.kelas + ' / ' + c.mapel + '. ' +
+      'Hanya ' + l.cocok + ' dari ' + l.totalBaris + ' siswa di template ditemukan di kelas ini. ' +
+      'Unduh template dari RDM untuk kelas dan mapel yang sama (pilih mapel dan kelasnya di menu kiri RDM, klik Upload lalu Template Excel).';
+  }
   function proses(jenis, file) {
     var out = el('rdmHasil'); if (!file) return;
     out.innerHTML = '<p class="text-muted">⏳ Memproses…</p>';
@@ -336,11 +356,15 @@
         var lm = lmTerpilih();
         if (!lm.length) throw new Error('Centang minimal satu komponen yang punya nilai.');
         if (lm.length > MAKS_LM) throw new Error('Maksimal ' + MAKS_LM + ' LM.');
-        hasil = isiSumatif(XLSX, buf, lm, panel.siswa); nama = 'Nilai Sumatif - ' + dasar + '.xlsx'; judul = 'Berkas Sumatif siap diunggah ke RDM (' + nama + ').';
+        hasil = isiSumatif(XLSX, buf, lm, panel.siswa);
+        if (templateTidakCocok(hasil.laporan.lm[0])) throw new Error(pesanTemplateSalah(hasil.laporan.lm[0], c, 'Sumatif'));
+        nama = 'Nilai Sumatif - ' + dasar + '.xlsx'; judul = 'Berkas Sumatif siap diunggah ke RDM (' + nama + ').';
         out.innerHTML = peringatanSiswa() + ringkasLaporan(hasil.laporan.lm, judul);
       } else {
         if (!Object.keys(panel.pas).length) throw new Error('Belum ada nilai PAS untuk kelas ini.');
-        hasil = isiSas(XLSX, buf, panel.pas, panel.siswa); nama = 'Nilai SAS - ' + dasar + '.xlsx'; judul = 'Berkas SAS siap diunggah ke RDM (' + nama + ').';
+        hasil = isiSas(XLSX, buf, panel.pas, panel.siswa);
+        if (templateTidakCocok(hasil.laporan)) throw new Error(pesanTemplateSalah(hasil.laporan, c, 'SAS'));
+        nama = 'Nilai SAS - ' + dasar + '.xlsx'; judul = 'Berkas SAS siap diunggah ke RDM (' + nama + ').';
         out.innerHTML = peringatanSiswa() + ringkasLaporan(hasil.laporan, judul);
       }
       unduh(hasil.buffer, nama);
