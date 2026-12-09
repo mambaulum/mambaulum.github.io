@@ -111,7 +111,7 @@
         if (tgl < HONOR_SHOLAT_MULAI_CHECKIN || tgl.slice(0, 7) !== c.ym) return;
         const jenis = c.jenisType(ci.typeId || String(k).slice(11)); if (!jenis) return;   // bukan kegiatan sholat
         const gk = resolveGk(ci.guruKey, ci.guruName), alasan = [], nm = honorSholatNama(jenis);
-        if (!c.hariOk(jenis, tgl)) alasan.push('Hari itu bukan jadwal Sholat ' + nm);
+        if (!c.hariOk(jenis, tgl)) alasan.push(c.nonKbmDzuhur && c.nonKbmDzuhur(jenis, tgl) ? 'Hari Non-KBM: Sholat Dzuhur tidak dilaksanakan' : 'Hari itu bukan jadwal Sholat ' + nm);
         const ms = Number(ci.atMs) || Date.parse(ci.at);
         if (!(ms > 0)) alasan.push('Jam check-in tidak terbaca');
         else {
@@ -207,6 +207,8 @@
       return Promise.all(kelasList.map(k => db.ref('siswa').orderByChild('kelas').equalTo(k).once('value').then(sn => { const arr = []; sn.forEach(ch => { const v = ch.val() || {}; if (v.aktif === false) return; arr.push({ key: ch.key, name: v.name || ch.key, masuk: honorSiswaMasuk(v) }); }); return [k, arr]; })))
         .then(pasangan => { const peta = {}; pasangan.forEach(x => { peta[x[0]] = x[1]; }); return simpan(peta); });
     }
+    // v8.679: hari Non-KBM (Kalender Akademik) Sholat Dzuhur tidak dilaksanakan -> bukan hari honor Dzuhur. Dhuha tetap berjalan.
+    function honorDzuhurNonKbm(jenis, tgl) { return jenis === 'sholat_dzuhur' && typeof hariNonKbmSinkron === 'function' && !!hariNonKbmSinkron(tgl); }
     function honorSholatMuat(ym) {
       const entry = honorSholatCache[ym];
       const selesai = (err, hasil) => {
@@ -217,7 +219,7 @@
       };
       try {
         const religiLama = (allReligiAttendance || []).filter(r => r && r.tanggal && r.tanggal.slice(0, 7) === ym && sesuaiTahunAjaranTermasukDataLama(r));
-        const c = { ym, religiLama, checkins: {}, koreksi: {}, hadirSiswa: {}, pengisi: {}, pengisiSiswa: {}, siswaWajib: {}, jenisType: honorSholatJenisType, hariOk: (j, t) => v4HariDiizinkanSholat(j, t) };
+        const c = { ym, religiLama, checkins: {}, koreksi: {}, hadirSiswa: {}, pengisi: {}, pengisiSiswa: {}, siswaWajib: {}, jenisType: honorSholatJenisType, hariOk: (j, t) => v4HariDiizinkanSholat(j, t) && !honorDzuhurNonKbm(j, t), nonKbmDzuhur: honorDzuhurNonKbm };
         if (ym + '-31' < HONOR_SHOLAT_MULAI_CHECKIN) return selesai(null, honorSholatHitung(c));   // bulan lama: murni Absen Religi lama
         if (typeof db === 'undefined' || !db || !navigator.onLine) return selesai(new Error('Butuh koneksi internet untuk memeriksa check-in petugas dan kelengkapan absensi siswa sholat.'));
         if (!(V4.activityTypes || []).length) { if (typeof v4LoadCore === 'function') v4LoadCore(); return selesai(new Error('Data Amalan Yaumiyah belum termuat. Coba lagi sebentar lagi.')); }
@@ -248,8 +250,10 @@
             if (r.recordedBy) { const pj = c.pengisi[j] || (c.pengisi[j] = {}); (pj[tgl] || (pj[tgl] = new Set())).add(String(r.recordedBy)); }   // penanda untuk Admin (Rekap Petugas QR)
           });
         })))));
+        const bacaKal = new Promise(res => { if (typeof ensureLazyDatasets === 'function') ensureLazyDatasets(['kalenderAkademik'], res); else res(); })   // hari Non-KBM butuh Kalender Akademik
+          .then(() => { if (typeof lazyLoadedSet !== 'undefined' && !lazyLoadedSet.has('kalenderAkademik')) throw new Error('Kalender Akademik belum termuat, sehingga hari Non-KBM (tanpa Sholat Dzuhur) belum bisa dikenali.'); });
         const batas = new Promise((_, tolak) => setTimeout(() => tolak(new Error('Server belum merespons.')), 30000));
-        Promise.race([Promise.all([bacaCi, bacaKor, bacaSiswa, bacaAbsen]), batas])
+        Promise.race([Promise.all([bacaCi, bacaKor, bacaSiswa, bacaAbsen, bacaKal]), batas])
           .then(() => selesai(null, honorSholatHitung(c)))
           .catch(err => selesai(/permission/i.test((err && err.message) || '') ? new Error('Akses baca ditolak oleh Rules Firebase (activity_checkin_v4 / honor_koreksi_sholat / activity_attendance_v4 / siswa). Minta Admin memasang Rules terbaru.') : err));
       } catch (e) { selesai(e); }
@@ -807,12 +811,12 @@
       if (!daftar || !daftar.length) return '';
       const urut = daftar.slice().sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)) || String(a.guru).localeCompare(String(b.guru), 'id'));
       const jmlPot = urut.filter(e => e.potongPersen > 0).length;
-      let h = `<details ${tampilkanNama ? 'open ' : ''}style="margin-top:14px;background:#f0fdf4;border-radius:10px;padding:10px;border:1px solid #86efac;"><summary style="font-weight:700;cursor:pointer;color:#166534;font-size:13px;">📅 Rincian Honor Hari Non-KBM (${urut.length} hari${jmlPot ? ', ' + jmlPot + ' kena potongan' : ''})</summary><div style="margin-top:8px;overflow-x:auto;"><table style="font-size:12px;"><thead><tr><th>Tanggal</th>${tampilkanNama ? '<th>Guru</th>' : ''}<th>Honor penuh</th><th>Pulang awal</th><th>Potongan</th><th>Honor</th></tr></thead><tbody>`;
+      let h = `<details ${tampilkanNama ? 'open ' : ''}style="margin-top:14px;background:#f0fdf4;border-radius:10px;padding:10px;border:1px solid #86efac;"><summary style="font-weight:700;cursor:pointer;color:#166534;font-size:13px;">📅 Rincian Honor Hari Non-KBM (${urut.length} hari${jmlPot ? ', ' + jmlPot + ' kena potongan' : ''}${urut.filter(e => (e.koreksiJenis || []).length).length ? ', ' + urut.filter(e => (e.koreksiJenis || []).length).length + ' dikoreksi Admin' : ''})</summary><div style="margin-top:8px;overflow-x:auto;"><table style="font-size:12px;"><thead><tr><th>Tanggal</th>${tampilkanNama ? '<th>Guru</th>' : ''}<th>Honor penuh</th><th>Pulang awal</th><th>Potongan</th><th>Honor</th><th>Keterangan</th></tr></thead><tbody>`;
       urut.forEach(e => {
         const ket = e.awalMenit > 0 ? (e.awalMenit + ' menit' + (e.potongPersen ? '' : ' (toleransi)')) : '-';
-        h += `<tr><td>${escapeHtml(e.tanggal)}</td>${tampilkanNama ? '<td>' + escapeHtml(e.guru) + '</td>' : ''}<td>Rp ${Number(e.nominal || e.honor).toLocaleString('id-ID')}</td><td>${ket}</td><td>${e.potongPersen ? e.potongPersen + '%' : '-'}</td><td>Rp ${e.honor.toLocaleString('id-ID')}</td></tr>`;
+        h += `<tr><td>${escapeHtml(e.tanggal)}</td>${tampilkanNama ? '<td>' + escapeHtml(e.guru) + '</td>' : ''}<td>Rp ${Number(e.nominal || e.honor).toLocaleString('id-ID')}</td><td>${ket}</td><td>${e.potongPersen ? e.potongPersen + '%' : '-'}</td><td>Rp ${e.honor.toLocaleString('id-ID')}</td><td>${(e.koreksiJenis || []).length ? '<span title="' + escapeHtml(e.koreksiCatatan || '') + '" style="color:#b45309;font-weight:600;">✏️ ' + escapeHtml(e.koreksiJenis.join(' & ')) + ' dikoreksi Admin</span>' + (e.koreksiCatatan ? '<br><span class="text-muted" style="font-size:11px;">' + escapeHtml(e.koreksiCatatan) + '</span>' : '') : '-'}</td></tr>`;
       });
-      return h + `</tbody></table><p class="text-muted" style="font-size:11px;margin:6px 0 0;">Potongan hanya bila Pulang sebelum jam mulai Absen Pulang agenda Non-KBM: 1 menit = 1%, sampai ${HONOR_NONKBM_TOLERANSI_MENIT} menit bebas. Tanpa absen Pulang tidak dipotong.</p></div></details>`;
+      return h + `</tbody></table><p class="text-muted" style="font-size:11px;margin:6px 0 0;">Potongan hanya bila Pulang sebelum jam mulai Absen Pulang agenda Non-KBM: 1 menit = 1%, sampai ${HONOR_NONKBM_TOLERANSI_MENIT} menit bebas. Tanpa absen Pulang tidak dipotong. Baris bertanda ✏️ memuat absen Datang/Pulang hasil koreksi Admin: potongan pulang awal dihitung dari catatan scan, jadi jam Pulang hasil koreksi tidak dipotong.</p></div></details>`;
     }
     function honorNonKbmEvents(year, month) {
       try {
@@ -839,6 +843,14 @@
         // ("Pulang lebih awal N menit dari jadwal") yang dicatat saat scan. 1 menit = 1%, 5 menit pertama bebas (toleransi), maks 100%.
         // Guru yang tidak absen Pulang TIDAK dipotong honor (dampaknya tetap di skor KPI).
         const pulangAwal = {};
+        // v8.679: catatan hasil koreksi Admin (metode 'manual_admin' dari Koreksi Absen Guru, atau dikoreksi:true dari Kelola Absen Guru) pada Datang/Pulang hari Non-KBM, untuk penanda di tabel rincian.
+        const koreksiAdmin = {};
+        (allTeacherAttendance || []).forEach(a => {
+          if (!a || (a.type !== 'Datang' && a.type !== 'Pulang') || !(a.metode === 'manual_admin' || a.dikoreksi === true || a.catatanKoreksi) || !hari[a.tanggal]) return;
+          const id = resolve(a.guruKey, a.guru) + '|' + a.tanggal, k = koreksiAdmin[id] || (koreksiAdmin[id] = { jenis: [], catatan: [] });
+          if (!k.jenis.includes(a.type)) k.jenis.push(a.type);
+          if (a.catatanKoreksi) k.catatan.push(a.type + ': ' + String(a.catatanKoreksi));
+        });
         (allTeacherAttendance || []).forEach(a => {
           if (!a || a.type !== 'Pulang' || !hari[a.tanggal] || !jamMulai[a.tanggal]) return;
           const m = /Pulang lebih awal (\d+) menit/i.exec(String(a.keterangan || '')); if (!m) return;
@@ -850,7 +862,7 @@
           if (g && g.role !== 'guru' && g.role !== 'wali_kelas') return;   // hanya guru & wali kelas
           const gk = resolve(a.guruKey, a.guru), id = gk + '|' + a.tanggal; if (sudah[id]) return; sudah[id] = 1;
           const awal = pulangAwal[id] || 0, persen = awal > HONOR_NONKBM_TOLERANSI_MENIT ? Math.min(100, awal) : 0;
-          out.push({ guruKey: a.guruKey, guru: a.guru, tanggal: a.tanggal, honor: Math.round(hari[a.tanggal] * (100 - persen) / 100), nominal: hari[a.tanggal], awalMenit: awal, potongPersen: persen, jamMulai: jamMulai[a.tanggal], nama: 'Hari Non-KBM' });
+          out.push({ guruKey: a.guruKey, guru: a.guru, tanggal: a.tanggal, honor: Math.round(hari[a.tanggal] * (100 - persen) / 100), nominal: hari[a.tanggal], awalMenit: awal, potongPersen: persen, jamMulai: jamMulai[a.tanggal], nama: 'Hari Non-KBM', koreksiJenis: (koreksiAdmin[id] || {}).jenis || [], koreksiCatatan: ((koreksiAdmin[id] || {}).catatan || []).join(' | ') });
         });
         return out;
       } catch (e) { console.warn('[honor] honorNonKbmEvents', e); return []; }

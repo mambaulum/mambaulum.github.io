@@ -932,7 +932,7 @@
           (k.jenis === 'libur' ? rentangLibur : rentangNonKbm).push([m, a]);
         });
         const dalamRentang = (daftar, t) => daftar.some(r => t >= r[0] && t <= r[1]);
-        const hariNonKbmOrtu = t => /^\d{4}-\d{2}-\d{2}$/.test(t || '') && new Date(t + 'T00:00:00Z').getUTCDay() !== 0 && !dalamRentang(rentangLibur, t) && dalamRentang(rentangNonKbm, t);
+        const hariNonKbmOrtu = t => /^\d{4}-\d{2}-\d{2}$/.test(t || '') && (new Date(t + 'T00:00:00Z').getUTCDay() === 0 || dalamRentang(rentangLibur, t) || dalamRentang(rentangNonKbm, t));   // v8.680: Non-KBM, libur, dan Minggu sama-sama tidak dihitung (sama dengan raport/KPI/dashboard)
         absenSnap.forEach(c => {
           const rec = c.val();
           const bln = rec && rec.tanggal ? String(rec.tanggal).slice(0, 7) : '';
