@@ -1,5 +1,5 @@
 // ============================================================
-// EKSPOR KE RDM -- js/ekspor-rdm.js   (v8.682)
+// EKSPOR KE RDM -- js/ekspor-rdm.js   (v8.683)
 // Dimuat SESUDAH js/app.js dan js/nilai-harian.js. Tidak menulis apa pun ke Firebase (hanya membaca),
 // jadi Rules Firebase TIDAK berubah.
 //
@@ -199,7 +199,11 @@
         });
         resolve({ siswa: siswa, nilai: nilai, pas: pas });
       }
-      try { if (typeof reloadDataset === 'function') { reloadDataset('grades', baca); setTimeout(baca, 8000); } else baca(); } catch (e) { baca(); }
+      // Ambil nilai terbaru TANPA merender ulang tabel. reloadDataset() merender ulang, sehingga panel ini ikut disembunyikan.
+      try {
+        if (typeof DATASET_LOADERS !== 'undefined' && navigator.onLine !== false) { DATASET_LOADERS.grades().then(baca, baca); setTimeout(baca, 8000); }
+        else baca();
+      } catch (e) { baca(); }
     });
   }
   // Materi awal per NH = judul kolom pertama di Catatan Nilai Harian (bila sudah diganti dari judul bawaan "Penilaian N")

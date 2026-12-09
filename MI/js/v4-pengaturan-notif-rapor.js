@@ -790,7 +790,7 @@
     // Hasilnya hanya DRAF di kotak teks (Admin tetap bisa mengedit sebelum Simpan). Baris yang sudah terisi tidak ditimpa.
     // Sumber: journal (status disetujui, kelas+mapel+semester sama, ambil dari kolom "activity") dan materi_belajar (kolom "judul").
     const V4_TOPIK_MAKS_ITEM=4, V4_TOPIK_MAKS_HURUF=200;
-    function v4NormMapel(x){return String(x||'').toLowerCase().replace(/\s+/g,' ').trim();}
+    function v4NormMapel(x){return typeof normMapel==='function'?normMapel(x):String(x||'').toLowerCase().replace(/\s+/g,' ').trim();}
     function v4TopikHurufKecil(t){return (t.length>1&&t[1]===t[1].toUpperCase()&&t[1]!==t[1].toLowerCase())?t:t.charAt(0).toLowerCase()+t.slice(1);}
     function v4TopikDariKegiatan(teks){
       let t=String(teks||'').replace(/\s+/g,' ').trim();
@@ -849,9 +849,22 @@
       const semester=currentSemesterAktif,tahun=currentTahunAjaran;
       const kelasList=[...new Set((allSiswa||[]).map(x=>x.kelas).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'id'));
       const peta=Object.assign({},M.capaianTopik||{});
+      // v8.684: daftar mapel = mapel yang sudah ada nilainya + mapel dari Jurnal/Materi semester ini + yang topiknya sudah tersimpan,
+      // supaya topik bisa diisi SEBELUM nilai masuk. Nama dari Jurnal/Materi disamakan dengan daftar mapel di halaman Nilai.
+      const resmi=new Map();
+      try{
+        const d=document.createElement('select');d.innerHTML=typeof daftarMapelNilaiAsli==='function'?daftarMapelNilaiAsli():'';
+        d.querySelectorAll('option').forEach(o=>{const v=String(o.value||'').trim();if(v)resmi.set(v4NormMapel(v),v);});
+      }catch(e){}
       const mapelKelas=kelas=>{
         const keys=new Set((allSiswa||[]).filter(x=>x.kelas===kelas).map(x=>x.key));
-        return [...new Set((allGrades||[]).filter(g=>keys.has(g.siswaKey)&&(!g.semester||g.semester===semester)).map(g=>String(g.subject||'').trim()).filter(Boolean))];
+        const daftar=[...new Set((allGrades||[]).filter(g=>keys.has(g.siswaKey)&&(!g.semester||g.semester===semester)).map(g=>String(g.subject||'').trim()).filter(Boolean))];
+        const sudah=new Set(daftar.map(v4NormMapel));
+        const tambah=nama=>{const nm=v4NormMapel(nama),baku=resmi.get(nm);if(baku&&!sudah.has(nm)){sudah.add(nm);daftar.push(baku);}};
+        (typeof allJournals!=='undefined'&&allJournals||[]).forEach(j=>{if(j&&j.kelas===kelas&&(!j.status||j.status==='approved')&&v4SemesterDariTanggal(j.tanggal)===semester)tambah(j.subject);});
+        (typeof allMateri!=='undefined'&&allMateri||[]).forEach(m=>{if(m&&m.kelas===kelas&&v4SemesterDariTanggal(m.tanggal)===semester)tambah(m.mapel);});
+        resmi.forEach(baku=>{if(peta[v4RaporTopikKey(kelas,semester,baku)])tambah(baku);});
+        return daftar;
       };
       const ov=document.createElement('div');ov.id='v4FormatRaporModal';
       ov.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:16px;';
@@ -868,7 +881,7 @@
         +'<label style="display:flex;gap:6px;align-items:flex-start;margin-top:6px;font-size:12px;"><input type="checkbox" id="frOtoTimpa" style="margin-top:2px;"><span>Timpa juga topik yang sudah terisi (berguna di tahun ajaran baru: topik tahun lalu tersimpan dengan kunci yang sama). Topik tetap tidak berubah bila tidak ada bahan baru.</span></label>'
         +'<div id="frOtoLapor" style="display:none;margin-top:6px;padding:8px 10px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:12px;"></div>'
         +'<textarea id="frTopik" class="field" rows="10" style="margin-top:6px;font-family:monospace;font-size:12px;"></textarea>'
-        +'<p class="v4-muted" style="margin-top:6px;">Satu mapel per baris: <b>Nama Mapel = topik</b>. Nama mapel harus persis sama dengan yang ada di nilai. Hasil di raport: "Menunjukkan penguasaan yang baik dalam <i>topik</i>." Baris tanpa topik memakai nama mapel.<br><b>Capaian berbeda tiap siswa:</b> tulis topik dipisah titik koma urut sesuai NH, mis. <code>Fikih = Wudhu ; Sholat ; Puasa</code> (topik 1 = NH1, topik 2 = NH2, topik 3 = NH3). Topik yang NH-nya tinggi disebut "dikuasai", yang rendah "perlu bimbingan".</p>'
+        +'<p class="v4-muted" style="margin-top:6px;">Satu mapel per baris: <b>Nama Mapel = topik</b>. Nama mapel jangan diubah. Hasil di raport: "Menunjukkan penguasaan yang baik dalam <i>topik</i>." Baris tanpa topik memakai nama mapel.<br><b>Capaian berbeda tiap siswa:</b> tulis topik dipisah titik koma urut sesuai NH, mis. <code>Fikih = Wudhu ; Sholat ; Puasa</code> (topik 1 = NH1, topik 2 = NH2, topik 3 = NH3). Topik yang NH-nya tinggi disebut "dikuasai", yang rendah "perlu bimbingan".</p>'
         +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;"><button class="btn btn-soft" id="frBatal" type="button">Batal</button><button class="btn btn-success" id="frSimpan" type="button">💾 Simpan</button></div></div>';
       document.body.appendChild(ov);
       const $=id=>document.getElementById(id);
@@ -911,7 +924,7 @@
           if(!x.r.tanpa.length&&!x.r.asing.length)return;
           h+='<div style="margin-bottom:6px;"><b>'+v4Safe(x.kelas)+'</b>'
             +(x.r.tanpa.length?'<br>Belum ada bahan topik: '+x.r.tanpa.map(v4Safe).join(', '):'')
-            +(x.r.asing.length?'<br>Ada di jurnal/materi tetapi namanya tidak cocok dengan mapel di nilai: '+x.r.asing.map(v4Safe).join(', '):'')+'</div>';
+            +(x.r.asing.length?'<br>Ada di jurnal/materi tetapi namanya tidak ada di daftar mapel Nilai: '+x.r.asing.map(v4Safe).join(', '):'')+'</div>';
         });
         if(!h){box.style.display='none';box.innerHTML='';return;}
         box.innerHTML='<b>⚠️ Perlu dicek</b><div style="margin-top:4px;">'+h+'</div><div class="v4-muted" style="margin-top:2px;">Kalau namanya hanya beda penulisan, samakan nama mapel di jurnal/nilai, atau isi topiknya manual.</div>';
