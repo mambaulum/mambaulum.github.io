@@ -1,5 +1,5 @@
 // ============================================================
-// EKSPOR KE RDM -- js/ekspor-rdm.js   (v8.683)
+// EKSPOR KE RDM -- js/ekspor-rdm.js   (v8.685)
 // Dimuat SESUDAH js/app.js dan js/nilai-harian.js. Tidak menulis apa pun ke Firebase (hanya membaca),
 // jadi Rules Firebase TIDAK berubah.
 //
@@ -231,21 +231,67 @@
     } catch (e) { return Promise.resolve(null); }
   }
 
+  // v8.685: simpanan di perangkat ini (Materi yang diketik + tanda sudah diekspor). Tidak menulis ke Firebase.
+  function baca(k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } }
+  function tulis(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function kunci(c) { return [c.ta, c.kelas, c.mapel, c.sem].join('|'); }
+  // Topik dari Format Raport: "A ; B ; C" -> NH1, NH2, NH3; tanpa titik koma dipakai untuk semua komponen.
+  function topikRapor(c) {
+    try {
+      var t = String((MADRASAH.capaianTopik || {})[v4RaporTopikKey(c.kelas, c.sem, c.mapel)] || '').trim(); if (!t) return {};
+      if (t.indexOf(';') < 0) return { h1: t, h2: t, h3: t, mid: t };
+      var a = t.split(';').map(function (x) { return x.trim(); });
+      return { h1: a[0] || '', h2: a[1] || '', h3: a[2] || '', mid: a.filter(Boolean).join(', ') };
+    } catch (e) { return {}; }
+  }
+  function status() {
+    var c = konteks(); if (!c) return;
+    var w = el('rdmPanel');
+    if (!w) { w = document.createElement('div'); w.id = 'rdmPanel'; w.className = 'nh-wrap'; el('gradesContainer').insertAdjacentElement('afterend', w); }
+    panel = null; w.style.display = '';
+    var norm = typeof normMapel === 'function' ? normMapel : namaNorm, sudah = baca('rdm_ekspor'), kelas = {};
+    (allSiswa || []).forEach(function (s) { if (s.kelas && kelasDiizinkanNilai(s.kelas)) (kelas[s.kelas] = kelas[s.kelas] || []).push(s); });
+    var h = '';
+    Object.keys(kelas).sort().forEach(function (k) {
+      var ada = {}, mapel = {}; kelas[k].forEach(function (s) { ada[s.key] = true; });
+      (allGrades || []).forEach(function (x) {
+        if (!x || !x.data || !ada[x.siswaKey] || x.semester !== c.sem || !x.subject) return;
+        try { if (!sesuaiTahunAjaranTermasukDataLama(x)) return; } catch (e) {}
+        var m = mapel[norm(x.subject)] = mapel[norm(x.subject)] || { nama: x.subject, siswa: {} };
+        var d = x.data;
+        if ([d.h1, d.h2, d.h3].some(function (v) { return angka(v) !== null; }) && angka(d.mid) !== null && angka(d.pas) !== null) m.siswa[x.siswaKey] = true;
+      });
+      (typeof allJadwal !== 'undefined' && allJadwal || []).forEach(function (j) { if (j && j.kelas === k && j.mapel && !mapel[norm(j.mapel)]) mapel[norm(j.mapel)] = { nama: j.mapel, siswa: {} }; });
+      var baris = Object.keys(mapel).map(function (n) { return mapel[n]; }).filter(function (m) { return mapelDiizinkanNilai(k, m.nama); })
+        .sort(function (a, b) { return a.nama.localeCompare(b.nama, 'id'); })
+        .map(function (m) {
+          var n = Object.keys(m.siswa).length, total = kelas[k].length, e = {};
+          Object.keys(sudah).forEach(function (kk) { var p = kk.split('|'); if (p[0] === c.ta && p[1] === k && p[3] === c.sem && norm(p[2]) === norm(m.nama)) e = sudah[kk]; });
+          return '<div style="padding:6px 0;border-bottom:1px solid rgba(128,128,128,.2);"><b>' + esc(m.nama) + '</b><br><small>' + (n >= total ? '✅ Nilai lengkap' : '⏳ Lengkap ' + n + ' dari ' + total + ' siswa') +
+            ' · Sumatif: ' + (e.sum ? 'diekspor ' + esc(e.sum) : 'belum') + ' · SAS: ' + (e.sas ? 'diekspor ' + esc(e.sas) : 'belum') + '</small></div>';
+        }).join('');
+      if (baris) h += '<h4 style="margin:12px 0 2px;">' + esc(k) + '</h4>' + baris;
+    });
+    w.innerHTML = '<div style="display:flex;justify-content:space-between;gap:8px;"><b>📋 Status RDM · ' + esc(c.sem) + '</b><button type="button" class="btn btn-soft" id="rdmTutup">Tutup</button></div>' +
+      '<p class="text-muted" style="font-size:12px;">Tanda “diekspor” hanya tercatat di perangkat dan browser ini, dan belum berarti sudah diupload ke RDM.</p>' + (h || '<p>Belum ada data.</p>');
+  }
+
   function rataKomponen(kode) {
     var v = Object.keys(panel.nilai[kode]).map(function (k) { return panel.nilai[kode][k]; });
     return v.length ? Math.round(v.reduce(function (a, b) { return a + b; }, 0) / v.length * 10) / 10 : null;
   }
   function gambar() {
     var w = el('rdmPanel'); if (!w || !panel) return;
-    var baris = panel.lm.map(function (l, i) {
-      return '<tr><td><input type="checkbox" data-pakai="' + l.kode + '"' + (l.pakai ? ' checked' : '') + (l.ada ? '' : ' disabled') + '></td>' +
-        '<td><b>' + l.label + '</b><div class="text-muted" style="font-size:11px;">' + (l.ada ? l.terisi + ' / ' + panel.siswa.length + ' siswa, rata-rata ' + String(rataKomponen(l.kode)).replace('.', ',') : 'belum ada nilai') + '</div></td>' +
-        '<td style="min-width:220px;"><input class="field" data-materi="' + l.kode + '" maxlength="300" value="' + esc(l.materi) + '" placeholder="Topik materi, mis. Gerak lokomotor"' + (l.ada ? '' : ' disabled') + '>' + (l.sumber ? '<div class="text-muted" style="font-size:11px;">Isi awal dari ' + l.sumber + '</div>' : '') + '</td></tr>';
+    var baris = panel.lm.map(function (l) {
+      return '<div style="padding:8px 0;border-bottom:1px solid rgba(128,128,128,.2);"><label style="display:flex;gap:8px;align-items:center;"><input type="checkbox" data-pakai="' + l.kode + '"' + (l.pakai ? ' checked' : '') + (l.ada ? '' : ' disabled') + '><b>' + l.label + '</b>' +
+        '<small class="text-muted">' + (l.ada ? l.terisi + '/' + panel.siswa.length + ' siswa, rata-rata ' + String(rataKomponen(l.kode)).replace('.', ',') : 'belum ada nilai') + '</small></label>' +
+        '<textarea class="field" rows="2" style="width:100%;margin-top:4px;" data-materi="' + l.kode + '" maxlength="300" placeholder="Ketik materi, diawali kata kerja"' + (l.ada ? '' : ' disabled') + '>' + esc(l.materi) + '</textarea>' +
+        (l.sumber ? '<small class="text-muted">Isi awal dari ' + l.sumber + '</small>' : '') + '</div>';
     }).join('');
     w.innerHTML =
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><b>📤 Ekspor ke RDM — ' + esc(panel.c.kelas) + ' · ' + esc(panel.c.mapel) + ' · ' + esc(panel.c.sem) + '</b><button type="button" class="btn btn-soft" id="rdmTutup">Tutup</button></div>' +
       '<p class="text-muted" style="font-size:12px;margin:8px 0;">Langkah: (1) di RDM buka halaman Nilai Sumatif / SAS kelas ini, klik <b>Upload &gt; Template</b> dan simpan berkasnya; (2) unggah template itu di bawah; (3) unduh berkas hasilnya, lalu upload ke RDM. Pakai template <b>kosong</b>. Di RDM menu Bobot harus <b>Sumatif 7 : SAS 3</b>.</p>' +
-      '<div class="nh-scroll" style="max-height:none;"><table class="nh-tbl"><thead><tr><th style="width:36px;"></th><th>Komponen → LM</th><th>Materi (topik; tampil setelah “dalam” di rapor)</th></tr></thead><tbody>' + baris + '</tbody></table></div>' +
+      baris +
       '<p class="text-muted" style="font-size:11px;margin:6px 0;">Komponen yang dicentang menjadi LM 1, 2, 3, … berurutan. KKTP (nilai batas) diatur di RDM, tidak lewat berkas.</p>' +
       '<div class="nh-bar"><label class="btn btn-success" style="cursor:pointer;margin:0;">📂 Template Sumatif dari RDM<input type="file" id="rdmFileSum" accept=".xlsx" style="display:none;"></label>' +
       '<label class="btn btn-success" style="cursor:pointer;margin:0;">📂 Template SAS dari RDM<input type="file" id="rdmFileSas" accept=".xlsx" style="display:none;"></label></div>' +
@@ -298,6 +344,7 @@
         out.innerHTML = peringatanSiswa() + ringkasLaporan(hasil.laporan, judul);
       }
       unduh(hasil.buffer, nama);
+      var ek = baca('rdm_ekspor'), kk = kunci(c); ek[kk] = ek[kk] || {}; ek[kk][jenis] = new Date().toLocaleDateString('id-ID'); tulis('rdm_ekspor', ek);
       try { if (typeof addLog === 'function') addLog('ekspor_rdm', jenis + ' ' + c.kelas + ' - ' + c.mapel); } catch (e) {}
     }).catch(function (e) { out.innerHTML = '<p style="color:#b91c1c;">❌ ' + esc(e.message || e) + '</p>'; });
   }
@@ -309,10 +356,12 @@
     w.style.display = ''; w.innerHTML = '<p class="text-muted">⏳ Memuat nilai…</p>';
     muatNilai(c).then(function (d) {
       return Promise.all([atpTopik(c), Promise.all(KOMPONEN.map(function (k) { return judulAwal(c, k[0]); }))]).then(function (r) {
-        var atp = r[0] || {}, judul = r[1];
+        var atp = r[0] || {}, judul = r[1], simpan = baca('rdm_materi')[kunci(c)] || {}, rapor = topikRapor(c);
         panel = { c: c, siswa: d.siswa, nilai: d.nilai, pas: d.pas, lm: KOMPONEN.map(function (k, i) {
           var n = Object.keys(d.nilai[k[0]]).length, dariAtp = atp[k[0]] || '';
-          return { kode: k[0], label: k[1], materi: dariAtp || judul[i] || '', sumber: dariAtp ? 'ATP' : (judul[i] ? 'catatan nilai harian' : ''), ada: n > 0, terisi: n, pakai: n > 0 };
+          var cat = k[0] === 'mid' ? '' : judul[i];
+          var pilih = [[simpan[k[0]], 'ketikan tersimpan'], [rapor[k[0]], 'Format Raport'], [dariAtp, 'ATP'], [cat, 'catatan nilai harian']].filter(function (x) { return x[0]; })[0] || ['', ''];
+          return { kode: k[0], label: k[1], materi: pilih[0], sumber: pilih[1], ada: n > 0, terisi: n, pakai: n > 0 };
         }) };
         gambar();
       });
@@ -329,6 +378,10 @@
     b.id = 'rdmBtn'; b.type = 'button'; b.className = 'btn btn-soft'; b.style.cssText = 'margin-top:12px;margin-left:8px;'; b.textContent = '📤 Ekspor ke RDM';
     b.addEventListener('click', buka);
     cont.appendChild(b);
+    var s2 = document.createElement('button');
+    s2.type = 'button'; s2.className = 'btn btn-soft'; s2.style.cssText = b.style.cssText; s2.textContent = '📋 Status RDM';
+    s2.addEventListener('click', status);
+    cont.appendChild(s2);
   }
   function mulai() {
     var cont = el('gradesContainer'); if (!cont) return;
@@ -342,6 +395,7 @@
     document.addEventListener('input', function (e) {
       var t = e.target; if (!t || !panel || !t.dataset || !t.dataset.materi || !t.closest || !t.closest('#rdmPanel')) return;
       panel.lm.forEach(function (l) { if (l.kode === t.dataset.materi) l.materi = t.value; });
+      var semua = baca('rdm_materi'), k = kunci(panel.c); semua[k] = semua[k] || {}; semua[k][t.dataset.materi] = t.value; tulis('rdm_materi', semua);
     });
     document.addEventListener('click', function (e) {
       if (e.target && e.target.id === 'rdmTutup') { var w = el('rdmPanel'); if (w) { w.style.display = 'none'; w.innerHTML = ''; } panel = null; }
