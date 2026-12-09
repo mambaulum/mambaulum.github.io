@@ -1,6 +1,6 @@
 {
-  "appVersion": "v8.681",
-  "disimpan": "2026-12-09T01:10:33.902Z",
+  "appVersion": "v8.682",
+  "disimpan": "2026-12-09T02:39:59.880Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
@@ -63,8 +63,8 @@
       "hash": "5e88bdbcedde88a3a747e92ecfd64c204ac4d92c"
     },
     "js/app.js": {
-      "v": "v=184",
-      "hash": "c53427de2e9a63e23e8825e05e26ab94b66dfbde"
+      "v": "v=185",
+      "hash": "308626ff3d741d713d4d6ef5ca36d827a810782a"
     },
     "js/portal-ortu.js": {
       "v": "v=54",
@@ -169,6 +169,10 @@
     "js/nilai-harian.js": {
       "v": "v=9",
       "hash": "40c0456c32c9adcb9b445a60ed0dbadac0c9a4ca"
+    },
+    "js/ekspor-rdm.js": {
+      "v": "v=1",
+      "hash": "83a6194f0883ed9cf3f56e41c5b2eb9b486516e5"
     },
     "js/riwayat-login-ortu.js": {
       "v": "v=7",
