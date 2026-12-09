@@ -1,6 +1,6 @@
 {
-  "appVersion": "v8.676",
-  "disimpan": "2026-12-08T01:49:53.199Z",
+  "appVersion": "v8.678",
+  "disimpan": "2026-12-09T00:49:00.445Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
@@ -63,8 +63,8 @@
       "hash": "5e88bdbcedde88a3a747e92ecfd64c204ac4d92c"
     },
     "js/app.js": {
-      "v": "v=183",
-      "hash": "1fc906c53cab146efd9f09a6a5e0d5f12b098910"
+      "v": "v=184",
+      "hash": "c53427de2e9a63e23e8825e05e26ab94b66dfbde"
     },
     "js/portal-ortu.js": {
       "v": "v=53",
@@ -99,12 +99,12 @@
       "hash": "a164f9f731400efe2cdd19f69d303c0cd8ffbd90"
     },
     "js/laporan-rekap.js": {
-      "v": "v=6",
-      "hash": "49852dbf8622283ee167d2f8b0b885b56fa735c4"
+      "v": "v=7",
+      "hash": "fbbd6a70b1a7b3e41355ecb4c8abfb3225ea43d9"
     },
     "js/honor-guru.js": {
-      "v": "v=35",
-      "hash": "0779e380f64b4fdd98ccba0404f0c8cac46e2edc"
+      "v": "v=36",
+      "hash": "94aded3130ecc73a36cf4a80b58687cbb927a8db"
     },
     "js/honor-kebersihan.js": {
       "v": "v=3",
@@ -123,8 +123,8 @@
       "hash": "5b287347766f53f58c638ac00a0af5526f8ab4a1"
     },
     "js/v4-pengaturan-notif-rapor.js": {
-      "v": "v=30",
-      "hash": "2c07bbe94390e21f7eb90e948feb31328923874e"
+      "v": "v=31",
+      "hash": "22a0ccd0a3473dfa76501d75f5810489016f8ab5"
     },
     "js/rekap-nilai.js": {
       "v": "v=8",
@@ -147,8 +147,8 @@
       "hash": "5dd402f3971b41a4e9c813c3661d0f27bdb980a0"
     },
     "js/kpi.js": {
-      "v": "v=33",
-      "hash": "dfa9183066db80c075a7717d48a909d8ac5bd63b"
+      "v": "v=34",
+      "hash": "4dedfa3788c046cf4973f5a1516a8fe78a57e1c8"
     },
     "js/docx-mini.js": {
       "v": "v=1",
