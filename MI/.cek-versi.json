@@ -1,6 +1,6 @@
 {
-  "appVersion": "v8.682",
-  "disimpan": "2026-12-09T02:39:59.880Z",
+  "appVersion": "v8.684",
+  "disimpan": "2026-12-09T03:01:12.446Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
@@ -123,8 +123,8 @@
       "hash": "5b287347766f53f58c638ac00a0af5526f8ab4a1"
     },
     "js/v4-pengaturan-notif-rapor.js": {
-      "v": "v=31",
-      "hash": "22a0ccd0a3473dfa76501d75f5810489016f8ab5"
+      "v": "v=32",
+      "hash": "3184672eb9277be2417d3a32a1b1ea94d0c3dc6d"
     },
     "js/rekap-nilai.js": {
       "v": "v=8",
@@ -171,8 +171,8 @@
       "hash": "40c0456c32c9adcb9b445a60ed0dbadac0c9a4ca"
     },
     "js/ekspor-rdm.js": {
-      "v": "v=1",
-      "hash": "83a6194f0883ed9cf3f56e41c5b2eb9b486516e5"
+      "v": "v=2",
+      "hash": "6b370cf455924077efa2d6755a518de2d5dd2e69"
     },
     "js/riwayat-login-ortu.js": {
       "v": "v=7",
