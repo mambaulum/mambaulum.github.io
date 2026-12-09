@@ -333,7 +333,7 @@
       const r={H:0,S:0,I:0,A:0,total:0};
       (allAttendance||[]).forEach(a=>{
         if(!a||a.kelas!==st.kelas||!sesuaiTahunAjaranTermasukDataLama(a))return;
-        if(typeof hariNonKbmSinkron==='function'&&hariNonKbmSinkron(a.tanggal))return;
+        if((typeof hariNonKbmSinkron==='function'&&hariNonKbmSinkron(a.tanggal))||(typeof hariLiburSinkron==='function'&&hariLiburSinkron(a.tanggal)))return;
         if(v4SemesterDariTanggal(a.tanggal)!==currentSemesterAktif)return;
         const s=a.data&&a.data[st.key];
         if(typeof s==='string'&&['H','S','I','A'].includes(s)){r[s]++;r.total++;}

@@ -792,6 +792,16 @@
     // Libur menang bila bertumpuk; entri Non-KBM yang tumpang tindih dipakai nominal terbesar (tidak dobel). Hari Minggu tidak dihitung.
     let _nonKbmKalenderDicoba = false;
     const HONOR_NONKBM_TOLERANSI_MENIT = 5;   // pulang lebih awal sampai 5 menit tidak dipotong
+    // v8.676: rincian per tanggal Lembur/Rapat (check-in event). daftar = baris event_attendance bulan itu (eventNama, jenis, tanggal, honor).
+    function honorLemburRincianHtml(daftar, tampilkanNama) {
+      const ada = (daftar || []).filter(e => e && e.tanggal);
+      if (!ada.length) return '';
+      const urut = ada.slice().sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)) || String(a.guru).localeCompare(String(b.guru), 'id'));
+      const total = urut.reduce((x, e) => x + (e.honor || 0), 0);
+      let h = `<details ${tampilkanNama ? 'open ' : ''}style="margin-top:14px;background:#fffbeb;border-radius:10px;padding:10px;border:1px solid #fcd34d;"><summary style="font-weight:700;cursor:pointer;color:#92400e;font-size:13px;">⏰ Rincian Honor Lembur/Rapat (${urut.length} kegiatan, Rp ${total.toLocaleString('id-ID')})</summary><div style="margin-top:8px;overflow-x:auto;"><table style="font-size:12px;"><thead><tr><th>Tanggal</th>${tampilkanNama ? '<th>Guru</th>' : ''}<th>Kegiatan</th><th>Jenis</th><th>Honor</th></tr></thead><tbody>`;
+      urut.forEach(e => { h += `<tr><td>${escapeHtml(e.tanggal)}</td>${tampilkanNama ? '<td>' + escapeHtml(e.guru || '-') + '</td>' : ''}<td>${escapeHtml(e.eventNama || '-')}</td><td>${escapeHtml(e.jenis || '-')}</td><td>Rp ${(e.honor || 0).toLocaleString('id-ID')}</td></tr>`; });
+      return h + '</tbody></table></div></details>';
+    }
     // Tabel rincian per tanggal (Rekap Admin & Slip). daftar = hasil honorNonKbmEvents; tampilkanNama = true di Rekap Admin.
     function honorNonKbmRincianHtml(daftar, tampilkanNama) {
       if (!daftar || !daftar.length) return '';
@@ -1034,9 +1044,9 @@
         htmlRincian += `</tbody></table></div></details>`;
       }
       const nonKbmAdm = honorNonKbmEvents(year, month);
-      htmlRincian += honorNonKbmRincianHtml(nonKbmAdm, true);
+      htmlRincian += honorLemburRincianHtml(filteredEvents, true) + honorNonKbmRincianHtml(nonKbmAdm, true);
       htmlRincian += honorSholatDitolakHtml(hs.hasil.ditolak, true);
-      const jmlRincian = mewakiliList.length + ((hs.hasil.ditolak || []).length) + (nonKbmAdm.length ? 1 : 0);
+      const jmlRincian = mewakiliList.length + ((hs.hasil.ditolak || []).length) + (nonKbmAdm.length ? 1 : 0) + (filteredEvents.length ? 1 : 0);
       html = honorTabBungkus([
         { id: 'rekap', label: '📋 Rekap Honor', html },
         { id: 'panjar', label: '💵 Panjar', html: htmlPanjar },
@@ -1425,7 +1435,7 @@
             <div class="text-muted" style="font-size:12px;">${escapeHtml(namaSaya)} • ${namaBulan} ${year}</div>
           </div>
           <table style="width:100%;font-size:13px;border-collapse:collapse;"><tr><th style="text-align:left;">Rincian</th><th style="text-align:center;">Jumlah</th><th style="text-align:right;">Honor</th></tr>${rows}</table>${honorBentrokSlipHtml(honorCariBentrok(fUjian, fEvents, fJournals))}
-          ${mewakiliHtml}${honorNonKbmRincianHtml(nonKbmSaya, false)}${ditolakHtml}
+          ${mewakiliHtml}${honorLemburRincianHtml(fEvents, false)}${honorNonKbmRincianHtml(nonKbmSaya, false)}${ditolakHtml}
           <div style="border-top:2px dashed #94a3b8;margin-top:10px;padding-top:10px;display:flex;justify-content:space-between;font-weight:800;font-size:15px;">
             <span>TOTAL</span><span style="color:#059669;">Rp ${total.toLocaleString()}</span>
           </div>${panjarHtml}

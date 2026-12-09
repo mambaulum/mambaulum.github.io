@@ -66,7 +66,7 @@
     var kelas = {}, total = { H: 0, S: 0, I: 0, A: 0 }, hari = {};
     (att || []).forEach(function (a) {
       if (!a || !a.tanggal || !bs[String(a.tanggal).slice(0, 7)] || a.tanggal > today) return;
-      if (typeof hariNonKbmSinkron === 'function' && hariNonKbmSinkron(a.tanggal)) return;   // v8.674: hari Non-KBM tidak dihitung (absensi tetap tersimpan)
+      if ((typeof hariNonKbmSinkron === 'function' && hariNonKbmSinkron(a.tanggal)) || (typeof hariLiburSinkron === 'function' && hariLiburSinkron(a.tanggal))) return;   // hari Non-KBM atau libur tidak dihitung (absensi tetap tersimpan)
       hari[a.tanggal] = true;
       var k = kelas[a.kelas] || (kelas[a.kelas] = { H: 0, S: 0, I: 0, A: 0, hari: {} });
       k.hari[a.tanggal] = true;

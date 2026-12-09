@@ -12,6 +12,15 @@
     // ============================================================
     // REKAP DOWNLOADS (PDF berkop) -- absensi siswa, absensi guru, jurnal
     // ============================================================
+    // v8.675: hari Non-KBM dan libur (Kalender Akademik) TIDAK dihitung di rekap/laporan BULANAN absensi siswa (siswa tidak hadir di hari
+    // tanpa pelajaran bukan Alfa). Rekap HARIAN tetap menampilkan apa adanya, supaya Admin bisa melihat siapa yang masuk di hari itu.
+    let _rekapKalenderDiminta = false;
+    function rekapTanpaKbm(t) {
+      try {
+        if (typeof lazyLoadedSet !== 'undefined' && !lazyLoadedSet.has('kalenderAkademik') && typeof ensureLazyDatasets === 'function' && !_rekapKalenderDiminta) { _rekapKalenderDiminta = true; ensureLazyDatasets(['kalenderAkademik'], () => {}); }
+        return (typeof hariNonKbmSinkron === 'function' && hariNonKbmSinkron(t)) || (typeof hariLiburSinkron === 'function' && hariLiburSinkron(t));
+      } catch (e) { return false; }
+    }
     const REKAP_BULAN_ID = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
     function rekapTglIndonesia(tgl) {
       const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(tgl || '');
@@ -89,7 +98,7 @@
     async function downloadRekapAbsensiSiswa() { if (!isAdmin() && !isKepsek()) return toast('Hanya Admin & Kepsek!', true);
       const P = rekapPeriode();
       const filterGuru = document.getElementById('rekapFilterGuru').value, filterKelas = document.getElementById('rekapFilterKelas').value;
-      let data = allAttendance.filter(a => P.cocok(a.tanggal));
+      let data = allAttendance.filter(a => P.cocok(a.tanggal) && (!P.bulanan || !rekapTanpaKbm(a.tanggal)));
       // filterGuru berisi guruKey -- cocokkan lewat itu (record lama: fallback nama).
       if (filterGuru) data = data.filter(a => (a.guruKey || a.guru) === filterGuru);
       if (filterKelas) data = data.filter(a => a.kelas === filterKelas);
@@ -320,7 +329,7 @@
 
       let totalHadir = 0, totalSakit = 0, totalIzin = 0, totalAlfa = 0;
       siswa.forEach((s, idx) => {
-        const attendanceData = allAttendance.filter(a => a.tanggal && a.tanggal.startsWith(monthStr) && a.kelas === kelas && sesuaiTahunAjaranTermasukDataLama(a));
+        const attendanceData = allAttendance.filter(a => a.tanggal && a.tanggal.startsWith(monthStr) && a.kelas === kelas && sesuaiTahunAjaranTermasukDataLama(a) && !rekapTanpaKbm(a.tanggal));
         let hadir = 0, sakit = 0, izin = 0, alfa = 0;
         attendanceData.forEach(a => {
           if (a.data && a.data[s.key]) {

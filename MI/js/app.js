@@ -741,7 +741,7 @@
       const kelasScope = loaderScopeKelas();
       const absensiHariIni = allAttendance.filter(a => a.tanggal === today && kelasScope.includes(a.kelas));
       pastikanKalenderUntukAbsensi();
-      const hariNonKbmIni = typeof hariNonKbmSinkron === 'function' && hariNonKbmSinkron(today);   // Non-KBM: tidak ada pelajaran -> tanpa pengingat absensi siswa & jurnal
+      const hariNonKbmIni = (typeof hariNonKbmSinkron === 'function' && hariNonKbmSinkron(today)) || hariLiburSinkron(today);   // Non-KBM: tidak ada pelajaran -> tanpa pengingat absensi siswa & jurnal
       const kelasBelumAbsen = hariNonKbmIni ? [] : kelasScope.filter(k => !absensiHariIni.some(a => a.kelas === k));
 
       const jurnalHariIni = getJurnalSayaHariIni(today);
@@ -2704,7 +2704,7 @@
     // v8.674: absensi siswa pada hari Non-KBM (Kalender Akademik) tetap tersimpan, tetapi TIDAK dihitung di Dashboard, grafik, laporan bulanan, raport & KPI.
     // Kalender dimuat malas: dimuat sekali lalu Dashboard digambar ulang (dicoba SEKALI agar tidak berulang saat offline).
     let _kalenderAbsenDicoba = false;
-    function absensiDihitung(a) { return !(a && typeof hariNonKbmSinkron === 'function' && hariNonKbmSinkron(a.tanggal)); }
+    function absensiDihitung(a) { return !(a && ((typeof hariNonKbmSinkron === 'function' && hariNonKbmSinkron(a.tanggal)) || hariLiburSinkron(a.tanggal))); }   // v8.678: Non-KBM ATAU libur (termasuk libur semester)
     function pastikanKalenderUntukAbsensi() {
       if (_kalenderAbsenDicoba || typeof lazyLoadedSet === 'undefined' || lazyLoadedSet.has('kalenderAkademik')) return;
       _kalenderAbsenDicoba = true;
@@ -5600,7 +5600,7 @@
       if (belumDiisi.length > 0) { const namaBelum = belumDiisi.map(s => s.name).join(', '); if (!confirm(`⚠️ ${belumDiisi.length} siswa belum diisi: ${namaBelum}. Lanjutkan menyimpan?`)) return; }
       const today = tglLokal();
       if (date > today) return toast('Tidak bisa mengisi absensi untuk tanggal di masa depan!', true);
-      if (typeof hariNonKbmSinkron === 'function' && hariNonKbmSinkron(date) && !confirm('ℹ️ Tanggal ' + date + ' adalah hari Non-KBM (tidak ada pelajaran).\n\nAbsensi tetap disimpan, tetapi TIDAK dihitung di raport, KPI, dan Dashboard.\n\nLanjutkan menyimpan?')) return;
+      if (((typeof hariNonKbmSinkron === 'function' && hariNonKbmSinkron(date)) || hariLiburSinkron(date)) && !confirm('ℹ️ Tanggal ' + date + ' adalah hari ' + (hariLiburSinkron(date) ? 'libur' : 'Non-KBM') + ' (tidak ada pelajaran).\n\nAbsensi tetap disimpan, tetapi TIDAK dihitung di raport, KPI, dan Dashboard.\n\nLanjutkan menyimpan?')) return;
       const now = new Date(), sekarangMenit = menitWIB(now), jamSekarang = Math.floor(sekarangMenit / 60), menitSekarang = sekarangMenit % 60;
       const jamPertama = jamSettings[1] || { mulai: '07:30', selesai: '08:15' };
       const mulai = jamPertama.mulai.split(':'), selesai = jamPertama.selesai.split(':');
