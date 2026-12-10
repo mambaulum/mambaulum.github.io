@@ -1,14 +1,14 @@
 {
-  "appVersion": "v8.694",
-  "disimpan": "2026-12-10T02:00:09.733Z",
+  "appVersion": "v8.699",
+  "disimpan": "2026-12-10T02:15:09.745Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
       "hash": "f9a88f97db014a44e2bc002e98f09f0c43a92e5d"
     },
     "css/menu-polish.css": {
-      "v": "v=37",
-      "hash": "ba5a8e010dd8de01d998858d0ae3417f0423d461"
+      "v": "v=40",
+      "hash": "9c4414c08bd368b98a9aa98ef96c24ba30498a79"
     },
     "css/impersonate.css": {
       "v": "v=3",
@@ -63,8 +63,8 @@
       "hash": "5e88bdbcedde88a3a747e92ecfd64c204ac4d92c"
     },
     "js/app.js": {
-      "v": "v=188",
-      "hash": "6ed6d3cd9296b785a8915689b082403fd8243a41"
+      "v": "v=189",
+      "hash": "3dbcd4d799e01e9d0ab293fd8c3c5ff8013ab296"
     },
     "js/portal-ortu.js": {
       "v": "v=54",
@@ -379,8 +379,8 @@
       "hash": "77e6f9774c4af52dbfe276c202755c1df307e27d"
     },
     "js/buku-induk.js": {
-      "v": "v=16",
-      "hash": "254158bcf00446e4123ce5270913c646daefa711"
+      "v": "v=17",
+      "hash": "6a0d3b49d9c8db9351553ea96ac0df53b3e5241a"
     },
     "js/fitur-pelengkap.js": {
       "v": "v=3",
@@ -447,8 +447,8 @@
       "hash": "633254994033512c0475ea27bb1b4997f07cf5d5"
     },
     "js/rujukan.js": {
-      "v": "v=5",
-      "hash": "09bf28c8ca21c3b0c8a49b0fb5c49aad2078a6cc"
+      "v": "v=6",
+      "hash": "ff51595989e861e2d80f6ffb789ee11276229d89"
     },
     "js/tombol-kembali.js": {
       "v": "v=6",
