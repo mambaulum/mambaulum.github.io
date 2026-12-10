@@ -4241,7 +4241,7 @@
               const st = _gradesFlushState[e.gradeKey];
               const harapan = (st && st.ver != null) ? st.ver : e.baseVersion;
               if ((st && st.konflik) || cur === null || (cur.version || 0) !== harapan) { konflik.push(e.siswaName); _gradesFlushState[e.gradeKey] = { konflik: true }; return; }
-              if (!bolehBukaKunciNilai(e.kelas)) {
+              if (!bolehBukaKunciNilai(e.kelas, p.subject)) {
                 ['h1', 'h2', 'h3', 'mid', 'pas'].forEach(f => { if (cur.data && nilaiTerkunci(cur.data[f])) data[f] = cur.data[f]; });
               } else {
                 (e.koreksi || []).forEach(c => koreksi.push(Object.assign({}, c, { siswaName: e.siswaName })));
@@ -5824,9 +5824,9 @@
       if (siswa.length === 0) { container.innerHTML = `<p class="text-muted" style="text-align:center;padding:12px;">Tidak ada siswa di kelas ${escapeHtml(kelasList.join(', '))}.</p>`; return; }
       const subject = document.getElementById('gradeSubject').value, semester = document.getElementById('gradeSemester').value;
       const filteredGrades = allGrades.filter(g => g.subject === subject && g.semester === semester);
-      const bolehBukaKunci = kelasList.some(bolehBukaKunciNilai);
+      const bolehBukaKunci = kelasList.some(k => bolehBukaKunciNilai(k, subject));
       const catatanKunci = (canEdit() && !isKepsek())
-        ? `<p class="text-muted" style="font-size:.85rem;margin:0 0 8px;">🔒 Nilai yang sudah tersimpan terkunci. Isi kolom berikutnya secara bertahap (NH1 → NH2 → NH3 → MID → PAS).${bolehBukaKunci ? ' Anda dapat mengoreksi nilai terkunci di kelas ini (Admin/Wali Kelas); setiap koreksi dicatat di log.' : ' Untuk koreksi, hubungi Wali Kelas atau Admin.'}</p>` : '';
+        ? `<p class="text-muted" style="font-size:.85rem;margin:0 0 8px;">🔒 Nilai yang sudah tersimpan terkunci. Isi kolom berikutnya secara bertahap (NH1 → NH2 → NH3 → MID → PAS).${bolehBukaKunci ? ' Anda dapat mengoreksi nilai tersimpan di kelas ini; setiap koreksi dicatat di log.' : ' Untuk koreksi, hubungi Wali Kelas atau Admin.'}</p>` : '';
       let html = catatanKunci + `<div style="overflow-x:auto;"><table><thead><tr><th>Nama</th><th>NH1</th><th>NH2</th><th>NH3</th><th>MID</th><th>PAS</th><th>Rapor</th></tr></thead><tbody>`;
       siswa.forEach(s => {
         const grade = filteredGrades.find(g => g.siswaKey === s.key) || {};
@@ -5840,7 +5840,7 @@
         const gradeKey = grade.key || '';
         const gradeVersion = grade.version || 0;
         const disabled = canEdit() && !isKepsek() ? '' : 'disabled';
-        const bolehBukaS = bolehBukaKunciNilai(s.kelas);
+        const bolehBukaS = bolehBukaKunciNilai(s.kelas, subject);
         html += `<tr><td style="font-weight:600;">${escapeHtml(s.name)}</td>`;
         ['h1','h2','h3','mid','pas'].forEach(key => {
           const terisi = nilaiTerkunci(data[key]);
@@ -5877,14 +5877,15 @@
     }
     // Kebijakan akses nilai per kelas.
     // - Lihat/isi: Admin & Kepsek semua kelas; Guru/Wali hanya kelas yang diajar ATAU diwali-i (loaderScopeKelas()).
-    // - Buka kunci / koreksi nilai terkunci: Admin (semua kelas) dan Wali Kelas (hanya KELAS YANG DIA WALI-I).
+    // - Koreksi nilai tersimpan: Admin, Wali Kelas (kelas walinya), dan guru mapel (mapel & kelas sesuai Jadwal).
     function kelasDiizinkanNilai(kelas) {
       if (isAdmin() || isKepsek()) return true;
       return loaderScopeKelas().includes(kelas);
     }
-    function bolehBukaKunciNilai(kelas) {
+    function bolehBukaKunciNilai(kelas, subject) {
       if (isAdmin()) return true;
-      return !!(typeof isWaliKelasAssigned === 'function' && isWaliKelasAssigned() && currentUser.waliKelasOf === kelas);
+      if (isKepsek()) return false;
+      return !!subject && mapelDiizinkanNilai(kelas, subject);   // v8.703: Wali Kelas (kelasnya) ATAU guru mapel sesuai Jadwal
     }
     // Kebijakan MAPEL per guru (sumber: Jadwal -> kelas + mapel yang tercatat untuk guru itu).
     // - Admin & Kepsek: semua mapel. Wali Kelas: semua mapel di KELAS YANG DIA WALI-I.
@@ -6196,7 +6197,7 @@
           if (e.gradeKey) {
             if (cur === null || (cur.version || 0) !== e.baseVersion) { conflictNames.push(e.siswaName); return; }
             // Penjaga sisi aplikasi: selain Admin, kolom yang SUDAH terisi di server tidak boleh berubah.
-            if (!bolehBukaKunciNilai(e.siswa ? e.siswa.kelas : '')) {
+            if (!bolehBukaKunciNilai(e.siswa ? e.siswa.kelas : '', document.getElementById('gradeSubject').value)) {
               ['h1','h2','h3','mid','pas'].forEach(f => { if (cur.data && nilaiTerkunci(cur.data[f])) e.data[f] = cur.data[f]; });
             } else {
               (e.koreksi || []).forEach(c => koreksiDisimpan.push({ ...c, siswaName: e.siswaName }));
@@ -6485,8 +6486,22 @@
       if (!tanggal || typeof allUjian === 'undefined' || !allUjian) return null;
       return allUjian.find(u => u && u.jenis === 'Pengawas' && u.tanggal === tanggal) || null;
     }
+    // v8.700: sebelum menyimpan, Guru/Wali Kelas yang online memuat ulang Kalender Akademik & sesi ujian dari server,
+    // supaya penanda yang baru dibuat Admin langsung berlaku. Hasil dianggap segar 30 detik (mencegah muat berulang).
+    // true = sedang memuat, `ulang` dipanggil setelah selesai. Bila gagal/timeout, dipakai data yang ada di memori.
+    let _kalenderJurnalSegarPada = 0, _kalenderJurnalMemuat = false;
+    function segarkanKalenderJurnal(ulang) {
+      if (isAdmin() || isKepsek() || !isReallyOnline() || Date.now() - _kalenderJurnalSegarPada < 30000) return false;
+      if (_kalenderJurnalMemuat) return true;
+      _kalenderJurnalMemuat = true;
+      toast('⏳ Memeriksa Kalender Akademik...', false, 1500);
+      fbTimeout(Promise.all([DATASET_LOADERS.kalenderAkademik(), DATASET_LOADERS.ujian()]), 5000, 'kalender_jurnal')
+        .then(() => { _kalenderJurnalMemuat = false; _kalenderJurnalSegarPada = Date.now(); ulang(); });
+      return true;
+    }
     function blokirJurnalHariUjian(tanggal) {
       if (isAdmin() || isKepsek()) return false;
+      if (hariLiburSinkron(tanggal)) { toast('⛔ Tanggal ' + tanggal + ' adalah hari libur. Jurnal mengajar tidak diisi.', true, 6000); return true; }
       const u = sesiUjianPadaTanggal(tanggal);
       if (!u) {
         if (typeof hariNonKbmSinkron === 'function' && hariNonKbmSinkron(tanggal)) { toast('⛔ Tanggal ' + tanggal + ' adalah hari Non-KBM (tidak ada pelajaran). Jurnal mengajar tidak diisi.', true, 6000); return true; }
@@ -6502,6 +6517,7 @@
       const jumlahJamTersedia = Object.keys(jamSettings).length || 4;
       const isManualOverride = (isAdmin() || isKepsek()) && document.getElementById('journalOverrideManual') && document.getElementById('journalOverrideManual').checked;
       if (!tanggal) return toast('Pilih tanggal!', true); if (!jam_ke) return toast('Pilih jam!', true); if (!kelas) return toast('Pilih kelas!', true); if (!subject) return toast('Pilih mata pelajaran!', true); if (!activity) return toast('Kegiatan wajib diisi!', true); if (activity.length > JOURNAL_ACTIVITY_MAX_LEN) return toast(`Kegiatan pembelajaran maksimal ${JOURNAL_ACTIVITY_MAX_LEN} karakter!`, true); const journalKataList = journalPecahKata(activity); if (journalKataList.length < JOURNAL_ACTIVITY_MIN_WORDS) return toast(`Kegiatan pembelajaran terlalu singkat, minimal ${JOURNAL_ACTIVITY_MIN_WORDS} kata (sekarang ${journalKataList.length} kata). Tulis kegiatan lebih lengkap, misal: "Menjelaskan penjumlahan pecahan dan latihan soal halaman 12".`, true); if (!journalPunyaKataKerja(journalKataList)) return toast(`Kegiatan pembelajaran wajib memuat kata kerja, mis. "menjelaskan", "melatih", "membimbing", "mempraktikkan". Tulis APA yang dilakukan, bukan cuma nama topiknya.`, true); if (jam_ke < 1 || jam_ke > jumlahJamTersedia) return toast(`Jam pelajaran hanya 1-${jumlahJamTersedia}!`, true);
+      if (segarkanKalenderJurnal(saveJournal)) return;
       if (blokirJurnalHariUjian(tanggal)) return;   // hari ujian: semua jurnal Guru/Wali Kelas diblokir
       // ===== VALIDASI: Guru yang sudah lapor Izin/Sakit hari itu tidak bisa isi jurnal =====
       if (!isAdmin() && !isKepsek()) {
@@ -6862,6 +6878,7 @@
     }
     function submitJournalSusulan() {
       if (!pendingSusulanData) return toast('Data tidak lengkap, silakan isi ulang form jurnal.', true);
+      if (segarkanKalenderJurnal(submitJournalSusulan)) return;
       if (blokirJurnalHariUjian(pendingSusulanData.tanggal)) return;   // hari ujian: jurnal susulan juga diblokir
       if (isBusy('saveJournal')) return toast('⏳ Sedang menyimpan, mohon tunggu...', false, 2000);
       const btnSusulan = document.getElementById('btnAjukanSusulan');
