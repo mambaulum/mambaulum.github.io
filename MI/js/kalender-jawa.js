@@ -1,4 +1,4 @@
-/* SI MAMBA - pasaran & tanggal Jawa di Kalender Akademik (menghias #kalenderGrid). */
+/* SI MAMBA - pasaran & tanggal Jawa di Kalender Akademik (hitungan, dipakai kalender-akademik.js). */
 (function () {
   const PASARAN = ['Legi','Pahing','Pon','Wage','Kliwon'];
   const BULAN_JAWA = ['Sura','Sapar','Mulud','Bakdamulud','Jumadilawal','Jumadilakir','Rejeb','Ruwah','Pasa','Sawal','Dulkangidah','Besar'];
@@ -21,54 +21,4 @@
     return out;
   }
   window.tanggalJawa = jawa;
-  function hias() {
-    const grid = document.getElementById('kalenderGrid'), label = document.getElementById('kalenderBulanLabel');
-    if (!grid || !label) return;
-    const cocok = label.textContent.toLowerCase().match(/([a-z]+)\s+(\d{4})/);
-    const m = cocok ? BULAN.indexOf(cocok[1]) : -1;
-    if (m < 0) return;
-    const y = +cocok[2], bulanTampil = [];
-    const kini = new Date();
-    Array.from(grid.children).forEach(sel => {
-      if (/^(min|ahad|sen|sel|rab|kam|jum|sab)/i.test(sel.textContent.trim())) { sel.classList.add('kal-nama'); return; }
-      if (!sel.textContent.trim()) sel.classList.add('kal-kosong');
-      const angka = sel.textContent.trim().match(/^(\d{1,2})(?!\d)/);
-      if (!angka || sel.querySelector('.kal-jawa')) return;
-      const d = +angka[1], j = jawa(y, m, d), el = document.createElement('div');
-      el.className = 'kal-jawa';
-      el.innerHTML = (j.tgl ? '<b>' + j.tgl + '</b> ' : '') + j.pasaran;
-      if (j.tgl) el.title = j.pasaran + ', ' + j.tgl + ' ' + j.bulan + ' ' + j.tahun;
-      sel.classList.add('kal-hari');
-      const jalan = document.createTreeWalker(sel, NodeFilter.SHOW_TEXT);   // bungkus angka tanggal agar bisa diperbesar
-      for (let t = jalan.nextNode(); t; t = jalan.nextNode()) {
-        if (t.textContent.trim() !== String(d)) continue;
-        const besar = document.createElement('span');
-        besar.className = 'kal-angka';
-        t.parentNode.insertBefore(besar, t); besar.appendChild(t);
-        break;
-      }
-      const iso = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
-      const minggu = new Date(Date.UTC(y, m, d)).getUTCDay();
-      if (typeof hariLiburSinkron === 'function' && hariLiburSinkron(iso)) sel.classList.add('kal-minggu');
-      if (minggu === 5) sel.classList.add('kal-jumat');
-      if (d === kini.getDate() && m === kini.getMonth() && y === kini.getFullYear()) sel.classList.add('kal-kini');
-      if (minggu === 0) sel.classList.add('kal-minggu');
-      sel.appendChild(el);
-    });
-    const akhir = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
-    for (let d = 1; d <= akhir; d++) {
-      const j = jawa(y, m, d), nama = j.bulan && j.bulan + ' ' + j.tahun;
-      if (nama && !bulanTampil.includes(nama)) bulanTampil.push(nama);
-    }
-    let sub = document.getElementById('kalJawaSub');
-    if (!sub) { sub = document.createElement('div'); sub.id = 'kalJawaSub'; grid.parentNode.insertBefore(sub, grid); }
-    sub.textContent = bulanTampil.length ? 'Kalender Jawa: ' + bulanTampil.join(' – ') : '';
-  }
-  function pasang() {
-    const grid = document.getElementById('kalenderGrid');
-    if (!grid) return;
-    new MutationObserver(hias).observe(grid, { childList: true });
-    hias();
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pasang); else pasang();
 })();

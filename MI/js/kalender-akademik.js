@@ -45,30 +45,68 @@
       allUjian.forEach(u => { if (u.tanggal === dateStr) hasil.push({ jenis: 'ujian', judul: u.nama, keterangan: u.jenis, sumber: 'ujian' }); });
       return hasil;
     }
+    // Tanggal Hijriah: hisab Umm al-Qura, dikoreksi dengan ketetapan LF PBNU. Tambahkan [tanggal 1, bulan, tahun] tiap ada ikhbar baru.
+    const IKHBAR_NU = [['2026-12-11', 7, 1448]];
+    const BULAN_HIJRIAH = ['Muharram','Safar','Rabiul Awal','Rabiul Akhir','Jumadil Awal','Jumadil Akhir','Rajab','Syaban','Ramadhan','Syawal','Dzulqadah','Dzulhijjah'];
+    function tanggalHijriah(iso) {
+      try {
+        const waktu = Date.parse(iso + 'T00:00:00Z');
+        const p = {};
+        new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' })
+          .formatToParts(new Date(waktu)).forEach(x => { p[x.type] = parseInt(x.value, 10); });
+        let tgl = p.day, bln = p.month, thn = p.year;
+        IKHBAR_NU.forEach(([mulai, b, t]) => {
+          const beda = Math.round((waktu - Date.parse(mulai + 'T00:00:00Z')) / 86400000);
+          if (beda >= 0 && beda < 29) { tgl = beda + 1; bln = b; thn = t; }
+          else if (beda < 0 && beda >= -2 && p.month === b) { tgl = 31 + beda; bln = b === 1 ? 12 : b - 1; thn = b === 1 ? t - 1 : t; }
+        });
+        return { tgl: tgl, bulan: BULAN_HIJRIAH[bln - 1], tahun: thn };
+      } catch (e) { return null; }
+    }
+
+    // Penyesuaian tanggal Hijriah (disimpan di perangkat ini saja).
+    function geserHijriah() { try { const n = parseInt(localStorage.getItem('kalGeserHijri'), 10); return n >= -2 && n <= 2 ? n : 0; } catch (e) { return 0; } }
+    function aturGeserHijriah(v) { try { localStorage.setItem('kalGeserHijri', v); } catch (e) {} renderKalenderAkademik(); }
+
     function renderKalenderAkademik() {
       const label = document.getElementById('kalenderBulanLabel');
       const namaBulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][kalenderBulanAktif];
       label.textContent = `${namaBulan} ${kalenderTahunAktif}`;
       const grid = document.getElementById('kalenderGrid');
       const warnaJenis = { libur: '#dc2626', ujian: '#7c3aed', acara: '#f59e0b', akademik: '#059669', nonkbm: '#0284c7' };
-      const hariHeader = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'].map(h => `<div class="text-muted" style="text-align:center;font-size:11px;font-weight:700;padding:4px 0;">${h}</div>`).join('');
-      const tanggal1 = new Date(kalenderTahunAktif, kalenderBulanAktif, 1);
-      const jumlahHari = new Date(kalenderTahunAktif, kalenderBulanAktif + 1, 0).getDate();
-      const offsetAwal = tanggal1.getDay();
+      const NAMA_HARI = ['Ahad','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+      const hariHeader = NAMA_HARI.map(h => `<div class="knu-nama">${h}</div>`).join('');
+      const thn = kalenderTahunAktif, bln = kalenderBulanAktif;
+      const jumlahHari = new Date(thn, bln + 1, 0).getDate();
+      const offsetAwal = new Date(thn, bln, 1).getDay();
       const todayStr = tglLokal();
+      const geser = geserHijriah();
+      const hijri = iso => tanggalHijriah(new Date(Date.parse(iso + 'T00:00:00Z') + geser * 86400000).toISOString().slice(0, 10));
+      const pasaran = (y, m, d) => window.tanggalJawa ? window.tanggalJawa(y, m, d) : {};
+      const blnH = new Set();
       let sel = '';
-      for (let i = 0; i < offsetAwal; i++) sel += '<div></div>';
-      for (let d = 1; d <= jumlahHari; d++) {
-        const dateStr = `${kalenderTahunAktif}-${String(kalenderBulanAktif+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-        const agenda = agendaPadaTanggal(dateStr);
-        const dots = [...new Set(agenda.map(a=>a.jenis))].map(j => `<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:${warnaJenis[j]||'#9ca3af'};margin:0 1px;"></span>`).join('');
-        const isToday = dateStr === todayStr;
-        sel += `<div onclick="lihatHariKalender('${dateStr}')" style="cursor:pointer;text-align:center;padding:6px 2px;border-radius:8px;background:${isToday?'#eff6ff':'transparent'};border:${isToday?'1px solid #93c5fd':'1px solid transparent'};">
-          <div style="font-size:12px;font-weight:${isToday?'700':'400'};color:${isToday?'#2563eb':'#374151'};">${d}</div>
-          <div style="height:8px;">${dots}</div>
+      const total = Math.ceil((offsetAwal + jumlahHari) / 7) * 7;
+      for (let i = 0; i < total; i++) {
+        const tgl = new Date(Date.UTC(thn, bln, i - offsetAwal + 1));
+        const dateStr = tgl.toISOString().slice(0, 10), d = tgl.getUTCDate();
+        const luar = tgl.getUTCMonth() !== bln;
+        if (luar) { sel += `<div class="knu-hari knu-luar"><div><b>${d}</b></div></div>`; continue; }
+        const jenis = [...new Set(agendaPadaTanggal(dateStr).map(a=>a.jenis))];
+        const h = hijri(dateStr), j = pasaran(thn, bln, d);
+        if (h) blnH.add(h.bulan + ' ' + h.tahun);
+        const kelas = (i % 7 === 0 || jenis.includes('libur') || hariLiburSinkron(dateStr) ? ' knu-merah' : (i % 7 === 5 ? ' knu-jumat' : '')) + (dateStr === todayStr ? ' knu-kini' : '');
+        sel += `<div class="knu-hari${kelas}" title="${j.tgl ? j.tgl + ' ' + j.bulan + ' ' + j.tahun + ' (Jawa)' : ''}" onclick="lihatHariKalender('${dateStr}')">
+          <div><span>${h ? h.tgl.toLocaleString('ar-EG') : ''}</span><b>${d}</b></div>
+          <small>${j.pasaran || ''}</small>
+          <div class="knu-agenda">${jenis.map(x => `<i style="background:${warnaJenis[x]||'#9ca3af'}"></i>`).join('')}</div>
         </div>`;
       }
-      grid.innerHTML = hariHeader + sel;
+      const [ty, tm, td] = todayStr.split('-').map(Number), hk = hijri(todayStr);
+      const opsi = [-2, -1, 0, 1, 2].map(n => `<option value="${n}"${n === geser ? ' selected' : ''}>${n === 0 ? 'Otomatis' : (n > 0 ? '+' : '') + n + ' hari'}</option>`).join('');
+      const kop = `<div class="knu-kop"><div><b>${NAMA_HARI[new Date(Date.UTC(ty, tm - 1, td)).getUTCDay()]} ${pasaran(ty, tm - 1, td).pasaran || ''}, ${td}/${tm}/${ty}</b><span>${hk ? hk.tgl + ' ' + hk.bulan + ' ' + hk.tahun : ''}</span></div>
+        <select aria-label="Sesuaikan tanggal Hijriah" title="Sesuaikan tanggal Hijriah" onchange="aturGeserHijriah(this.value)">${opsi}</select></div>
+        <div class="knu-sub">${[...blnH].join(' – ')}</div>`;
+      grid.innerHTML = kop + hariHeader + sel;
       renderKalenderList(null);
     }
     function lihatHariKalender(dateStr) { renderKalenderList(dateStr); }
