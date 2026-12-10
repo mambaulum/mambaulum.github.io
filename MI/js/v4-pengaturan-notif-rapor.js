@@ -842,6 +842,70 @@
       while(hasil.length>V4_TOPIK_MAKS_HURUF&&pilih.length>1){pilih=pilih.slice(0,-1);hasil=v4GabungTopik(pilih);}
       return hasil.length>V4_TOPIK_MAKS_HURUF?hasil.slice(0,V4_TOPIK_MAKS_HURUF).replace(/\s+\S*$/,''):hasil;
     }
+    // v8.688: SUMBER TOPIK OTOMATIS (tombol "Isi otomatis"): (1) ATP guru pengampu (perangkat_tp_v4), (2) Bank TP (js/data-tp-mi.js, data-tp-umum.js),
+    // (3) Jurnal/Materi sebagai cadangan terakhir. Hasil dibagi per NH: "topik NH1 ; topik NH2 ; topik NH3" (maks 3 bagian, tiap bagian maks dua topik).
+    // Huruf awal dikecilkan hanya bila frasa tidak memuat nama diri (kata berhuruf besar di tengah), mis. "Alif Lam Qamariyah" tetap.
+    function v4TopikKecil(t){t=String(t||'');return (/^[A-Z0-9]{2,}(\s|$)/.test(t)||/\s[A-Z]/.test(t))?t:t.charAt(0).toLowerCase()+t.slice(1);}
+    function v4TopikDariTp(x){
+      if(!x)return '';
+      let t=String(x.m||'').trim();
+      if(!t)t=String(x.t||'').trim().replace(/^murid\s+(mampu|dapat)\s+/i,'');
+      return t.replace(/\s+/g,' ').replace(/[;]+/g,',').replace(/[.\s]+$/,'').slice(0,70);
+    }
+    function v4BagiTopikNH(daftar){
+      const seen=new Set(),d=[];
+      (daftar||[]).forEach(x=>{const t=String(x||'').replace(/\s+/g,' ').replace(/[;]+/g,',').replace(/[.\s]+$/,'').trim(),k=t.toLowerCase();if(t&&!seen.has(k)){seen.add(k);d.push(t);}});
+      if(!d.length)return '';
+      const n=d.length,bagian=[];
+      if(n<=3)d.forEach(x=>bagian.push([x]));
+      else for(let k=0;k<3;k++)bagian.push(d.slice(Math.round(k*n/3),Math.round((k+1)*n/3)));
+      const MAKS=64,GANTUNG=/\s+(dan|serta|sampai|dengan|tentang|yang|untuk|di|pada|ke|dari|atau|soal|dalam)$/i;
+      const rapi=t=>{
+        if(t.length>MAKS)t=t.slice(0,MAKS).replace(/\s+\S*$/,'');
+        let u;do{u=t;t=t.replace(/[\s,:(\-]+$/,'').replace(GANTUNG,'');}while(t!==u);
+        // buang tanda kurung yang terpotong
+        if((t.match(/\(/g)||[]).length>(t.match(/\)/g)||[]).length)t=t.replace(/\s*\([^)]*$/,'');
+        return t;
+      };
+      // Dua topik digabung dengan "serta" (bukan "dan", karena topiknya sendiri sering memuat "dan"); bila kepanjangan, pakai topik pertama saja.
+      const gabung=a=>{
+        if(a.length<2)return rapi(a[0]||'');
+        const dua=a[0]+' serta '+v4TopikKecil(a[a.length-1]);
+        return dua.length<=MAKS?dua:rapi(a[0]);
+      };
+      return bagian.map(gabung).filter(Boolean).join(' ; ').slice(0,V4_TOPIK_MAKS_HURUF);
+    }
+    // Topik semester ini dari ATP guru pengampu kelas+mapel (dicari lewat Jadwal). Hasil: array topik berurutan, atau null.
+    function v4AtpTopik(kelas,semester,mapel,tahun){
+      const R=window.rpeUtil;
+      if(!R||typeof R.slug!=='function'||typeof db==='undefined'||!db)return Promise.resolve(null);
+      const nm=v4NormMapel(mapel),ids=new Set();
+      (typeof allJadwal!=='undefined'&&allJadwal||[]).forEach(j=>{
+        if(!j||j.kelas!==kelas||!j.guruKey||v4NormMapel(j.mapel)!==nm)return;
+        [j.mapel,mapel].forEach(mp=>ids.add([R.slug(tahun),R.slug(j.guruKey),R.slug(mp),R.slug(kelas)].join('_')));
+      });
+      if(!ids.size)return Promise.resolve(null);
+      const semKode=/genap/i.test(String(semester))?'genap':'ganjil';
+      return Promise.all([...ids].map(id=>db.ref('perangkat_tp_v4/'+id).once('value').then(sn=>sn.val(),()=>null))).then(arr=>{
+        for(let i=0;i<arr.length;i++){
+          const v=arr[i];if(!v||!v.items)continue;
+          const items=Array.isArray(v.items)?v.items:Object.keys(v.items).map(k=>v.items[k]);
+          const d=items.filter(x=>x&&x.t&&(x.sem==='genap'?'genap':'ganjil')===semKode).map(v4TopikDariTp).filter(Boolean);
+          if(d.length)return d;
+        }
+        return null;
+      });
+    }
+    // Bank TP: dibagi dua semester seperti bawaan Perangkat Pembelajaran (separuh pertama = Ganjil). Hasil: array topik atau null.
+    function v4BankTopik(kelas,semester,mapel){
+      const U=window.atpUtil,B=window.BANK_TP_MI;
+      if(!U||!B||!B.mapel||typeof U.fase!=='function'||typeof U.kunciMapel!=='function')return null;
+      const f=U.fase(kelas),k=U.kunciMapel(mapel);if(!f||!k)return null;
+      const bank=(B.mapel[k]&&B.mapel[k].tp&&B.mapel[k].tp[f])||[];if(!bank.length)return null;
+      const sisa=Math.ceil(bank.length/2),genap=/genap/i.test(String(semester));
+      const d=(genap?bank.slice(sisa):bank.slice(0,sisa)).map(x=>v4TopikDariTp({m:x[2],t:x[1]})).filter(Boolean);
+      return d.length?d:null;
+    }
     function v4BukaPengaturanFormatRapor(){
       if(!v4AdminGate())return toast('Hanya Admin!',true);
       if(document.getElementById('v4FormatRaporModal'))return;
@@ -877,7 +941,7 @@
         +'<label class="label" style="margin-top:10px;">Topik capaian kompetensi · '+v4Safe(tahun)+' · '+v4Safe(semester)+'</label>'
         +'<select id="frKelas" class="field"></select>'
         +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;"><button class="btn btn-soft" id="frOto" type="button">✨ Isi otomatis kelas ini</button><button class="btn btn-soft" id="frOtoSemua" type="button">✨ Isi otomatis semua kelas</button></div>'
-        +'<p class="v4-muted" style="margin-top:4px;">Otomatis mengambil dari Jurnal Mengajar &amp; Materi Belajar semester ini. Bawaannya hanya baris yang masih kosong yang diisi; periksa dulu lalu tekan Simpan.</p>'
+        +'<p class="v4-muted" style="margin-top:4px;">Otomatis mengambil dari ATP guru, lalu Bank TP (bila ATP belum disusun), lalu Jurnal Mengajar &amp; Materi Belajar. Hasilnya dibagi per NH dengan titik koma. Bawaannya hanya baris yang masih kosong yang diisi; periksa dulu lalu tekan Simpan.</p>'
         +'<label style="display:flex;gap:6px;align-items:flex-start;margin-top:6px;font-size:12px;"><input type="checkbox" id="frOtoTimpa" style="margin-top:2px;"><span>Timpa juga topik yang sudah terisi (berguna di tahun ajaran baru: topik tahun lalu tersimpan dengan kunci yang sama). Topik tetap tidak berubah bila tidak ada bahan baru.</span></label>'
         +'<div id="frOtoLapor" style="display:none;margin-top:6px;padding:8px 10px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:12px;"></div>'
         +'<textarea id="frTopik" class="field" rows="10" style="margin-top:6px;font-family:monospace;font-size:12px;"></textarea>'
@@ -909,14 +973,30 @@
       // Isi otomatis: hanya mengisi topik yang kosong; tidak pernah menimpa isian Admin.
       // Mengembalikan jumlah terisi, daftar mapel yang tetap kosong (tidak ada bahan), dan nama mapel di jurnal/materi
       // yang TIDAK cocok dengan satu pun mapel di nilai kelas itu (biasanya penyebab: nama mapel berbeda penulisan).
+      const atpCache=new Map();   // 'kelas|mapel' -> array topik ATP | null
+      const siapkanAtp=kls=>{
+        const jobs=[];
+        kls.forEach(kelas=>mapelKelas(kelas).forEach(m=>{
+          const key=kelas+'|'+v4NormMapel(m);if(atpCache.has(key))return;
+          jobs.push(v4AtpTopik(kelas,semester,m,tahun).then(d=>{atpCache.set(key,d);},()=>{atpCache.set(key,null);}));
+        }));
+        return Promise.race([Promise.all(jobs),new Promise(r=>setTimeout(r,10000))]);
+      };
+      // Urutan sumber: ATP guru -> Bank TP -> Jurnal/Materi. Mengembalikan {t:teks, s:nama sumber}
+      const sumberTopik=(kelas,m)=>{
+        let t=v4BagiTopikNH(atpCache.get(kelas+'|'+v4NormMapel(m)));if(t)return {t,s:'ATP guru'};
+        t=v4BagiTopikNH(v4BankTopik(kelas,semester,m));if(t)return {t,s:'Bank TP'};
+        t=v4TopikOtomatis(kelas,semester,m);if(t)return {t,s:'Jurnal/Materi'};
+        return {t:'',s:''};
+      };
       const otomatisKelas=(kelas)=>{
-        let n=0;const timpa=!!$('frOtoTimpa').checked;const tanpa=[],mapelKls=mapelKelas(kelas),kenal=new Set(mapelKls.map(v4NormMapel));
-        mapelKls.forEach(m=>{const k=v4RaporTopikKey(kelas,semester,m);if(peta[k]&&!timpa)return;const t=v4TopikOtomatis(kelas,semester,m);if(t){if(peta[k]!==t){peta[k]=t;n++;}}else if(!peta[k])tanpa.push(m);});
+        let n=0;const sumber={};const timpa=!!$('frOtoTimpa').checked;const tanpa=[],mapelKls=mapelKelas(kelas),kenal=new Set(mapelKls.map(v4NormMapel));
+        mapelKls.forEach(m=>{const k=v4RaporTopikKey(kelas,semester,m);if(peta[k]&&!timpa)return;const sb=sumberTopik(kelas,m),t=sb.t;if(t){if(peta[k]!==t){peta[k]=t;n++;sumber[sb.s]=(sumber[sb.s]||0)+1;}}else if(!peta[k])tanpa.push(m);});
         const asing=new Map();
         const catat=(nama,tgl)=>{const nm=v4NormMapel(nama);if(nm&&!kenal.has(nm)&&v4SemesterDariTanggal(tgl)===semester&&!asing.has(nm))asing.set(nm,String(nama).trim());};
         (typeof allJournals!=='undefined'&&allJournals||[]).forEach(j=>{if(j&&j.kelas===kelas&&(!j.status||j.status==='approved'))catat(j.subject,j.tanggal);});
         (typeof allMateri!=='undefined'&&allMateri||[]).forEach(m=>{if(m&&m.kelas===kelas)catat(m.mapel,m.tanggal);});
-        return {n,tanpa,asing:[...asing.values()]};
+        return {n,tanpa,asing:[...asing.values()],sumber};
       };
       const laporkan=(hasil)=>{
         const box=$('frOtoLapor');let h='';
@@ -930,16 +1010,24 @@
         box.innerHTML='<b>⚠️ Perlu dicek</b><div style="margin-top:4px;">'+h+'</div><div class="v4-muted" style="margin-top:2px;">Kalau namanya hanya beda penulisan, samakan nama mapel di jurnal/nilai, atau isi topiknya manual.</div>';
         box.style.display='block';
       };
+      const ringkasSumber=sb=>Object.keys(sb).map(k=>k+' '+sb[k]).join(', ');
       $('frOto').onclick=()=>{
         if(!kelasAktif)return toast('Pilih kelas dulu.',true);
-        terapkan(kelasAktif);const r=otomatisKelas(kelasAktif);muat(kelasAktif);laporkan([{kelas:kelasAktif,r}]);
-        toast(r.n?'✨ '+r.n+' topik terisi otomatis. Periksa lalu tekan Simpan.':'Tidak ada bahan baru dari Jurnal/Materi (atau semua baris sudah terisi).',!r.n,5000);
+        toast('⏳ Mengambil ATP dan Bank TP...',false,3000);
+        terapkan(kelasAktif);
+        siapkanAtp([kelasAktif]).then(()=>{
+          const r=otomatisKelas(kelasAktif);muat(kelasAktif);laporkan([{kelas:kelasAktif,r}]);
+          toast(r.n?'✨ '+r.n+' topik terisi ('+ringkasSumber(r.sumber)+'). Periksa lalu tekan Simpan.':'Tidak ada bahan baru dari ATP, Bank TP, atau Jurnal/Materi (atau semua baris sudah terisi).',!r.n,6000);
+        });
       };
       $('frOtoSemua').onclick=()=>{
         if(kelasAktif)terapkan(kelasAktif);
-        let n=0;const hasil=[];kelasList.forEach(k=>{const r=otomatisKelas(k);n+=r.n;hasil.push({kelas:k,r});});
-        if(kelasAktif)muat(kelasAktif);laporkan(hasil);
-        toast(n?'✨ '+n+' topik terisi otomatis di '+kelasList.length+' kelas. Periksa per kelas lalu tekan Simpan.':'Tidak ada bahan baru dari Jurnal/Materi (atau semua baris sudah terisi).',!n,6000);
+        toast('⏳ Mengambil ATP dan Bank TP semua kelas...',false,4000);
+        siapkanAtp(kelasList).then(()=>{
+          let n=0;const hasil=[],tot={};kelasList.forEach(k=>{const r=otomatisKelas(k);n+=r.n;hasil.push({kelas:k,r});Object.keys(r.sumber).forEach(x=>{tot[x]=(tot[x]||0)+r.sumber[x];});});
+          if(kelasAktif)muat(kelasAktif);laporkan(hasil);
+          toast(n?'✨ '+n+' topik terisi di '+kelasList.length+' kelas ('+ringkasSumber(tot)+'). Periksa per kelas lalu tekan Simpan.':'Tidak ada bahan baru dari ATP, Bank TP, atau Jurnal/Materi (atau semua baris sudah terisi).',!n,7000);
+        });
       };
       sel.onchange=()=>{terapkan(kelasAktif);kelasAktif=sel.value;muat(kelasAktif);};
       const tutup=()=>{if(ov.parentNode)ov.parentNode.removeChild(ov);};

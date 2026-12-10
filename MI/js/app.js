@@ -172,6 +172,13 @@
       MADRASAH.predikatBatas = s.predikatBatas != null ? s.predikatBatas : MADRASAH.predikatBatas;
       MADRASAH.honorTanggalBayar = s.honorTanggalBayar != null ? s.honorTanggalBayar : MADRASAH.honorTanggalBayar;
       MADRASAH.honorBulanBayar = s.honorBulanBayar === 'ini' ? 'ini' : (s.honorBulanBayar === 'lalu' ? 'lalu' : MADRASAH.honorBulanBayar);
+      // v8.687: pengaturan Format Raport (tombol "Format Raport") ikut dimuat dari Firebase. Sebelumnya hanya tersimpan di memori
+      // sesi Admin yang menyimpan, sehingga setelah muat ulang/di perangkat lain topik capaian dkk tampak hilang walau ada di database.
+      if (s.capaianTopik && typeof s.capaianTopik === 'object') MADRASAH.capaianTopik = s.capaianTopik;
+      if (typeof s.kokurikuler === 'string') MADRASAH.kokurikuler = s.kokurikuler;
+      if (s.kenaikanOtomatis != null) MADRASAH.kenaikanOtomatis = s.kenaikanOtomatis === true;
+      if (s.kokurikulerOtomatis != null) MADRASAH.kokurikulerOtomatis = s.kokurikulerOtomatis === true;
+      if (typeof s.formatRapor === 'string') MADRASAH.formatRapor = s.formatRapor;
     }
 
     // ============================================================
