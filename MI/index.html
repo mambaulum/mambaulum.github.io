@@ -53,7 +53,7 @@
        sesegera mungkin (mengurangi flash-of-unstyled-content), lebih dulu dari semua script. -->
   <link rel="stylesheet" href="css/styles.css?v=23">
   <!-- Lapisan tampilan tambahan (kartu, topbar, tab, tombol). WAJIB setelah styles.css. -->
-  <link rel="stylesheet" href="css/menu-polish.css?v=37">
+  <link rel="stylesheet" href="css/menu-polish.css?v=40">
   <link rel="stylesheet" href="css/impersonate.css?v=3">
   <!-- [PATCH JARINGAN LEMAH] Google Fonts dimuat NON-blocking (media="print" lalu diganti "all" saat selesai).
        Sebelumnya <link rel="stylesheet"> ini RENDER-BLOCKING: di sinyal lemah, layar tetap kosong sampai CSS font
@@ -124,7 +124,7 @@
        jalan berurutan sesuai posisi di dokumen, tepat sebelum DOMContentLoaded). Tetap aman:
        app.js hanya mengakses elemen DOM di dalam fungsi yang dipanggil setelah halaman siap,
        bukan langsung di top-level saat script pertama kali dieksekusi. -->
-  <script defer src="js/app.js?v=188"></script>
+  <script defer src="js/app.js?v=189"></script>
   <!-- Portal Orang Tua (dipecah dari app.js). WAJIB tepat SESUDAH app.js dan sebelum skrip lain. -->
   <script defer src="js/portal-ortu.js?v=54"></script>
   <script defer src="js/mode-ortu.js?v=7"></script>
@@ -244,7 +244,7 @@
   <!-- Buku Induk Siswa (Admin & Kepala; data pribadi anak, UU 27/2022). WAJIB sesudah app.js, kredensial.js & menu-hub.js. Butuh Rules buku_induk*. -->
   <!-- Persetujuan Data Siswa di Portal Orang Tua (kartu di dashboard ortu). WAJIB sesudah portal-ortu.js dan SEBELUM buku-induk.js. Butuh Rules persetujuan_ortu*. -->
   <script defer src="js/persetujuan-ortu.js?v=5"></script>
-  <script defer src="js/buku-induk.js?v=16"></script>
+  <script defer src="js/buku-induk.js?v=17"></script>
 
   <!-- Pelengkap: Import/Export Siswa Excel, Rekap Sikap per Siswa, Riwayat Absen Saya. Dimuat SESUDAH
        app.js karena membungkus setupSikapPage()/renderSikapRekap() milik app.js. -->
@@ -281,7 +281,7 @@
   <!-- Baris donat status di atas Dashboard (Admin & Kepsek): kehadiran siswa/guru, jurnal, petugas. Dimuat SESUDAH monitor-petugas.js. -->
   <script defer src="js/dashboard-ringkas.js?v=5"></script>
   <!-- Catatan kecil rujukan regulasi (KMA / Kepdirjen Pendis / PMA) di tiap menu & tab. Dimuat PALING AKHIR (membungkus navigateTo). -->
-  <script defer src="js/rujukan.js?v=5"></script>
+  <script defer src="js/rujukan.js?v=6"></script>
   <!-- Tombol KEMBALI HP/PWA: tutup keyboard/modal -> halaman sebelumnya -> konfirmasi keluar di Dashboard. Dimuat PALING AKHIR; hanya SATU tag (jangan dobel). -->
   <script defer src="js/tombol-kembali.js?v=6"></script>
   <!-- Tab per bagian untuk halaman panjang di HP (Sikap, Infaq, dst.). Dimuat PALING AKHIR (membungkus navigateTo). -->
@@ -915,8 +915,8 @@
       ============================================================ -->
       <div id="page-attendance" class="page-content hidden">
         <div class="card">
-          <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">📅 Absensi Siswa</h3>
-          <p style="font-size:13px;color:#6b7280;margin-bottom:12px;">Pilih kelas untuk mengisi absensi. <span style="color:#d97706;font-weight:600;">⚠️ Disarankan diisi di jam pertama.</span></p>
+          <h3>Absensi Siswa</h3>
+          <p>Pilih kelas untuk mengisi absensi. <span style="color:#d97706;font-weight:600;">⚠️ Disarankan diisi di jam pertama.</span></p>
           <div id="attendanceLateBlock" style="display:none;padding:12px;background:#fee2e2;border-radius:12px;border:2px solid #dc2626;margin-bottom:12px;">
             <p style="font-weight:700;color:#991b1b;">🔒 Wajib Absen Datang Dulu</p>
             <p style="font-size:13px;color:#991b1b;margin:6px 0;">Anda belum absen datang hari ini, jadi absensi siswa belum bisa disimpan. Absen dulu di menu Absen Guru. Kalau tidak bisa absen (mis. kamera/GPS bermasalah), minta Admin mencatat kehadiran Anda lewat menu <strong>Kelola Absen Guru</strong>.</p>
@@ -953,11 +953,11 @@
           <div id="sikapRiwayatArea" style="margin-top:16px;"></div>
         </div>
         <div class="card" data-stab-pane="kelas">
-          <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">📊 Rekap Sikap per Kelas (tahun ajaran berjalan)</h3>
+          <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">Rekap Sikap per Kelas (tahun ajaran berjalan)</h3>
           <div id="sikapRekapArea"></div>
         </div>
         <div class="card" data-stab-pane="siswa">
-          <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">👤 Rekap Sikap per Siswa (tahun ajaran berjalan)</h3>
+          <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">Rekap Sikap per Siswa (tahun ajaran berjalan)</h3>
           <div class="grid-3" style="margin-bottom:12px;">
             <div><label class="label">Kelas</label><select id="sikapRekapKelas" class="field" onchange="onSikapRekapKelasChange()"><option value="">-- Pilih Kelas --</option></select></div>
             <div><label class="label">Siswa</label><select id="sikapRekapSiswa" class="field" onchange="renderSikapRekapSiswa()"><option value="">-- Pilih Siswa --</option></select></div>
@@ -1076,8 +1076,8 @@
       ============================================================ -->
       <div id="page-grades" class="page-content hidden">
         <div class="card">
-          <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">📝 Input Nilai</h3>
-          <p style="font-size:13px;color:#6b7280;margin-bottom:12px;">Pilih kelas untuk menginput nilai.</p>
+          <h3>Input Nilai</h3>
+          <p>Pilih kelas untuk menginput nilai.</p>
           <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px;">
             <div style="flex:1;min-width:150px;"><label class="label">Pilih Kelas</label><select id="gradesClassFilter" class="field" onchange="loadGrades()"><option value="">-- Pilih Kelas --</option></select></div>
             <div style="flex:1;min-width:150px;"><label class="label">Mata Pelajaran</label><select id="gradeSubject" class="field" onchange="loadGrades()"><optgroup label="📚 Umum"><option value="Pendidikan Pancasila">Pendidikan Pancasila</option><option value="Bahasa Indonesia">Bahasa Indonesia</option><option value="Matematika">Matematika</option><option value="Ilmu Pengetahuan Alam dan Sosial">Ilmu Pengetahuan Alam dan Sosial</option><option value="Pendidikan Jasmani, Olahraga, dan Kesehatan">Penjasorkes</option><option value="Seni dan Budaya">Seni dan Budaya</option><option value="Bahasa Inggris">Bahasa Inggris</option><option value="Koding dan Kecerdasan Artifisial">Koding dan Kecerdasan Artifisial</option><option value="Muatan Lokal">Muatan Lokal</option></optgroup><optgroup label="🕌 Keagamaan"><option value="Al-Qur'an Hadis">Al-Qur'an Hadis</option><option value="Akidah Akhlak">Akidah Akhlak</option><option value="Fikih">Fikih</option><option value="Sejarah Kebudayaan Islam">Sejarah Kebudayaan Islam</option><option value="Bahasa Arab">Bahasa Arab</option></optgroup><optgroup label="📖 Tahfidz"><option value="Tahfidzul Quran">Tahfidzul Quran</option></optgroup></select></div>
@@ -1092,8 +1092,8 @@
       ============================================================ -->
       <div id="page-rekap-jurnal" class="page-content hidden">
         <div class="card">
-          <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">📖 Rekap Jurnal Mengajar</h3>
-          <p style="font-size:13px;color:#6b7280;margin-bottom:12px;">Rekap jurnal mengajar seluruh guru. <span style="color:#dc2626;font-weight:600;">* Hanya Admin & Kepsek.</span> Untuk mengisi jurnal manual (darurat) atau menyetujui jurnal susulan, buka tab <strong>Jurnal Mengajar</strong>.</p>
+          <h3>Rekap Jurnal Mengajar</h3>
+          <p>Rekap jurnal mengajar seluruh guru. <span style="color:#dc2626;font-weight:600;">* Hanya Admin & Kepsek.</span> Untuk mengisi jurnal manual (darurat) atau menyetujui jurnal susulan, buka tab <strong>Jurnal Mengajar</strong>.</p>
           <div class="grid-4" style="margin-bottom:16px;">
             <div><label class="label">Periode</label><select id="rjPeriode" class="field" onchange="rjRender()"><option value="bulanan">Bulanan</option><option value="harian">Harian</option></select></div>
             <div><label class="label">Tanggal (bulan mengikuti tanggal)</label><input id="rjTanggal" class="field" type="date" onchange="rjRender()"></div>
@@ -1112,8 +1112,8 @@
 
       <div id="page-journal" class="page-content hidden">
         <div class="card">
-          <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">📓 Jurnal Pembelajaran</h3>
-          <p style="font-size:13px;color:#6b7280;margin-bottom:12px;">Catat kegiatan pembelajaran. <span style="color:#dc2626;font-weight:600;">* WAJIB isi absensi siswa dulu.</span> <span style="color:#d97706;font-weight:600;">⚠️ Jika absensi belum diisi, jurnal TIDAK BISA disimpan.</span></p>
+          <h3>Jurnal Pembelajaran</h3>
+          <p>Catat kegiatan pembelajaran. <span style="color:#dc2626;font-weight:600;">* WAJIB isi absensi siswa dulu.</span> <span style="color:#d97706;font-weight:600;">⚠️ Jika absensi belum diisi, jurnal TIDAK BISA disimpan.</span></p>
           <div id="journalForm">
             <div class="grid-3" style="margin-bottom:12px;">
               <div><label class="label">Tanggal</label><input id="journalDate" class="field" type="date" onchange="lookupJadwalUntukJurnal()"></div>
@@ -1172,8 +1172,8 @@
       ============================================================ -->
       <div id="page-teacher-attendance" class="page-content hidden">
         <div class="card">
-          <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">📍 Absen Guru (Scan QR)</h3>
-          <p style="font-size:13px;color:#6b7280;margin-bottom:12px;">Klik "Mulai Scan QR", lalu arahkan kamera ke QR Absensi yang ditempel di madrasah. Sistem otomatis memverifikasi lokasi GPS Anda — <strong>tanpa foto</strong>. <span style="color:#059669;font-weight:600;">✅ Tipe (Datang/Pulang) terdeteksi otomatis dari jam.</span> <span style="color:#d97706;font-weight:600;">⚠️ Datang: 06:00-07:30, Pulang: <span id="labelJamPulangInfo">11:00-12:30</span>.</span></p>
+          <h3>Absen Guru (Scan QR)</h3>
+          <p>Klik "Mulai Scan QR", lalu arahkan kamera ke QR Absensi yang ditempel di madrasah. Sistem otomatis memverifikasi lokasi GPS Anda — <strong>tanpa foto</strong>. <span style="color:#059669;font-weight:600;">✅ Tipe (Datang/Pulang) terdeteksi otomatis dari jam.</span> <span style="color:#d97706;font-weight:600;">⚠️ Datang: 06:00-07:30, Pulang: <span id="labelJamPulangInfo">11:00-12:30</span>.</span></p>
           <div id="faceStatus">⏳ Klik "Mulai Scan QR" untuk absen</div>
           <div id="videoContainer"><video id="video" autoplay muted playsinline></video><button class="close-video-btn" onclick="stopCamera()" aria-label="Tutup kamera">✕</button></div>
           <canvas id="snapshotCanvas" style="display:none;"></canvas>
@@ -1256,8 +1256,8 @@
       ============================================================ -->
       <div id="page-religi" class="page-content hidden">
         <div class="card">
-          <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">🙏 Absen Religi Saya</h3>
-          <p style="font-size:13px;color:#6b7280;margin-bottom:12px;">Catat kehadiran pribadi Anda pada sholat Dhuha dan Dzuhur (honor sholat dihitung otomatis dari check-in petugas QR + absensi siswa lengkap).</p>
+          <h3>Absen Religi Saya</h3>
+          <p>Catat kehadiran pribadi Anda pada sholat Dhuha dan Dzuhur (honor sholat dihitung otomatis dari check-in petugas QR + absensi siswa lengkap).</p>
           <p style="font-size:12px;color:#2563eb;margin-bottom:12px;">📋 Wajib: absensi <strong>siswa</strong> untuk sholat ini sudah diisi lebih dulu di menu <strong>🕌 Amalan Yaumiyah</strong> hari ini, baru Anda bisa mencatat absen pribadi di sini.</p>
           <p style="font-size:12px;color:#d97706;margin-bottom:12px;">⚠️ Absen Dhuha hanya bisa dicatat jam <strong id="jamReligiDluhaLabel">07:00-10:00</strong>, Dzuhur jam <strong id="jamReligiDzuhurLabel">12:00-13:30</strong>.</p>
           <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
@@ -1278,7 +1278,7 @@
       ============================================================ -->
       <div id="page-events" class="page-content hidden">
         <div class="card" id="eventAdminFormCard" style="display:none;">
-          <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">➕ Buat Acara Lembur/Rapat</h3>
+          <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">Buat Acara Lembur/Rapat</h3>
           <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px;">
             <div style="flex:2;min-width:180px;"><label class="label">Nama Acara</label><input id="eventNama" class="field" placeholder="Contoh: Rapat Evaluasi Semester"></div>
             <div style="flex:1;min-width:130px;"><label class="label">Jenis</label><select id="eventJenis" class="field"><option value="Rapat">🗓️ Rapat</option><option value="Lembur">⏰ Lembur</option></select></div>
@@ -1312,7 +1312,7 @@
         </div>
 
         <div class="card">
-          <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">📋 Daftar Acara</h3>
+          <h3>Daftar Acara</h3>
           <div id="eventList"><p style="color:#6b7280;font-size:13px;">Memuat...</p></div>
         </div>
       </div>
@@ -1322,7 +1322,7 @@
       ============================================================ -->
       <div id="page-ujian" class="page-content hidden">
         <div class="card" id="ujianAdminFormCard" style="display:none;">
-          <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">➕ Buat Sesi Ujian</h3>
+          <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">Buat Sesi Ujian</h3>
           <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px;">
             <div style="flex:2;min-width:180px;"><label class="label">Nama Ujian</label><input id="ujianNama" class="field" placeholder="Contoh: PTS Ganjil - Pengawas Kelas 4"></div>
             <div style="flex:1;min-width:130px;"><label class="label">Jenis Tugas</label><select id="ujianJenis" class="field"><option value="Pengawas">👁️ Pengawas</option><option value="Koreksi">✏️ Koreksi</option><option value="Pembuat Soal">📄 Pembuat Soal</option></select></div>
@@ -1362,7 +1362,7 @@
         </div>
 
         <div class="card">
-          <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">📋 Daftar Sesi Ujian</h3>
+          <h3>Daftar Sesi Ujian</h3>
           <div id="ujFilterBar" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px;">
             <div style="flex:1;min-width:110px;"><label class="label" for="ujFilterHari">Hari</label><select id="ujFilterHari" class="field" onchange="renderUjianList()"><option value="">Semua hari</option></select></div>
             <div style="flex:1;min-width:110px;"><label class="label" for="ujFilterKelas">Kelas</label><select id="ujFilterKelas" class="field" onchange="renderUjianList()"><option value="">Semua kelas</option></select></div>
@@ -1534,8 +1534,8 @@
       <div id="page-rekap" class="page-content hidden">
         <div class="card">
 
-          <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">📋 Ringkasan Sekolah</h3>
-          <p style="font-size:13px;color:#6b7280;margin-bottom:12px;">Rekapitulasi seluruh data sekolah</p>
+          <h3>Ringkasan Sekolah</h3>
+          <p>Rekapitulasi seluruh data sekolah</p>
           <div class="grid-3" style="margin-bottom:16px;">
             <div><label class="label">Filter Guru</label><select id="rekapFilterGuru" class="field" onchange="renderRekap()"><option value="">Semua Guru</option></select></div>
             <div><label class="label">Filter Kelas</label><select id="rekapFilterKelas" class="field" onchange="renderRekap()"></select></div>
@@ -1558,8 +1558,8 @@
       ============================================================ -->
       <div id="page-rekap-nilai" class="page-content hidden">
         <div class="card">
-          <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">📊 Rekap Nilai</h3>
-          <p style="font-size:13px;color:#6b7280;margin-bottom:12px;">Lihat rekap nilai siswa per kelas atau per siswa. <span style="color:#059669;font-weight:600;">✅ Rata-rata otomatis dihitung.</span> <span style="color:#2563eb;font-weight:600;">💡 Export ke PDF atau Excel.</span></p>
+          <h3>Rekap Nilai</h3>
+          <p>Lihat rekap nilai siswa per kelas atau per siswa. <span style="color:#059669;font-weight:600;">✅ Rata-rata otomatis dihitung.</span> <span style="color:#2563eb;font-weight:600;">💡 Export ke PDF atau Excel.</span></p>
           <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px;align-items:end;">
             <div style="flex:1;min-width:150px;"><label class="label">Tampilan</label><select id="rekapNilaiView" class="field" onchange="renderRekapNilai()"><option value="kelas">📋 Per Kelas</option><option value="siswa">👤 Per Siswa</option></select></div>
             <div style="flex:1;min-width:150px;"><label class="label">Kelas</label><select id="rekapNilaiKelas" class="field" onchange="renderRekapNilai()"></select></div>
@@ -1625,7 +1625,7 @@
         </div>
 
         <div class="card" id="honorRekapCard" data-menutab="rekap">
-          <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">💰 Rekap Honor Guru (Gabungan + Religi)</h3>
+          <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">Rekap Honor Guru (Gabungan + Religi)</h3>
           <p class="honor-desc" style="font-size:13px;color:#6b7280;margin-bottom:12px;">Hitung dan kelola honor berdasarkan sesi mengajar, guru pengganti, kegiatan, dan komponen tambahan. Tarif utama dapat diubah Admin pada <strong>⚙️ Tarif Honor Terpusat</strong>. Histori transaksi harus mempertahankan snapshot tarif saat transaksi dibuat.</p>
           <div class="grid-3" style="margin-bottom:12px;">
             <div><label class="label">Bulan</label><select id="honorMonth" class="field"><option value="1">Januari</option><option value="2">Februari</option><option value="3">Maret</option><option value="4">April</option><option value="5">Mei</option><option value="6">Juni</option><option value="7">Juli</option><option value="8">Agustus</option><option value="9">September</option><option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option></select></div>
@@ -1677,7 +1677,7 @@
         </div>
 
         <div class="card">
-          <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">📊 Rekap Infaq per Minggu</h3>
+          <h3>Rekap Infaq per Minggu</h3>
           <div id="infaqRekapArea"></div>
         </div>
       </div>
@@ -1789,8 +1789,8 @@
       ============================================================ -->
       <div id="page-surat" class="page-content hidden">
         <div class="card">
-          <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">📄 Surat Keterangan & Ijin Siswa</h3>
-          <p style="font-size:13px;color:#6b7280;margin-bottom:12px;">Buat surat keterangan dan surat ijin untuk siswa. <span style="color:#2563eb;font-weight:600;">* Data diisi otomatis dari data siswa.</span> <span style="color:#dc2626;font-weight:600;">* Hanya Admin & Wali Kelas yang bisa mengakses.</span></p>
+          <h3>Surat Keterangan & Ijin Siswa</h3>
+          <p>Buat surat keterangan dan surat ijin untuk siswa. <span style="color:#2563eb;font-weight:600;">* Data diisi otomatis dari data siswa.</span> <span style="color:#dc2626;font-weight:600;">* Hanya Admin & Wali Kelas yang bisa mengakses.</span></p>
           <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
             <div style="flex:2;min-width:200px;"><label class="label">Pilih Siswa</label><select id="suratSiswaSelect" class="field" onchange="isiDataSurat()"><option value="">-- Pilih Siswa --</option></select></div>
             <div style="flex:1;min-width:150px;"><label class="label">Jenis Surat</label><select id="suratJenisSelect" class="field" onchange="ubahTemplateSurat()"><option value="aktif">📋 Keterangan Aktif</option><option value="pindah">📋 Keterangan Pindah</option><option value="ijin">📋 Surat Ijin Tidak Masuk</option><option value="sakit">📋 Surat Keterangan Sakit</option></select></div>
@@ -1813,8 +1813,8 @@
       ============================================================ -->
       <div id="page-jadwal" class="page-content hidden">
         <div class="card">
-          <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">📅 Jadwal Pelajaran</h3>
-          <p style="font-size:13px;color:#6b7280;margin-bottom:12px;">Atur dan lihat jadwal pelajaran per kelas atau per guru. <span style="color:#dc2626;font-weight:600;">* Hanya Admin yang bisa mengubah.</span> <span style="color:#2563eb;font-weight:600;">💡 Filter guru & tampilan mingguan tersedia.</span></p>
+          <h3>Jadwal Pelajaran</h3>
+          <p>Atur dan lihat jadwal pelajaran per kelas atau per guru. <span style="color:#dc2626;font-weight:600;">* Hanya Admin yang bisa mengubah.</span> <span style="color:#2563eb;font-weight:600;">💡 Filter guru & tampilan mingguan tersedia.</span></p>
           <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px;align-items:end;">
             <div style="flex:1;min-width:130px;"><label class="label">Pilih Kelas</label><select id="jadwalKelasFilter" class="field" onchange="renderJadwal()"></select></div>
             <div style="flex:1;min-width:130px;"><label class="label">Hari</label><select id="jadwalHariFilter" class="field" onchange="renderJadwal()"><option value="Senin">Senin</option><option value="Selasa">Selasa</option><option value="Rabu">Rabu</option><option value="Kamis">Kamis</option><option value="Jumat">Jumat</option><option value="Sabtu">Sabtu</option></select></div>
@@ -1879,8 +1879,8 @@
       ============================================================ -->
       <div id="page-setting-jam" class="page-content hidden">
         <div class="card">
-          <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">🕐 Pengaturan Jam Pelajaran</h3>
-          <p style="font-size:13px;color:#6b7280;margin-bottom:12px;">Atur jumlah jam pelajaran per hari, waktu mulai/selesai, dan tandai jam mana saja yang Ekstrakurikuler. <span style="color:#dc2626;font-weight:600;">Hanya Admin yang bisa mengubah.</span></p>
+          <h3>Pengaturan Jam Pelajaran</h3>
+          <p>Atur jumlah jam pelajaran per hari, waktu mulai/selesai, dan tandai jam mana saja yang Ekstrakurikuler. <span style="color:#dc2626;font-weight:600;">Hanya Admin yang bisa mengubah.</span></p>
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
             <label class="label" style="margin:0;">Jumlah Jam Pelajaran per Hari</label>
             <input type="number" id="jumlahJamPelajaran" class="field" style="width:80px;" min="1" max="12" value="4" onchange="renderJamSettings()">
@@ -2000,7 +2000,7 @@
       ============================================================ -->
       <div id="page-laporan" class="page-content hidden">
         <div class="card">
-          <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">📋 Laporan Resmi</h3>
+          <h3>Laporan Resmi</h3>
           <p style="font-size:13px;color:#6b7280;margin-bottom:16px;">Cetak laporan formal dengan kop surat resmi madrasah. <span style="color:#dc2626;font-weight:600;">* Hanya Admin & Kepsek yang bisa mengakses.</span></p>
 
           <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
@@ -2054,7 +2054,7 @@
       ============================================================ -->
       <div id="page-user-management" class="page-content hidden">
         <div class="card">
-          <h3 style="font-size:16px;font-weight:700;margin-bottom:12px;">👥 Manajemen Pengguna</h3>
+          <h3>Manajemen Pengguna</h3>
           <p style="font-size:13px;color:#6b7280;margin-bottom:16px;">Kelola hak akses dan role pengguna. <span style="color:#dc2626;font-weight:600;">* Hanya Admin yang bisa mengakses.</span></p>
           <div id="umAdminActions" style="margin-bottom:14px;"></div>
 

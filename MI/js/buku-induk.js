@@ -210,13 +210,13 @@
   }
   function render() {
     if (!root) return;
-    if (!canView()) { root.innerHTML = '<div class="card"><p style="color:#dc2626;">🔒 Menu ini hanya untuk Admin dan Kepala Madrasah.</p></div>'; return; }
+    if (!canView()) { root.innerHTML = '<div class="card"><p style="color:#dc2626;">Menu ini hanya untuk Admin dan Kepala Madrasah.</p></div>'; return; }
     if (cur) return renderForm();
     if ((tab === 'impor' || tab === 'rwy') && !canEdit()) tab = 'daftar';
-    var tabs = [['daftar', '📋 Daftar'], ['rekap', '📊 Rekap per kelas'], ['hs', '📈 Hadir & sikap kelas'], ['setuju', '📲 Persetujuan']];
-    if (canEdit()) { tabs.push(['impor', '📥 Impor CSV']); tabs.push(['rwy', '🧮 Riwayat massal']); }
+    var tabs = [['daftar', 'Daftar'], ['rekap', 'Rekap per kelas'], ['hs', 'Hadir & sikap kelas'], ['setuju', 'Persetujuan']];
+    if (canEdit()) { tabs.push(['impor', 'Impor CSV']); tabs.push(['rwy', 'Riwayat massal']); }
     var tabsHtml = '<div class="hub-tabs show bi-top" role="tablist">' + tabs.map(function (t) { return '<button type="button" role="tab" class="hub-tab' + (t[0] === tab ? ' active' : '') + '" aria-selected="' + (t[0] === tab) + '" data-bi="tab" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
-    root.innerHTML = tabsHtml + '<div class="card"><h3 style="font-size:16px;font-weight:700;margin-bottom:4px;">📕 Buku Induk Siswa</h3>' +
+    root.innerHTML = tabsHtml + '<div class="card"><h3>Buku Induk Siswa</h3>' +
       '<p style="font-size:13px;color:#6b7280;margin-bottom:10px;">Data induk peserta didik. <b>Rahasia</b> (data pribadi anak, UU 27/2022): hanya Admin &amp; Kepala Madrasah; setiap akses dicatat. ' + (canEdit() ? '' : 'Kepala Madrasah: hanya melihat.') + '</p>' +
       '<div id="biBody"></div></div>';
     try { var tb = root.querySelector('.bi-top'), on = tb && tb.querySelector('.hub-tab.active'); if (on) tb.scrollLeft = Math.max(0, on.offsetLeft - (tb.clientWidth - on.offsetWidth) / 2); } catch (e) { }   // tab aktif ke tengah baris
@@ -226,7 +226,7 @@
   function idxSiap(ulang, nama) {
     var b = $('biBody'); if (!b) return false;
     if (idxMuat) return true;
-    if (idxGalat) { b.innerHTML = '<div class="bi-warn">' + esc(idxGalat) + '</div><button class="btn btn-soft" data-bi="muat">🔄 Coba lagi</button>'; return false; }
+    if (idxGalat) { b.innerHTML = '<div class="bi-warn">' + esc(idxGalat) + '</div><button class="btn btn-soft" data-bi="muat">Coba lagi</button>'; return false; }
     b.innerHTML = '<p class="text-muted">⏳ Memuat…</p>';
     muatIndeks(false).then(function () { if (pageAktif() && !cur && tab === nama && $('biBody')) ulang(); });
     return false;
@@ -239,7 +239,7 @@
       return '<option value="' + o[0] + '"' + (o[0] === filt.st ? ' selected' : '') + '>' + o[1] + '</option>';
     }).join('');
     b.innerHTML = '<div class="bi-bar"><input id="biQ" class="field" placeholder="Cari nama / NISN / NIS…" value="' + esc(filt.q) + '"><select id="biK" class="field">' + ko + '</select><select id="biS" class="field">' + so + '</select>' +
-      '<button class="btn btn-soft" data-bi="muat">🔄 Muat ulang</button></div><div id="biList"></div>';
+      '<button class="btn btn-soft" data-bi="muat">Muat ulang</button></div><div id="biList"></div>';
     renderList();
   }
   function lolosStatus(s) {
@@ -280,7 +280,7 @@
     siap().then(function () { return db.ref('buku_induk/' + key).once('value'); }).then(function (snap) {
       cur = { key: key, siswa: s, data: snap.val() || {}, baru: !snap.exists() };
       catat('lihat', key); render();
-    }).catch(function (e) { toast('❌ ' + ((e && e.message) || e), true, 6000); }).then(function () { sibuk = false; });
+    }).catch(function (e) { toast(((e && e.message) || e), true, 6000); }).then(function () { sibuk = false; });
   }
   function inputHtml(f, v, saran) {
     var id = 'bif-' + f.id, ro = canEdit() ? '' : ' disabled', cls = f.full ? ' class="full"' : '';
@@ -299,17 +299,17 @@
       return '<details class="bi-g"' + (i === 0 || g.id === 'stj' ? ' open' : '') + '><summary>' + esc(g.t) + '</summary><div class="bi-form">' + isi + '</div></details>';
     }).join('');
     root.innerHTML = '<div class="card"><button class="btn btn-soft" data-bi="kembali">← Kembali ke daftar</button>' +
-      '<h3 style="font-size:16px;font-weight:700;margin:10px 0 6px;">📕 Buku Induk: ' + esc(s.name) + '</h3>' +
+      '<h3 style="font-size:16px;font-weight:700;margin:10px 0 6px;">Buku Induk: ' + esc(s.name) + '</h3>' +
       '<div class="bi-id"><b>' + esc(s.name) + '</b> · ' + esc(lblKelas(s.kelas)) + '<br>NIS: ' + esc(s.nis || '-') + ' · NISN: ' + esc(s.nisn || '-') +
       '<br>Tempat, tgl lahir: ' + esc(s.tempatLahir || '-') + ', ' + esc(tglId(s.tglLahir) || '-') + '<br><span class="text-muted" style="font-size:12px;">Data di atas diambil dari menu Siswa (ubah di sana).</span></div>' +
-      (d.setuju_tgl && d.setuju_oleh ? '' : '<div class="bi-warn">⚠️ Persetujuan orang tua/wali belum dicatat (UU 27/2022 &amp; PP 33/2026). Isi bagian G setelah formulir ditandatangani.</div>') +
-      (adaSaran ? '<div class="bi-warn" style="background:#fefce8;">🟨 Isian berlatar kuning adalah <b>usulan otomatis</b> (agama &amp; kewarganegaraan bawaan madrasah, telepon dari nomor WA orang tua). Periksa, ubah bila perlu, lalu tekan Simpan. Sebelum disimpan, usulan ini belum menjadi data.</div>' : '') +
+      (d.setuju_tgl && d.setuju_oleh ? '' : '<div class="bi-warn">Persetujuan orang tua/wali belum dicatat (UU 27/2022 &amp; PP 33/2026). Isi bagian G setelah formulir ditandatangani.</div>') +
+      (adaSaran ? '<div class="bi-warn" style="background:#fefce8;">Isian berlatar kuning adalah <b>usulan otomatis</b> (agama &amp; kewarganegaraan bawaan madrasah, telepon dari nomor WA orang tua). Periksa, ubah bila perlu, lalu tekan Simpan. Sebelum disimpan, usulan ini belum menjadi data.</div>' : '') +
       grup +
       '<details class="bi-g" id="biNilaiBox"><summary>Hasil Belajar (otomatis dari menu Nilai, tidak disalin)</summary><div id="biNilai">' + nilaiHtml() + '</div></details>' +
       '<details class="bi-g" id="biRingkasBox" open><summary>Riwayat Kelas, Kehadiran &amp; Sikap (otomatis dari menu lain)</summary><div id="biRingkas">' + ringkasHtml() + '</div></details>' +
-      '<div class="bi-act">' + (canEdit() ? '<button class="btn btn-success" data-bi="simpan">💾 Simpan</button>' : '') +
-      '<button class="btn btn-soft" data-bi="cetak">🖨️ Cetak Buku Induk</button><button class="btn btn-soft" data-bi="cetakSetuju">🖨️ Formulir Persetujuan</button>' +
-      (canEdit() && !cur.baru ? '<button class="btn btn-soft" style="color:#dc2626;" data-bi="hapus">🗑️ Hapus data induk</button>' : '') + '</div></div>';
+      '<div class="bi-act">' + (canEdit() ? '<button class="btn btn-success" data-bi="simpan">Simpan</button>' : '') +
+      '<button class="btn btn-soft" data-bi="cetak">Cetak Buku Induk</button><button class="btn btn-soft" data-bi="cetakSetuju">Formulir Persetujuan</button>' +
+      (canEdit() && !cur.baru ? '<button class="btn btn-soft" style="color:#dc2626;" data-bi="hapus">Hapus data induk</button>' : '') + '</div></div>';
   }
   function kumpulkan() {
     var o = {}, err = null;
@@ -323,7 +323,7 @@
   }
   function simpan() {
     if (!canEdit() || !cur || sibuk) return;
-    var h = kumpulkan(); if (h.err) return toast('⚠️ ' + h.err, true, 5000);
+    var h = kumpulkan(); if (h.err) return toast(h.err, true, 5000);
     if (!Object.keys(h.o).length) return toast('Belum ada data yang diisi.', true);
     if (!(h.o.setuju_tgl && h.o.setuju_oleh) && !confirm('Persetujuan orang tua/wali belum dicatat.\nTetap simpan data induk?')) return;
     sibuk = true;
@@ -335,8 +335,8 @@
       cur.data = Object.assign({}, h.o); delete cur.data._upd; cur.baru = false;
       idx = idx || {}; idx[cur.key] = { pct: ind.pct, setuju: ind.setuju };
       try { addLog('buku_induk_ubah', cur.siswa.name); } catch (e) { }
-      toast('✅ Buku induk disimpan'); render();
-    }).catch(function (e) { toast('❌ Gagal menyimpan: ' + ((e && e.message) || e), true, 6000); }).then(function () { sibuk = false; });
+      toast('Buku induk disimpan'); render();
+    }).catch(function (e) { toast('Gagal menyimpan: ' + ((e && e.message) || e), true, 6000); }).then(function () { sibuk = false; });
   }
   function hapus() {
     if (!canEdit() || !cur || sibuk) return;
@@ -347,8 +347,8 @@
     siap().then(function () { return db.ref().update(upd); }).then(function () {
       catat('hapus', cur.key); try { addLog('buku_induk_hapus', cur.siswa.name); } catch (e) { }
       if (idx) delete idx[cur.key];
-      toast('🗑️ Data induk dihapus'); cur = null; render();
-    }).catch(function (e) { toast('❌ Gagal menghapus: ' + ((e && e.message) || e), true, 6000); }).then(function () { sibuk = false; });
+      toast('Data induk dihapus'); cur = null; render();
+    }).catch(function (e) { toast('Gagal menghapus: ' + ((e && e.message) || e), true, 6000); }).then(function () { sibuk = false; });
   }
 
   /* ---------- persetujuan dari Portal Orang Tua (status + pengingat WA + sinkron ke Buku Induk) ---------- */
@@ -390,7 +390,7 @@
   function renderPersetujuan() {
     var b = $('biBody'); if (!b) return;
     if (!stjMuat) {
-      if (stjGalat) { b.innerHTML = '<div class="bi-warn">' + esc(stjGalat) + '<br>Pastikan Rules <b>persetujuan_ortu</b> sudah dipasang.</div><button class="btn btn-soft" data-bi="stjMuat">🔄 Coba lagi</button>'; return; }
+      if (stjGalat) { b.innerHTML = '<div class="bi-warn">' + esc(stjGalat) + '<br>Pastikan Rules <b>persetujuan_ortu</b> sudah dipasang.</div><button class="btn btn-soft" data-bi="stjMuat">Coba lagi</button>'; return; }
       b.innerHTML = '<p class="text-muted">⏳ Memuat…</p>';
       muatPersetujuan(false).then(function () { if (pageAktif() && !cur && tab === 'setuju') renderPersetujuan(); });
       return;
@@ -405,29 +405,29 @@
     var antre = '';
     if (stjAntre) {
       var a = stjAntre;
-      if (a.i >= a.items.length) antre = '<div class="bi-warn" style="background:#ecfdf5;border-color:#6ee7b7;color:#065f46;">✅ Antrean selesai: ' + a.kirim + ' pengingat dibuka, ' + a.lewat + ' dilewati. <button class="btn btn-soft" data-bi="stjTutup" style="padding:3px 10px;font-size:12px;">Tutup</button></div>';
+      if (a.i >= a.items.length) antre = '<div class="bi-warn" style="background:#ecfdf5;border-color:#6ee7b7;color:#065f46;">Antrean selesai: ' + a.kirim + ' pengingat dibuka, ' + a.lewat + ' dilewati. <button class="btn btn-soft" data-bi="stjTutup" style="padding:3px 10px;font-size:12px;">Tutup</button></div>';
       else {
         var sk = siswaByKey(a.items[a.i]);
         antre = '<div class="bi-warn" style="background:#ecfdf5;border-color:#25D366;color:#065f46;">Antrean WA ' + (a.i + 1) + ' dari ' + a.items.length + ': <b>' + esc(sk ? sk.name : '-') + '</b> (' + esc(sk ? sk.kelas : '') + ')<br>' +
-          '<button class="btn" data-bi="stjBuka" style="background:#25D366;color:#fff;padding:5px 12px;font-size:12px;margin-top:6px;">📲 Buka WA &amp; lanjut</button> <button class="btn btn-soft" data-bi="stjLewati" style="padding:5px 12px;font-size:12px;">⏭️ Lewati</button> <button class="btn btn-soft" data-bi="stjTutup" style="padding:5px 12px;font-size:12px;">Tutup</button></div>';
+          '<button class="btn" data-bi="stjBuka" style="background:#25D366;color:#fff;padding:5px 12px;font-size:12px;margin-top:6px;">Buka WA &amp; lanjut</button> <button class="btn btn-soft" data-bi="stjLewati" style="padding:5px 12px;font-size:12px;">⏭️ Lewati</button> <button class="btn btn-soft" data-bi="stjTutup" style="padding:5px 12px;font-size:12px;">Tutup</button></div>';
       }
     }
     var rows = list.map(function (s) {
       var st = statusPt(s), p = stj[s.key], l = LABEL_PT[st];
       var info = p && p.ts ? ' <span class="text-muted" style="font-size:11px;">' + esc(tglId(tglDariTs(p.ts))) + (p.oleh ? ' · ' + esc(p.oleh) : '') + '</span>' : '';
-      var aksi = (boleh && st === 'belum') ? (adaWa(s) ? '<button class="btn" data-bi="stjWa" data-key="' + esc(s.key) + '" style="background:#25D366;color:#fff;padding:2px 8px;font-size:11px;">📲 WA' + (stjKirim[s.key] ? ' ✓' : '') + '</button>' : '<span class="text-muted" style="font-size:11px;">no. WA kosong</span>') : '';
+      var aksi = (boleh && st === 'belum') ? (adaWa(s) ? '<button class="btn" data-bi="stjWa" data-key="' + esc(s.key) + '" style="background:#25D366;color:#fff;padding:2px 8px;font-size:11px;">WA' + (stjKirim[s.key] ? ' ' : '') + '</button>' : '<span class="text-muted" style="font-size:11px;">no. WA kosong</span>') : '';
       return '<tr><td>' + esc(s.name) + '</td><td>' + esc(s.kelas || '-') + '</td><td><span class="' + l[1] + '">' + l[0] + '</span>' + info + '</td><td>' + aksi + '</td></tr>';
     }).join('');
     b.innerHTML = '<p style="font-size:13px;margin-bottom:8px;">Orang tua mengisi persetujuan sendiri di <b>Portal Orang Tua</b> (kartu "Persetujuan Data Siswa"). Status di bawah diambil dari sana; persetujuan kertas yang sudah dicatat di Buku Induk tetap dihitung.</p>' +
       '<div class="bi-bar"><span class="bi-ok">✔ Portal: ' + hit.portal + '</span><span class="bi-ok">✔ Kertas: ' + hit.kertas + '</span><span class="bi-no">… Belum: ' + hit.belum + '</span><span class="bi-no">✖/↩/◐: ' + (hit.tidak + hit.tarik + hit.sebagian) + '</span></div>' +
-      '<div class="bi-bar"><select id="biSK" class="field">' + ko + '</select><button class="btn btn-soft" data-bi="stjMuat">🔄 Muat ulang</button>' +
+      '<div class="bi-bar"><select id="biSK" class="field">' + ko + '</select><button class="btn btn-soft" data-bi="stjMuat">Muat ulang</button>' +
       (boleh ? '<button class="btn btn-soft" data-bi="stjSinkron"' + (perlu ? '' : ' disabled') + '>⬇️ Salin ke Buku Induk (' + perlu + ')</button>' +
-        '<button class="btn" data-bi="stjMulai" style="background:#25D366;color:#fff;"' + (target.length && !stjAntre ? '' : ' disabled') + '>📲 Kirim berurutan (' + target.length + ')</button>' : '') + '</div>' +
+        '<button class="btn" data-bi="stjMulai" style="background:#25D366;color:#fff;"' + (target.length && !stjAntre ? '' : ' disabled') + '>Kirim berurutan (' + target.length + ')</button>' : '') + '</div>' +
       antre + '<div style="overflow-x:auto;"><table class="bi-tbl"><tr><th>Nama</th><th>Kelas</th><th>Status persetujuan</th><th></th></tr>' + rows + '</table></div>';
   }
   function kirimWaPt(key) {
     var s = siswaByKey(key); if (!s || !canEdit()) return false;
-    if (!adaWa(s)) { toast('⚠️ Nomor WhatsApp wali belum diisi atau tidak valid. Isi lewat Edit Siswa di menu Siswa.', true); return false; }
+    if (!adaWa(s)) { toast('Nomor WhatsApp wali belum diisi atau tidak valid. Isi lewat Edit Siswa di menu Siswa.', true); return false; }
     if (typeof kirimWA !== 'function') { toast('Fungsi kirim WA tidak tersedia.', true); return false; }
     kirimWA(s.noWaOrtu, pesanWa(s)); stjKirim[key] = true;
     try { addLog('ingatkan_persetujuan_ortu', (s.kelas || '-') + ' - ' + s.name); } catch (e) { }
@@ -474,8 +474,8 @@
     }
     siap().then(function () { return potong(0); }).then(function () {
       try { addLog('buku_induk_salin_persetujuan', stat.isi + ' diisi, ' + stat.hapus + ' dikosongkan'); } catch (e) { }
-      toast('✅ Disalin: ' + stat.isi + ' diisi' + (stat.hapus ? ', ' + stat.hapus + ' dikosongkan (ditarik)' : '') + (stat.lewat ? '; ' + stat.lewat + ' dilewati (persetujuan kertas, periksa manual)' : ''), false, 7000);
-    }).catch(function (e) { toast('❌ ' + ((e && e.message) || e), true, 6000); })
+      toast('Disalin: ' + stat.isi + ' diisi' + (stat.hapus ? ', ' + stat.hapus + ' dikosongkan (ditarik)' : '') + (stat.lewat ? '; ' + stat.lewat + ' dilewati (persetujuan kertas, periksa manual)' : ''), false, 7000);
+    }).catch(function (e) { toast(((e && e.message) || e), true, 6000); })
       .then(function () { sibuk = false; if (pageAktif() && !cur && tab === 'setuju') renderPersetujuan(); });
   }
 
@@ -495,14 +495,14 @@
   function urutSem(a, b) { return String(a.ta).localeCompare(String(b.ta)) || (a.sem === b.sem ? 0 : (a.sem === 'Ganjil' ? -1 : 1)); }
   function nilaiHtml() {
     if (!cur) return '';
-    if (!cur.nilai) return '<p class="text-muted" style="font-size:13px;margin:8px 0;">Menampilkan nilai siswa ini dari menu Nilai, per tahun ajaran dan semester. Dibaca saat tombol ditekan; tidak disimpan di Buku Induk.</p><button class="btn btn-soft" data-bi="nilai">📊 Tarik hasil belajar</button>';
-    if (!cur.nilai.length) return '<p class="text-muted" style="font-size:13px;">Belum ada nilai tercatat untuk siswa ini.</p><button class="btn btn-soft" data-bi="nilai">🔄 Tarik ulang</button>';
+    if (!cur.nilai) return '<p class="text-muted" style="font-size:13px;margin:8px 0;">Menampilkan nilai siswa ini dari menu Nilai, per tahun ajaran dan semester. Dibaca saat tombol ditekan; tidak disimpan di Buku Induk.</p><button class="btn btn-soft" data-bi="nilai">Tarik hasil belajar</button>';
+    if (!cur.nilai.length) return '<p class="text-muted" style="font-size:13px;">Belum ada nilai tercatat untuk siswa ini.</p><button class="btn btn-soft" data-bi="nilai">Tarik ulang</button>';
     return cur.nilai.map(function (g) {
-      return '<h4 style="margin:10px 0 4px;font-size:13px;">' + esc(g.ta) + ' · ' + esc(g.sem) + ' · ' + esc(lblKelas(g.kelas)) + (g.kunci === true ? ' <span class="bi-ok">🔒 raport final</span>' : (g.kunci === false ? ' <span class="bi-no">raport belum final</span>' : '')) + '</h4>' +
+      return '<h4 style="margin:10px 0 4px;font-size:13px;">' + esc(g.ta) + ' · ' + esc(g.sem) + ' · ' + esc(lblKelas(g.kelas)) + (g.kunci === true ? ' <span class="bi-ok">raport final</span>' : (g.kunci === false ? ' <span class="bi-no">raport belum final</span>' : '')) + '</h4>' +
         '<div style="overflow-x:auto;"><table class="bi-tbl"><tr><th>Mata pelajaran</th><th style="width:90px;">Nilai</th></tr>' + g.rows.map(function (r) {
           return '<tr><td>' + esc(r.m) + '</td><td>' + r.n + (r.fin ? '' : ' <i class="text-muted" style="font-size:11px;">sementara</i>') + '</td></tr>';
         }).join('') + '</table></div>';
-    }).join('') + '<p class="text-muted" style="font-size:12px;margin-top:6px;">"Sementara" = komponen penilaian belum lengkap. Nilai resmi tetap di Raport.</p><button class="btn btn-soft" data-bi="nilai">🔄 Tarik ulang</button>';
+    }).join('') + '<p class="text-muted" style="font-size:12px;margin-top:6px;">"Sementara" = komponen penilaian belum lengkap. Nilai resmi tetap di Raport.</p><button class="btn btn-soft" data-bi="nilai">Tarik ulang</button>';
   }
   function tarikNilai() {
     if (!cur || sibuk) return;
@@ -528,7 +528,7 @@
       });
       if (cur && cur.key === key) cur.nilai = out;
       tampil();
-    }).catch(function (e) { toast('❌ Gagal menarik nilai: ' + ((e && e.message) || e), true, 6000); }).then(function () { sibuk = false; });
+    }).catch(function (e) { toast('Gagal menarik nilai: ' + ((e && e.message) || e), true, 6000); }).then(function () { sibuk = false; });
   }
   function nilaiCetak() {
     if (!cur || !cur.nilai || !cur.nilai.length) return '';
@@ -639,7 +639,7 @@
   }
   function bagianHtml(nama, judul, ket) {
     var R = cur.ringkas || { galat: {}, kerja: {}, waktu: {} }, ada = R[nama] != null, kerja = !!R.kerja[nama];
-    var btn = '<button class="btn btn-soft" data-bi="ringkas" data-b="' + nama + '"' + (kerja ? ' disabled' : '') + '>' + (kerja ? '⏳ Menghitung…' : (ada ? '🔄 Hitung ulang' : '📊 Hitung sekarang')) + '</button>';
+    var btn = '<button class="btn btn-soft" data-bi="ringkas" data-b="' + nama + '"' + (kerja ? ' disabled' : '') + '>' + (kerja ? '⏳ Menghitung…' : (ada ? 'Hitung ulang' : 'Hitung sekarang')) + '</button>';
     return '<h4 style="margin:12px 0 4px;font-size:13px;">' + judul + '</h4>' +
       (R.galat[nama] ? '<div class="bi-warn">Gagal membaca: ' + esc(R.galat[nama]) + '</div>' : '') +
       (ada ? '<p class="text-muted" style="font-size:12px;margin:2px 0 6px;">Dihitung ' + esc(new Date(R.waktu[nama]).toLocaleTimeString('id-ID')) + '. Dibaca dari menu aslinya; tidak disimpan di Buku Induk.</p>' : '<p class="text-muted" style="font-size:12px;margin:2px 0 6px;">' + ket + '</p>') + (nama === 'hadir' ? '<div style="margin:2px 0 6px;"><label class="label" for="biHadirTa">Tahun ajaran</label><select id="biHadirTa" class="field" style="max-width:220px;"' + (kerja ? ' disabled' : '') + '>' + opsiTaHadir().map(function (t) { return '<option' + (t === taPilihHadir() ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' + (cur.ringkas && cur.ringkas.riwayat ? '' : '<div class="bi-hint">Untuk melihat tahun ajaran lalu, hitung <b>Riwayat kelas</b> dulu.</div>') + '</div>' : '') + '@@' + nama + '@@<div class="bi-act" style="margin-top:6px;">' + btn + '</div>';
@@ -655,8 +655,8 @@
           var sv = [d['r' + b.k + '_ta'], d['r' + b.k + '_hasil']].filter(Boolean).join(' · '), sama = sv && sv === [b.ta, b.hasil].filter(Boolean).join(' · ');
           return '<tr><td>Kelas ' + b.k + '</td><td>' + (b.ta ? esc(b.ta) : '<span class="text-muted">-</span>') + '</td><td>' + esc(b.hasil || '') + (b.catatan ? '<div class="bi-hint">' + esc(b.catatan) + '</div>' : '') + '</td><td>' + (sv ? esc(sv) + (sama ? ' <span class="bi-ok">✔</span>' : ((b.ta || b.hasil) ? ' <span class="bi-no">≠</span>' : ' <span class="text-muted" style="font-size:11px;">(belum ada data nilai)</span>')) : '<span class="text-muted">kosong</span>') + '</td></tr>';
         }).join('') + '</table></div>' + R.riwayat.peringatan.map(function (w) { return '<div class="bi-warn" style="margin-top:6px;">' + esc(w) + '</div>'; }).join('') +
-        (canEdit() ? '<div class="bi-act" style="margin-top:6px;"><button class="btn btn-success" data-bi="terapkanRiwayat">⬇️ Terapkan ke formulir (hanya yang kosong)</button><button class="btn btn-soft" data-bi="terapkanRiwayatSemua">⬇️ Terapkan &amp; timpa semua</button><button class="btn btn-soft" data-bi="perkirakanRiwayat">🧮 Perkirakan tahun yang kosong</button></div>' +
-        '<div class="bi-act" style="margin-top:6px;align-items:center;"><span style="font-size:12.5px;">Hasil tahun ajaran ini:</span><select id="biHasilNow" class="field" style="max-width:170px;"><option value="">-- pilih --</option>' + OPT.hasil.map(function (o) { return '<option>' + esc(o) + '</option>'; }).join('') + '</select><button class="btn btn-soft" data-bi="hasilIni">🏁 Tetapkan hasil tahun ini</button></div><p class="text-muted" style="font-size:12px;">"Perkirakan" menganggap siswa selalu naik kelas tiap tahun (mundur dari data terawal yang ada). Salah bagi siswa yang pernah tinggal kelas atau pindahan; periksa sebelum Simpan.</p><p class="text-muted" style="font-size:12px;">Hanya mengisi kolom bagian "C. Riwayat Kelas" di layar; tekan <b>Simpan</b> untuk menyimpan. Tingkat tanpa data nilai dibiarkan kosong (isi manual).</p>' : '');
+        (canEdit() ? '<div class="bi-act" style="margin-top:6px;"><button class="btn btn-success" data-bi="terapkanRiwayat">⬇️ Terapkan ke formulir (hanya yang kosong)</button><button class="btn btn-soft" data-bi="terapkanRiwayatSemua">⬇️ Terapkan &amp; timpa semua</button><button class="btn btn-soft" data-bi="perkirakanRiwayat">Perkirakan tahun yang kosong</button></div>' +
+        '<div class="bi-act" style="margin-top:6px;align-items:center;"><span style="font-size:12.5px;">Hasil tahun ajaran ini:</span><select id="biHasilNow" class="field" style="max-width:170px;"><option value="">-- pilih --</option>' + OPT.hasil.map(function (o) { return '<option>' + esc(o) + '</option>'; }).join('') + '</select><button class="btn btn-soft" data-bi="hasilIni">Tetapkan hasil tahun ini</button></div><p class="text-muted" style="font-size:12px;">"Perkirakan" menganggap siswa selalu naik kelas tiap tahun (mundur dari data terawal yang ada). Salah bagi siswa yang pernah tinggal kelas atau pindahan; periksa sebelum Simpan.</p><p class="text-muted" style="font-size:12px;">Hanya mengisi kolom bagian "C. Riwayat Kelas" di layar; tekan <b>Simpan</b> untuk menyimpan. Tingkat tanpa data nilai dibiarkan kosong (isi manual).</p>' : '');
     }
     // --- hadir ---
     var hd = '';
@@ -666,15 +666,15 @@
         t = { H: 0, S: 0, I: 0, A: 0 };
         hd = '<div style="overflow-x:auto;"><table class="bi-tbl"><tr><th>Tahun ajaran</th><th>Semester</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alfa</th><th>% hadir</th></tr>' +
           R.hadir.map(function (x) { n = x.H + x.S + x.I + x.A; ['H', 'S', 'I', 'A'].forEach(function (c) { t[c] += x[c]; }); return '<tr><td>' + esc(x.ta) + '</td><td>' + esc(x.sem) + '</td><td>' + x.H + '</td><td>' + x.S + '</td><td>' + x.I + '</td><td>' + x.A + '</td><td>' + Math.round(100 * x.H / n) + '%</td></tr>'; }).join('') +
-          '</table></div><p class="text-muted" style="font-size:12px;">Hanya hari yang diisi guru. Juli-Desember = Ganjil, Januari-Juni = Genap. Satu tahun ajaran per tekan (pilih di atas); hemat kuota.</p>' + (canEdit() ? '<div class="bi-act" style="margin-top:4px;"><button class="btn btn-soft" data-bi="arsipHadir">📦 Arsipkan ke formulir</button></div><p class="text-muted" style="font-size:12px;">Mengisi bagian H di layar supaya rekap tahun ini tetap ada walau data absensi lama dibersihkan. Tekan Simpan untuk menyimpannya.</p>' : '');
+          '</table></div><p class="text-muted" style="font-size:12px;">Hanya hari yang diisi guru. Juli-Desember = Ganjil, Januari-Juni = Genap. Satu tahun ajaran per tekan (pilih di atas); hemat kuota.</p>' + (canEdit() ? '<div class="bi-act" style="margin-top:4px;"><button class="btn btn-soft" data-bi="arsipHadir">Arsipkan ke formulir</button></div><p class="text-muted" style="font-size:12px;">Mengisi bagian H di layar supaya rekap tahun ini tetap ada walau data absensi lama dibersihkan. Tekan Simpan untuk menyimpannya.</p>' : '');
       }
     }
     // --- sikap ---
     var sk = '';
     if (R.sikap) {
       if (!R.sikap.length) sk = '<p class="text-muted" style="font-size:13px;">Belum ada catatan sikap.</p>';
-      else sk = '<div style="overflow-x:auto;"><table class="bi-tbl"><tr><th>Tahun ajaran</th><th>Semester</th><th>⚠️ Pelanggaran (poin)</th><th>🌟 Prestasi (poin)</th><th>Net</th><th>Catatan</th></tr>' +
-        R.sikap.map(function (x) { var nt = x.pres - x.pel; return '<tr><td>' + esc(x.ta) + '</td><td>' + esc(x.sem) + '</td><td>' + x.pel + '</td><td>' + x.pres + '</td><td style="font-weight:700;color:' + (nt >= 0 ? '#059669' : '#dc2626') + ';">' + (nt >= 0 ? '+' : '') + nt + '</td><td>' + x.n + '</td></tr>'; }).join('') + '</table></div>' + (canEdit() ? '<div class="bi-act" style="margin-top:4px;"><button class="btn btn-soft" data-bi="arsipSikap">📦 Arsipkan ke formulir</button></div>' : '');
+      else sk = '<div style="overflow-x:auto;"><table class="bi-tbl"><tr><th>Tahun ajaran</th><th>Semester</th><th>Pelanggaran (poin)</th><th>Prestasi (poin)</th><th>Net</th><th>Catatan</th></tr>' +
+        R.sikap.map(function (x) { var nt = x.pres - x.pel; return '<tr><td>' + esc(x.ta) + '</td><td>' + esc(x.sem) + '</td><td>' + x.pel + '</td><td>' + x.pres + '</td><td style="font-weight:700;color:' + (nt >= 0 ? '#059669' : '#dc2626') + ';">' + (nt >= 0 ? '+' : '') + nt + '</td><td>' + x.n + '</td></tr>'; }).join('') + '</table></div>' + (canEdit() ? '<div class="bi-act" style="margin-top:4px;"><button class="btn btn-soft" data-bi="arsipSikap">Arsipkan ke formulir</button></div>' : '');
     }
     var isi = { riwayat: ri, hadir: hd, sikap: sk };
     h = bagianHtml('riwayat', 'Riwayat kelas (usulan, dari menu Nilai)', 'Membaca nilai siswa ini (ringan).') + bagianHtml('hadir', 'Kehadiran per tahun ajaran (dari menu Absensi)', 'Membaca absensi satu kelas (bagian terberat, tekan hanya bila perlu).') + bagianHtml('sikap', 'Sikap &amp; kedisiplinan (dari menu Sikap Siswa)', 'Membaca catatan sikap siswa ini (ringan).');
@@ -705,7 +705,7 @@
     R.hadir.forEach(function (x) { if (x.ta !== ta) return; var t = x.sem === 'Ganjil' ? g : (x.sem === 'Genap' ? n : null); if (!t) return; ada = true; t[0] += x.H; t[1] += x.S; t[2] += x.I; t[3] += x.A; });
     if (!ada) return toast('Tidak ada data kehadiran untuk diarsipkan.', true);
     setSaran('bif-h' + k, ta + '|G:' + g.join(',') + '|N:' + n.join(',')); bukaGrup('bif-h' + k);
-    toast('📦 Rekap kehadiran Kelas ' + k + ' (' + ta + ') diisi ke bagian H (kuning).' + (ta === taSekarang() ? ' Tahun ajaran masih berjalan, arsipkan lagi di akhir tahun.' : '') + ' Tekan Simpan untuk menyimpan.', false, 8000);
+    toast('Rekap kehadiran Kelas ' + k + ' (' + ta + ') diisi ke bagian H (kuning).' + (ta === taSekarang() ? ' Tahun ajaran masih berjalan, arsipkan lagi di akhir tahun.' : '') + ' Tekan Simpan untuk menyimpan.', false, 8000);
   }
   function arsipkanSikap() {
     var R = cur && cur.ringkas; if (!canEdit() || !R || !R.sikap) return toast('Hitung Sikap dulu.', true);
@@ -718,7 +718,7 @@
       if (!k) { lewat++; return; }
       var o = per[ta]; if (setSaran('bif-s' + k, ta + '|' + Math.min(o.pel, 99999) + ',' + Math.min(o.pres, 99999) + ',' + Math.min(o.n, 9999))) { isi++; bukaGrup('bif-s' + k); }
     });
-    toast(isi ? '📦 ' + isi + ' rekap sikap diisi ke bagian H (kuning).' + (lewat ? ' ' + lewat + ' tahun dilewati (tingkatnya belum diketahui; hitung Riwayat kelas dulu).' : '') + ' Tekan Simpan.' : 'Tidak ada yang diarsipkan' + (lewat ? ' (tingkat belum diketahui; hitung Riwayat kelas dulu).' : '.'), !isi, 8000);
+    toast(isi ? isi + ' rekap sikap diisi ke bagian H (kuning).' + (lewat ? ' ' + lewat + ' tahun dilewati (tingkatnya belum diketahui; hitung Riwayat kelas dulu).' : '') + ' Tekan Simpan.' : 'Tidak ada yang diarsipkan' + (lewat ? ' (tingkat belum diketahui; hitung Riwayat kelas dulu).' : '.'), !isi, 8000);
   }
   function tetapkanHasilIni() {
     var rw = cur && cur.ringkas && cur.ringkas.riwayat; if (!canEdit() || !rw) return;
@@ -726,7 +726,7 @@
     if (!b) return toast('Tahun ajaran berjalan belum ada di riwayat.', true);
     if (!v) return toast('Pilih hasilnya dulu.', true);
     setSaran('bif-r' + b.k + '_hasil', v); setSaran('bif-r' + b.k + '_ta', now); bukaGrup('bif-r' + b.k + '_ta');
-    toast('🏁 Kelas ' + b.k + ' (' + now + '): ' + v + ' diisi di bagian C (kuning). Tekan Simpan.', false, 6000);
+    toast('Kelas ' + b.k + ' (' + now + '): ' + v + ' diisi di bagian C (kuning). Tekan Simpan.', false, 6000);
   }
   function perkirakanRiwayat() {
     if (!canEdit() || !cur || !cur.ringkas || !cur.ringkas.riwayat) return;
@@ -741,7 +741,7 @@
       if (eh && !eh.value) { eh.value = 'Naik kelas'; eh.classList.add('bi-saran'); }
     }
     var g = $('bif-r1_ta'); if (g && g.closest) { var dt = g.closest('details'); if (dt) dt.open = true; }
-    toast(isi ? '🧮 ' + isi + ' tahun ajaran diperkirakan (kuning), acuan Kelas ' + ref.k + ' ' + ref.ta + '. Periksa, ubah bila ada yang tinggal kelas/pindahan, lalu Simpan.' : 'Tidak ada kolom kosong untuk diperkirakan.', false, 8000);
+    toast(isi ? isi + ' tahun ajaran diperkirakan (kuning), acuan Kelas ' + ref.k + ' ' + ref.ta + '. Periksa, ubah bila ada yang tinggal kelas/pindahan, lalu Simpan.' : 'Tidak ada kolom kosong untuk diperkirakan.', false, 8000);
   }
   function terapkanRiwayat(timpa) {
     if (!canEdit() || !cur || !cur.ringkas || !cur.ringkas.riwayat) return;
@@ -754,7 +754,7 @@
         el.value = p[1]; el.classList.add('bi-saran'); isi++;
       });
     });
-    toast(isi ? '✅ ' + isi + ' kolom riwayat kelas diisi (berlatar kuning). Periksa lalu tekan Simpan.' + (lewat ? ' ' + lewat + ' kolom terisi dilewati.' : '') : (lewat ? 'Semua kolom riwayat sudah terisi (' + lewat + ' berbeda dari usulan; pakai "timpa semua" bila ingin menggantinya).' : 'Tidak ada yang perlu diisi.'), false, 6000);
+    toast(isi ? isi + ' kolom riwayat kelas diisi (berlatar kuning). Periksa lalu tekan Simpan.' + (lewat ? ' ' + lewat + ' kolom terisi dilewati.' : '') : (lewat ? 'Semua kolom riwayat sudah terisi (' + lewat + ' berbeda dari usulan; pakai "timpa semua" bila ingin menggantinya).' : 'Tidak ada yang perlu diisi.'), false, 6000);
     var g = $('bif-r1_ta'); if (g && g.closest) { var dt = g.closest('details'); if (dt) dt.open = true; }
   }
   function ringkasCetak() {
@@ -867,7 +867,7 @@
         '<td>' + r.penuh + '</td><td>' + r.stj + ' / ' + r.n + '</td>' +
         '<td><button class="btn btn-soft" data-bi="drill" data-kelas="' + (total ? '' : esc(r.kelas)) + '">Lihat yang belum</button></td></tr>';
     };
-    b.innerHTML = '<div class="bi-bar"><button class="btn btn-soft" data-bi="muat">🔄 Muat ulang</button>' +
+    b.innerHTML = '<div class="bi-bar"><button class="btn btn-soft" data-bi="muat">Muat ulang</button>' +
       '<button class="btn btn-soft" data-bi="csvRekap">⬇️ Rekap kelas (CSV)</button><button class="btn btn-soft" data-bi="csvStatus">⬇️ Status per siswa (CSV)</button></div>' +
       '<div style="overflow-x:auto;"><table class="bi-tbl"><tr><th>Kelas</th><th>Siswa aktif</th><th>Sudah diisi</th><th>Kelengkapan</th><th>Lengkap 100%</th><th>Persetujuan</th><th></th></tr>' +
       rk.list.map(function (r) { return baris(r, false); }).join('') + baris(rk.tot, true) + '</table></div>' +
@@ -1144,7 +1144,7 @@
       '<li>Unduh template (sudah berisi NISN, NIS &amp; nama siswa aktif).</li>' +
       '<li>Isi di Excel / Google Sheets. <b>Sel kosong = tidak diubah.</b> Simpan sebagai <b>CSV (UTF-8)</b>.</li>' +
       '<li>Unggah di bawah, periksa pratinjau, lalu terapkan.</li></ol>' +
-      '<div style="margin-top:6px;font-size:13px;">💡 <b>File Excel Dapodik</b> (Daftar Siswa) bisa diunggah langsung tanpa template: NIK, jenis kelamin, alamat, telepon, nama ayah/ibu/wali diambil otomatis. Syarat: NISN siswa sudah terisi di menu Siswa.</div></div>' +
+      '<div style="margin-top:6px;font-size:13px;"><b>File Excel Dapodik</b> (Daftar Siswa) bisa diunggah langsung tanpa template: NIK, jenis kelamin, alamat, telepon, nama ayah/ibu/wali diambil otomatis. Syarat: NISN siswa sudah terisi di menu Siswa.</div></div>' +
       '<div class="bi-bar"><select id="biTplK" class="field">' + ko + '</select>' +
       '<select id="biTplL" class="field"><option value="inti">Data inti (identitas, alamat, orang tua, penerimaan)</option><option value="semua">Lengkap (+ riwayat kelas, keluar/lulus, persetujuan)</option></select>' +
       '<button class="btn btn-soft" data-bi="template">⬇️ Unduh template</button></div>' +
@@ -1170,8 +1170,8 @@
     }
     if (imp.phase === 'selesai') {
       var st = imp.stat;
-      el.innerHTML = (imp.galat ? '<div class="bi-err">❌ ' + esc(imp.galat) + '<br>Siswa yang sudah tertulis sebelum galat tetap tersimpan; unggah ulang file yang sama untuk melanjutkan (isian lama tidak ditimpa).</div>' : '') +
-        '<div class="bi-id"><b>' + (imp.galat ? 'Impor berhenti sebagian' : '✅ Impor selesai') + '</b><br>' + st.siswa + ' siswa diperbarui, ' + st.isi + ' isian ditulis' + (st.timpa ? ' (' + st.timpa + ' menimpa isian lama)' : '') + '.' +
+      el.innerHTML = (imp.galat ? '<div class="bi-err">' + esc(imp.galat) + '<br>Siswa yang sudah tertulis sebelum galat tetap tersimpan; unggah ulang file yang sama untuk melanjutkan (isian lama tidak ditimpa).</div>' : '') +
+        '<div class="bi-id"><b>' + (imp.galat ? 'Impor berhenti sebagian' : 'Impor selesai') + '</b><br>' + st.siswa + ' siswa diperbarui, ' + st.isi + ' isian ditulis' + (st.timpa ? ' (' + st.timpa + ' menimpa isian lama)' : '') + '.' +
         (st.lewat ? '<br>' + st.lewat + ' isian dilewati karena sudah terisi (centang "Timpa" bila ingin mengganti).' : '') +
         (st.sama ? '<br>' + st.sama + ' isian sama dengan data yang sudah ada.' : '') +
         '<br><span class="text-muted" style="font-size:12px;">Hapus file CSV dari perangkat Anda.</span></div>' +
@@ -1179,7 +1179,7 @@
       return;
     }
     var h = imp.h;
-    if (h.fatal) { el.innerHTML = '<div class="bi-err">❌ ' + esc(h.fatal) + '</div><button class="btn btn-soft" data-bi="impBatal">Tutup</button>'; return; }
+    if (h.fatal) { el.innerHTML = '<div class="bi-err">' + esc(h.fatal) + '</div><button class="btn btn-soft" data-bi="impBatal">Tutup</button>'; return; }
     var ok = h.rows.filter(function (r) { return !r.err.length && r.n; }), salah = h.rows.filter(function (r) { return r.err.length; });
     var kosong = h.rows.length - ok.length - salah.length, isi = ok.reduce(function (a, r) { return a + r.n; }, 0);
     var perluKonf = ok.some(function (r) { return r.stj; }), bolehTerapkan = ok.length && (!perluKonf || imp.konf);
@@ -1192,7 +1192,7 @@
       }).join('') + '</table></div>' + (salah.length > 40 ? '<p class="text-muted" style="font-size:12px;">…dan ' + (salah.length - 40) + ' baris lain.</p>' : '') : '') +
       '<label style="display:block;margin:10px 0 4px;font-size:13px;"><input type="checkbox" id="biTimpa"' + (imp.timpa ? ' checked' : '') + '> Timpa isian yang sudah ada (bawaan: hanya mengisi yang masih kosong)</label>' +
       (perluKonf ? '<div class="bi-warn">File ini mengisi kolom <b>persetujuan orang tua/wali</b>. Persetujuan harus bisa dibuktikan (UU 27/2022 &amp; PP 33/2026).<br><label style="display:block;margin-top:4px;"><input type="checkbox" id="biKonf"' + (imp.konf ? ' checked' : '') + '> Saya memegang formulir persetujuan tertulis/terekam untuk setiap siswa yang kolom persetujuannya terisi.</label></div>' : '') +
-      '<div class="bi-act"><button class="btn btn-success" data-bi="impTerapkan"' + (bolehTerapkan ? '' : ' disabled') + '>✅ Terapkan ke ' + ok.length + ' siswa</button><button class="btn btn-soft" data-bi="impBatal">Batal</button></div>';
+      '<div class="bi-act"><button class="btn btn-success" data-bi="impTerapkan"' + (bolehTerapkan ? '' : ' disabled') + '>Terapkan ke ' + ok.length + ' siswa</button><button class="btn btn-soft" data-bi="impBatal">Batal</button></div>';
   }
   function terapkanImpor() {
     if (!canEdit() || !imp || imp.phase !== 'pratinjau' || sibuk || !imp.h) return;
@@ -1263,7 +1263,7 @@
     var kl = {}; daftarSiswa().filter(aktif).forEach(function (sw) { if (tktDari(sw.kelas)) kl[namaKelas(sw)] = 1; });
     var ko = '<option value="">-- pilih kelas --</option>' + Object.keys(kl).sort(urutKelas).map(function (k) { return '<option' + (mas && k === mas.kelas ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('');
     var h = '<p style="font-size:13px;margin-bottom:8px;">Mengisi <b>riwayat kelas</b> (tahun ajaran &amp; hasil) untuk satu kelas sekaligus, dengan <b>perkiraan</b>: semua siswa dianggap naik kelas tiap tahun. <b>Lepas centang siswa yang pernah tinggal kelas atau pindahan</b> lalu isi manual. Hasil tahun berjalan dikosongkan.</p>' +
-      '<div class="bi-bar"><select id="biMK" class="field">' + ko + '</select><label style="display:flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" id="biMTimpa"' + (mas && mas.timpa ? ' checked' : '') + '> Timpa isian lama</label><button class="btn btn-soft" data-bi="masPratinjau"' + (sibuk ? ' disabled' : '') + '>🔍 Buat pratinjau</button></div>';
+      '<div class="bi-bar"><select id="biMK" class="field">' + ko + '</select><label style="display:flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" id="biMTimpa"' + (mas && mas.timpa ? ' checked' : '') + '> Timpa isian lama</label><button class="btn btn-soft" data-bi="masPratinjau"' + (sibuk ? ' disabled' : '') + '>Buat pratinjau</button></div>';
     if (mas && mas.rows) {
       var rows = mas.rows, nPilih = rows.filter(function (r) { return r.pilih && r.ubah; }).length, nUbah = rows.reduce(function (a, r) { return a + (r.pilih ? r.ubah : 0); }, 0);
       h += '<p class="text-muted" style="font-size:12.5px;margin:6px 0;">Pratinjau membaca isi Buku Induk ' + rows.length + ' siswa sekali (untuk melindungi isian lama). Kolom "Diisi" = jumlah kolom yang akan ditulis.</p>' +
@@ -1273,7 +1273,7 @@
           var ks = Object.keys(r.est).filter(function (f) { return /_ta$/.test(f); }).map(function (f) { return f.replace(/^r(\d)_ta$/, '$1') + ': ' + r.est[f]; }).join(', '), terisi = Object.keys(r.lama).length;
           return '<tr><td><input type="checkbox" data-bimk="' + esc(r.key) + '"' + (r.pilih ? ' checked' : '') + (r.ubah ? '' : ' disabled') + '></td><td>' + esc(r.nama) + '</td><td>' + esc(r.kelas) + '</td><td style="font-size:12px;">' + esc(ks) + '</td><td>' + (terisi ? terisi + ' kolom' : '<span class="text-muted">kosong</span>') + '</td><td>' + (r.ubah ? r.ubah : '<span class="text-muted">sama / terlindungi</span>') + '</td></tr>';
         }).join('') + '</table></div>' +
-        '<div class="bi-act"><button class="btn btn-success" data-bi="masTerapkan"' + (nPilih && !sibuk ? '' : ' disabled') + '>✅ Terapkan ke ' + nPilih + ' siswa (' + nUbah + ' kolom)</button></div>' +
+        '<div class="bi-act"><button class="btn btn-success" data-bi="masTerapkan"' + (nPilih && !sibuk ? '' : ' disabled') + '>Terapkan ke ' + nPilih + ' siswa (' + nUbah + ' kolom)</button></div>' +
         (mas.hasil ? '<div class="bi-warn" style="background:#ecfdf5;border-color:#6ee7b7;color:#065f46;margin-top:8px;">' + esc(mas.hasil) + '</div>' : '');
     }
     b.innerHTML = h;
@@ -1294,7 +1294,7 @@
         var r = { key: sw.key, nama: sw.name, kelas: sw.kelas, est: estimasiRiwayat(sw), lama: lama, pilih: true };
         masHitungUbah(r, timpa); r.pilih = r.ubah > 0; return r;
       });
-    }).catch(function (e) { toast('❌ ' + ((e && e.message) || e), true, 6000); if (mas === sesi) mas = null; })
+    }).catch(function (e) { toast(((e && e.message) || e), true, 6000); if (mas === sesi) mas = null; })
       .then(function () { sibuk = false; if (pageAktif() && !cur && tab === 'rwy') renderMassal(); });
   }
   function masTerapkan() {
@@ -1327,9 +1327,9 @@
     }
     siap().then(function () { return potong(0); }).then(function () {
       try { addLog('buku_induk_riwayat_massal', sesi.kelas + ': ' + stat.siswa + ' siswa'); } catch (e) { }
-      sesi.hasil = '✅ Selesai: ' + stat.siswa + ' siswa, ' + stat.kolom + ' kolom diisi. Tahun ajaran & hasil perkiraan sudah tersimpan; periksa yang tinggal kelas/pindahan di formulir masing-masing.';
+      sesi.hasil = 'Selesai: ' + stat.siswa + ' siswa, ' + stat.kolom + ' kolom diisi. Tahun ajaran & hasil perkiraan sudah tersimpan; periksa yang tinggal kelas/pindahan di formulir masing-masing.';
       sesi.rows.forEach(function (r) { r.pilih = false; r.ubah = 0; });
-    }).catch(function (e) { sesi.hasil = '❌ ' + ((e && e.message) || e) + (stat.siswa ? ' (sebagian sudah tersimpan: ' + stat.siswa + ' siswa)' : ''); })
+    }).catch(function (e) { sesi.hasil = ((e && e.message) || e) + (stat.siswa ? ' (sebagian sudah tersimpan: ' + stat.siswa + ' siswa)' : ''); })
       .then(function () { sibuk = false; if (mas === sesi && pageAktif() && !cur && tab === 'rwy') renderMassal(); });
   }
 
@@ -1349,13 +1349,13 @@
     var to = opsiTaHs().map(function (t) { return '<option' + (t === hs.ta ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('');
     var so = [['', 'Setahun'], ['Ganjil', 'Semester Ganjil'], ['Genap', 'Semester Genap']].map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === hs.sem ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('');
     var h = '<p style="font-size:13px;margin-bottom:8px;">Rekap <b>kehadiran</b> (dari menu Absensi) dan <b>sikap</b> (dari menu Sikap Siswa) seluruh siswa satu kelas dalam satu tabel. Dibaca dari menu aslinya, tidak disimpan. Untuk tahun ajaran lalu, pilih <b>nama kelas pada tahun itu</b> (mis. siswa kelas 5 sekarang = Kelas 4 tahun lalu).</p>' +
-      '<div class="bi-bar"><select id="biHK" class="field"' + (hs.kerja ? ' disabled' : '') + '>' + ko + '</select><select id="biHT" class="field"' + (hs.kerja ? ' disabled' : '') + '>' + to + '</select><select id="biHS" class="field"' + (hs.kerja ? ' disabled' : '') + '>' + so + '</select><button class="btn btn-success" data-bi="hsHitung"' + (hs.kerja ? ' disabled' : '') + '>' + (hs.kerja ? '⏳ Menghitung…' : (hs.rows ? '🔄 Hitung ulang' : '📊 Hitung sekarang')) + '</button></div>';
+      '<div class="bi-bar"><select id="biHK" class="field"' + (hs.kerja ? ' disabled' : '') + '>' + ko + '</select><select id="biHT" class="field"' + (hs.kerja ? ' disabled' : '') + '>' + to + '</select><select id="biHS" class="field"' + (hs.kerja ? ' disabled' : '') + '>' + so + '</select><button class="btn btn-success" data-bi="hsHitung"' + (hs.kerja ? ' disabled' : '') + '>' + (hs.kerja ? '⏳ Menghitung…' : (hs.rows ? 'Hitung ulang' : 'Hitung sekarang')) + '</button></div>';
     if (hs.galat) h += '<div class="bi-warn">' + esc(hs.galat) + '</div>';
     if (hs.rows) {
       var tot = { H: 0, S: 0, I: 0, A: 0, pel: 0, pres: 0 };
       h += '<p class="text-muted" style="font-size:12px;margin:4px 0;">' + esc(hs.kelas) + ' · ' + esc(hs.ta) + ' · ' + (hs.sem ? 'Semester ' + esc(hs.sem) : 'Setahun') + ' · dihitung ' + esc(new Date(hs.waktu).toLocaleTimeString('id-ID')) + ' · ' + hs.hari + ' hari absensi tercatat</p>' +
-        '<div class="bi-bar"><button class="btn btn-soft" data-bi="hsCsv">⬇️ Unduh CSV</button><button class="btn btn-soft" data-bi="hsCetak">🖨️ Cetak</button></div>' +
-        '<div style="overflow-x:auto;"><table class="bi-tbl"><tr><th>No</th><th>Nama</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alfa</th><th>% hadir</th><th>⚠️ Pelanggaran</th><th>🌟 Prestasi</th><th>Net</th></tr>' +
+        '<div class="bi-bar"><button class="btn btn-soft" data-bi="hsCsv">⬇️ Unduh CSV</button><button class="btn btn-soft" data-bi="hsCetak">Cetak</button></div>' +
+        '<div style="overflow-x:auto;"><table class="bi-tbl"><tr><th>No</th><th>Nama</th><th>Hadir</th><th>Sakit</th><th>Izin</th><th>Alfa</th><th>% hadir</th><th>Pelanggaran</th><th>Prestasi</th><th>Net</th></tr>' +
         hs.rows.map(function (r, i) {
           ['H', 'S', 'I', 'A', 'pel', 'pres'].forEach(function (c) { tot[c] += r[c]; });
           var n = r.H + r.S + r.I + r.A, net = r.pres - r.pel;

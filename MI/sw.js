@@ -45,7 +45,7 @@
    index.html serta PRECACHE_URLS di bawah. Angka ?v= di kedua tempat harus sama.
 ============================================================ */
 
-const APP_VERSION = 'v8.694';
+const APP_VERSION = 'v8.699';
 const SHELL_CACHE = `si-mamba-shell-${APP_VERSION}`;
 const RUNTIME_CACHE = `si-mamba-runtime-${APP_VERSION}`;
 const ALL_CACHES = [SHELL_CACHE, RUNTIME_CACHE];
@@ -73,14 +73,14 @@ const PRECACHE_URLS = [
   './manifest.json',
   './manifest-ortu.json',                    // manifest PWA khusus Wali Murid (?app=ortu)
   './css/styles.css?v=23',
-  './css/menu-polish.css?v=37',              // samakan dengan ?v= di index.html
+  './css/menu-polish.css?v=40',              // samakan dengan ?v= di index.html
   './css/impersonate.css?v=3',            // gaya spanduk & modal impersonasi (samakan dengan ?v= di index.html)
   './js/logo-fallback.js',
   './js/offline-db.js',
   './js/kas.js?v=12',
   './js/administrasi-ujian.js?v=73',
   './js/ba-per-ruang.js?v=2',
-  './js/app.js?v=188',
+  './js/app.js?v=189',
   './js/mode-ortu.js?v=7',                   // Mode Wali Murid: sembunyikan login guru, kotak "Pasang aplikasi" (dimuat SESUDAH portal-ortu.js)
   './js/portal-ortu.js?v=54',                // Portal Orang Tua: login, PIN, dashboard (dipecah dari app.js; dimuat SESUDAH app.js)
   './js/infaq.js?v=6',                      // Infaq/Iuran Mingguan (dipecah dari app.js; dimuat SESUDAH app.js)
@@ -159,7 +159,7 @@ const PRECACHE_URLS = [
   './js/modul-ajar.js?v=23',
   './js/buku-tamu.js?v=5',
   './js/persetujuan-ortu.js?v=5',          // Persetujuan Data Siswa di Portal Orang Tua (dimuat SESUDAH portal-ortu.js, SEBELUM buku-induk.js)
-  './js/buku-induk.js?v=16',                // Buku Induk Siswa (halaman dibuat JS; dimuat SESUDAH app.js, kredensial.js & menu-hub.js)
+  './js/buku-induk.js?v=17',                // Buku Induk Siswa (halaman dibuat JS; dimuat SESUDAH app.js, kredensial.js & menu-hub.js)
   './js/fitur-pelengkap.js?v=3',
   './js/lengkapi-siswa.js?v=5',            // Lengkapi NISN/NIS/tempat-tgl lahir siswa dari Excel (sesudah fitur-pelengkap.js)
   './js/tunggakan-infaq.js?v=15',
@@ -176,7 +176,7 @@ const PRECACHE_URLS = [
   './js/tahfidz-grafik.js?v=4',
   './js/monitor-petugas.js?v=9',
   './js/dashboard-ringkas.js?v=5',          // Dashboard ringkas: lipat + donat status + donat bulanan + grafik SVG (gabungan 4 berkas lama)
-  './js/rujukan.js?v=5',                   // catatan rujukan regulasi per menu/tab
+  './js/rujukan.js?v=6',                   // catatan rujukan regulasi per menu/tab
   './js/tombol-kembali.js?v=6',            // tombol Kembali HP/PWA: tutup keyboard/modal, halaman sebelumnya, konfirmasi keluar (SESUDAH app.js & dokumen-kepala.js)
   './js/tab-halaman.js?v=2',               // tab per bagian untuk halaman panjang di HP
   './js/orang-tua-menu.js?v=5',            // menu sidebar Orang Tua (akun portal + riwayat login; dimuat PALING AKHIR)

@@ -80,7 +80,7 @@
       // kebetulan dia ajar sebagai guru mapel.
       populateKelasSelect(document.getElementById('rekapNilaiKelas'), { list: siswaScopeKelas() });
       // Select dengan opsi "Semua Kelas" di awal
-      populateKelasSelect(document.getElementById('filterKelasSiswa'), { list: siswaScopeKelas(), extraFirst: '📋 Semua Kelas', extraFirstValue: '' });
+      populateKelasSelect(document.getElementById('filterKelasSiswa'), { list: siswaScopeKelas(), extraFirst: 'Semua kelas', extraFirstValue: '' });
       populateKelasSelect(document.getElementById('rekapFilterKelas'), { extraFirst: 'Semua Kelas', extraFirstValue: '' });
       // Select "Wali Kelas dari Kelas Berapa?" dengan opsi "-- Pilih Kelas --" di awal
       ['adminWaliKelasOf','userWaliKelasOf','editWaliKelasOf'].forEach(id => {
@@ -5151,18 +5151,18 @@
     // Aktifkan / nonaktifkan siswa (Admin). Data lama (absensi, nilai, infaq, dst.) TIDAK dihapus; siswa nonaktif hanya
     // tidak muncul di daftar kerja (absensi, nilai, jurnal, dashboard). Bisa diaktifkan kembali kapan saja.
     function toggleStatusSiswa(key, aktifBaru) {
-      if (!isAdmin()) { toast('🔒 Hanya Admin!', true); return renderSiswa(); }
+      if (!isAdmin()) { toast('Hanya Admin!', true); return renderSiswa(); }
       const s = allSiswaSemua.find(x => x.key === key);
       if (!s) { toast('Siswa tidak ditemukan!', true); return renderSiswa(); }
       if (isBusy('statusSiswa')) { toast('⏳ Sedang menyimpan, mohon tunggu...', false, 1500); return renderSiswa(); }
-      if (!isReallyOnline()) { toast('📡 Sedang offline. Status siswa baru bisa diubah saat online.', true); return renderSiswa(); }
+      if (!isReallyOnline()) { toast('Sedang offline. Status siswa baru bisa diubah saat online.', true); return renderSiswa(); }
       if (!aktifBaru && !confirm('Nonaktifkan ' + s.name + ' (' + s.kelas + ')?\n\nSiswa tidak akan muncul di absensi, nilai, jurnal, dan dashboard. Data lama tetap tersimpan, dan siswa bisa diaktifkan kembali kapan saja.')) return renderSiswa();
       setBusy('statusSiswa');
       tulisAdmin('statusSiswa', null, () => {
         db.ref('siswa/' + key).update({ aktif: !!aktifBaru, statusDiubah: new Date().toISOString(), statusOleh: currentUser.name || null }, err => {
           clearBusy('statusSiswa');
           if (err) { toast('Gagal mengubah status: ' + err.message, true); return renderSiswa(); }
-          toast(aktifBaru ? '✅ ' + s.name + ' diaktifkan.' : '⏸️ ' + s.name + ' dinonaktifkan.');
+          toast(s.name + (aktifBaru ? ' diaktifkan.' : ' dinonaktifkan.'));
           addLog(aktifBaru ? 'aktifkan_siswa' : 'nonaktifkan_siswa', s.name + ' - ' + s.kelas);
           reloadDataset('siswa', () => { populateClassFilterDropdowns(); loadAttendance(); loadGrades(); renderSiswa(); });
         });
@@ -5192,7 +5192,7 @@
       if (!isAdmin()) return toast('Hanya Admin!', true);
       if (isBusy('saveEditSiswa')) return toast('⏳ Sedang menyimpan, mohon tunggu...', false, 1500);
       if (!editingSiswaKey) return toast('Error: tidak ada siswa yang diedit!', true);
-      if (!isReallyOnline()) return toast('📡 Sedang offline. Simpan data siswa butuh koneksi internet, coba lagi saat online.', true);
+      if (!isReallyOnline()) return toast('Sedang offline. Simpan data siswa butuh koneksi internet, coba lagi saat online.', true);
       const name = document.getElementById('editSiswaName').value.trim(), kelas = document.getElementById('editSiswaClass').value;
       if (!name) return toast('Nama wajib diisi!', true);
       const nominalKhususRaw = document.getElementById('editSiswaNominalKhusus').value.trim();
@@ -5247,11 +5247,11 @@
       kirimWA(siswa.noWaOrtu, pesan);
     }
     function tambahSiswa() {
-      if (!isAdmin()) return toast('🔒 Hanya Admin!', true);
+      if (!isAdmin()) return toast('Hanya Admin!', true);
       if (isBusy('tambahSiswa')) return toast('⏳ Sedang menyimpan, mohon tunggu...', false, 1500);
       const name = document.getElementById('studentName').value.trim(), kelas = document.getElementById('studentClass').value;
       if (!name) return toast('Nama wajib!', true);
-      if (allSiswa.filter(s => s.kelas === kelas).length >= 30) return toast(`⚠️ Kelas ${kelas} sudah penuh (maks 30 siswa)!`, true);
+      if (allSiswa.filter(s => s.kelas === kelas).length >= 30) return toast(`Kelas ${kelas} sudah penuh (maks 30 siswa)!`, true);
       const btn = document.getElementById('btnTambahSiswa');
       setBusy('tambahSiswa', btn);
       tulisAdmin('tambahSiswa', btn, () => {       db.ref('siswa').push().set({ name, kelas, guru: 'Admin', guruKey: currentUser.key || null, dibuat: new Date().toISOString() }, err => {
@@ -5261,7 +5261,7 @@
       }); });
     }
     function bulkImportSiswa() {
-      if (!isAdmin()) return toast('🔒 Hanya Admin!', true);
+      if (!isAdmin()) return toast('Hanya Admin!', true);
       const text = document.getElementById('bulkStudentInput').value.trim();
       if (!text) return toast('Masukkan daftar siswa!', true);
       const lines = text.split('\n').filter(line => line.trim() !== '');
@@ -5279,11 +5279,11 @@
         if (parts.length < 2) { error++; return; }
         const name = parts[0], kelas = parts[1];
         if (!name || !kelas) { error++; return; }
-        if ((jumlahPerKelas[kelas] || 0) >= 30) { error++; toast(`⚠️ Kelas ${kelas} sudah penuh (maks 30 siswa)!`, true); return; }
+        if ((jumlahPerKelas[kelas] || 0) >= 30) { error++; toast(`Kelas ${kelas} sudah penuh (maks 30 siswa)!`, true); return; }
         jumlahPerKelas[kelas] = (jumlahPerKelas[kelas] || 0) + 1;
         db.ref('siswa').push().set({ name, kelas, guru: 'Admin', guruKey: currentUser.key || null, dibuat: new Date().toISOString() }, err => {
           if (err) error++; else success++;
-          if (success + error === lines.length) { toast(`✅ ${success} siswa berhasil diimport, ${error} gagal.`); addLog('import_siswa', success + ' siswa diimport'); document.getElementById('filterKelasSiswa').value = ''; reloadDataset('siswa', () => { populateClassFilterDropdowns(); loadAttendance(); loadGrades(); }); document.getElementById('bulkStudentInput').value = ''; }
+          if (success + error === lines.length) { toast(`${success} siswa berhasil diimport, ${error} gagal.`); addLog('import_siswa', success + ' siswa diimport'); document.getElementById('filterKelasSiswa').value = ''; reloadDataset('siswa', () => { populateClassFilterDropdowns(); loadAttendance(); loadGrades(); }); document.getElementById('bulkStudentInput').value = ''; }
         });
       }); });
     }
@@ -8236,7 +8236,7 @@
       if (!doubleConfirm(`Naikkan ${siswaDiKelas.length} siswa dari ${kelasAsal} ke ${kelasTujuan}?`)) return;
       showLoading();
       let processed = 0; const total = siswaDiKelas.length;
-      tulisAdmin(null, null, () => {       siswaDiKelas.forEach(s => { db.ref('siswa/'+s.key).update({ kelas: kelasTujuan, updatedAt: new Date().toISOString() }, err => { processed++; if (err) console.error('Gagal update:', s.name, err); if (processed === total) { hideLoading(); toast(`✅ ${total} siswa berhasil naik ke ${kelasTujuan}!`); addLog('promosi_kelas', kelasAsal + ' → ' + kelasTujuan + ' (' + total + ' siswa)'); reloadDataset('siswa', () => { populateClassFilterDropdowns(); renderSiswa(); }); } }); }); }, () => hideLoading());
+      tulisAdmin(null, null, () => {       siswaDiKelas.forEach(s => { db.ref('siswa/'+s.key).update({ kelas: kelasTujuan, updatedAt: new Date().toISOString() }, err => { processed++; if (err) console.error('Gagal update:', s.name, err); if (processed === total) { hideLoading(); toast(`${total} siswa berhasil naik ke ${kelasTujuan}!`); addLog('promosi_kelas', kelasAsal + ' → ' + kelasTujuan + ' (' + total + ' siswa)'); reloadDataset('siswa', () => { populateClassFilterDropdowns(); renderSiswa(); }); } }); }); }, () => hideLoading());
     }
     function graduateClass() {
       if (!isAdmin()) return toast('Hanya Admin!', true);
@@ -8283,11 +8283,11 @@
       const container = document.getElementById('alumniContainer'), list = document.getElementById('alumniList');
       if (container.style.display === 'block') { container.style.display = 'none'; return; }
       container.style.display = 'block'; list.innerHTML = '<tr><td colspan="5" class="text-muted" style="text-align:center;padding:20px;">Memuat data alumni...</td></tr>';
-      db.ref('alumni').once('value', snap => { const data = snap.val(); if (!data) { list.innerHTML = '<tr><td colspan="5" class="text-muted" style="text-align:center;padding:20px;">Belum ada alumni.</td></tr>'; return; } let html = ''; let no = 1; const entries = Object.entries(data).reverse(); entries.forEach(([key, val]) => { html += `<tr><td style="padding:8px 12px;">${no++}</td><td style="padding:8px 12px;font-weight:500;">${escapeHtml(val.name||'-')}</td><td style="padding:8px 12px;">${escapeHtml(val.kelas||'-')}</td><td style="padding:8px 12px;">${escapeHtml(val.tahunLulus||'-')}</td><td style="padding:8px 12px;text-align:center;"><button class="btn btn-danger" style="padding:2px 10px;font-size:11px;" onclick="hapusAlumni('${key}')">🗑️</button></td></tr>`; }); list.innerHTML = html; });
+      db.ref('alumni').once('value', snap => { const data = snap.val(); if (!data) { list.innerHTML = '<tr><td colspan="5" class="text-muted" style="text-align:center;padding:20px;">Belum ada alumni.</td></tr>'; return; } let html = ''; let no = 1; const entries = Object.entries(data).reverse(); entries.forEach(([key, val]) => { html += `<tr><td style="padding:8px 12px;">${no++}</td><td style="padding:8px 12px;font-weight:500;">${escapeHtml(val.name||'-')}</td><td style="padding:8px 12px;">${escapeHtml(val.kelas||'-')}</td><td style="padding:8px 12px;">${escapeHtml(val.tahunLulus||'-')}</td><td style="padding:8px 12px;text-align:center;"><button type="button" class="btn btn-danger siswa-btn" title="Hapus" aria-label="Hapus alumni" onclick="hapusAlumni('${key}')">${SISWA_IKON_HAPUS}</button></td></tr>`; }); list.innerHTML = html; });
     }
-    function hapusAlumni(key) { if (!isAdmin()) return toast('Hanya Admin!', true); if (!doubleConfirm('Hapus data alumni ini?')) return; db.ref('alumni/'+key).remove(err => { if (err) toast('Gagal: '+err.message, true); else toast('✅ Alumni dihapus.'); showAlumni(); }); }
-    function clearAlumni() { if (!isAdmin()) return toast('Hanya Admin!', true); if (!doubleConfirm('Hapus SEMUA data alumni? Tindakan ini permanen!')) return; db.ref('alumni').remove(err => { if (err) toast('Gagal: '+err.message, true); else toast('✅ Semua alumni dihapus.'); showAlumni(); }); }
-    function exportAlumni() { if (!isAdmin()) return toast('Hanya Admin!', true); db.ref('alumni').once('value', snap => { const data = snap.val(); if (!data) return toast('Tidak ada data alumni.', true); let csv = 'No,Nama,Kelas,Tahun Lulus,Tanggal Lulus\n'; let no = 1; Object.values(data).forEach(val => { const tanggal = val.lulusPada ? new Date(val.lulusPada).toLocaleDateString('id-ID') : '-'; csv += `${no++},${val.name||'-'},${val.kelas||'-'},${val.tahunLulus||'-'},${tanggal}\n`; }); downloadFile(csv, `alumni_${new Date().getFullYear()}.csv`, 'text/csv'); toast('📥 Export alumni berhasil!'); }); }
+    function hapusAlumni(key) { if (!isAdmin()) return toast('Hanya Admin!', true); if (!doubleConfirm('Hapus data alumni ini?')) return; db.ref('alumni/'+key).remove(err => { if (err) toast('Gagal: '+err.message, true); else toast('Alumni dihapus.'); showAlumni(); }); }
+    function clearAlumni() { if (!isAdmin()) return toast('Hanya Admin!', true); if (!doubleConfirm('Hapus SEMUA data alumni? Tindakan ini permanen!')) return; db.ref('alumni').remove(err => { if (err) toast('Gagal: '+err.message, true); else toast('Semua alumni dihapus.'); showAlumni(); }); }
+    function exportAlumni() { if (!isAdmin()) return toast('Hanya Admin!', true); db.ref('alumni').once('value', snap => { const data = snap.val(); if (!data) return toast('Tidak ada data alumni.', true); let csv = 'No,Nama,Kelas,Tahun Lulus,Tanggal Lulus\n'; let no = 1; Object.values(data).forEach(val => { const tanggal = val.lulusPada ? new Date(val.lulusPada).toLocaleDateString('id-ID') : '-'; csv += `${no++},${val.name||'-'},${val.kelas||'-'},${val.tahunLulus||'-'},${tanggal}\n`; }); downloadFile(csv, `alumni_${new Date().getFullYear()}.csv`, 'text/csv'); toast('Export alumni berhasil!'); }); }
 
     // ============================================================
     // DOWNLOAD FILE

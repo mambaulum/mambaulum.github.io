@@ -1,6 +1,6 @@
 /* ============================================================
    SI MAMBA - js/rujukan.js (v3)
-   Catatan kecil "📚 Rujukan: ..." (dasar regulasi: KMA / Kepdirjen Pendis / PMA / UU) di setiap menu, serta di
+   Catatan kecil "Rujukan: ..." (dasar regulasi: KMA / Kepdirjen Pendis / PMA / UU) di setiap menu, serta di
    setiap tab & jenis surat pada halaman Surat & Ijin.
    - Hanya teks informasi; tidak mengubah data / perilaku fitur.
    - UBAH DI SINI bila ada regulasi baru / nomor berubah: edit konstanta di bawah dan peta HAL (per menu),
@@ -90,17 +90,18 @@
   };
 
   // ---- Mesin tampilan ----
-  var CSS = 'font-size:11px;line-height:1.4;color:#6b7280;margin:0 0 6px;padding:0;';
   // Satu baris (dipotong …); ketuk untuk membuka teks lengkap / menutup lagi.
+  // Gaya lewat kelas (tanpa style inline); warna mengikuti tema (--mp-sub dari css/menu-polish.css).
   (function () { if (document.getElementById('rujukanCss')) return; var st = document.createElement('style'); st.id = 'rujukanCss';
-    st.textContent = '.rujukan-kecil{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;max-width:100%;}.rujukan-kecil.open{white-space:normal;overflow:visible;}';
+    st.textContent = '.rujukan-kecil{margin:0 0 6px;padding:0;font-size:11px;line-height:1.4;color:var(--mp-sub,#6b7280);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;max-width:100%;}'
+      + '.rujukan-kecil.open{white-space:normal;overflow:visible;}.rujukan-kecil b{font-weight:600;}';
     document.head.appendChild(st); })();
   function $(id) { return document.getElementById(id); }
   function pasang(parent, id, teks, sebelum) {
     var e = $(id);
     if (!teks) { if (e && e.parentNode) e.parentNode.removeChild(e); return; }
-    if (!e) { e = document.createElement('div'); e.id = id; e.className = 'rujukan-kecil'; e.style.cssText = CSS; e.addEventListener('click', function () { e.classList.toggle('open'); }); }
-    e.textContent = '📚 Rujukan: ' + teks;
+    if (!e) { e = document.createElement('div'); e.id = id; e.className = 'rujukan-kecil'; e.addEventListener('click', function () { e.classList.toggle('open'); }); }
+    e.textContent = ''; var lb = document.createElement('b'); lb.textContent = 'Rujukan: '; e.appendChild(lb); e.appendChild(document.createTextNode(teks));
     e.title = 'Ketuk untuk membuka/menutup. Rujukan regulasi (informasi): verifikasi ke naskah resmi Kemenag.';
     if (sebelum) parent.insertBefore(e, sebelum); else if (e.parentNode !== parent) parent.insertBefore(e, parent.firstChild);
   }

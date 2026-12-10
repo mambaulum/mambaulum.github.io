@@ -912,10 +912,11 @@ body.dark-mode .sw-panel { background: rgba(255, 255, 255, .03); }
 
 /* Siswa: baris filter. Pilihan status sudah ada di segmen #siswaChips, jadi dropdown status dan total lama disembunyikan
    (elemennya tetap ada karena dipakai renderSiswa sebagai sumber nilai). */
-.siswa-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; }
+.siswa-filter { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; margin-top: 18px; }   /* flex-start: kolom sejajar di tepi atas walau salah satu berisi tombol */
 .siswa-filter .sf-cari { flex: 1 1 260px; min-width: 0; }
 .siswa-filter .sf-sel { flex: 0 1 200px; min-width: 140px; }
 .siswa-filter .sf-sel:has(> #filterStatusSiswa), .siswa-filter .sf-total { display: none; }
+.siswa-filter .sf-cari .field, .siswa-filter .sf-sel .field { width: 100%; min-height: 46px; }
 @media (max-width: 768px) { .siswa-filter .sf-sel { flex: 1 1 100%; } }
 
 /* Siswa: segmen status (Semua / Aktif / Nonaktif) -- memakai gaya yang sama dengan tab hub */
@@ -984,3 +985,20 @@ body.dark-mode .kk-tabel th { background: var(--c-slate-700, #334155); }
   .kk-sekunder .btn { flex: 1 1 0; }
 }
 .kk-tabel table { min-width: 420px; }
+
+/* Siswa: tombol "Tambah siswa" sejajar dengan judul kartu (pojok kanan atas), di mana pun posisinya di dalam kartu */
+#page-students > .card { position: relative; }
+#page-students > .card > h3:first-child { padding-right: 160px; }
+#page-students #btnTambahSiswa { position: absolute; top: 17px; right: 20px; margin: 0; z-index: 1; }
+@media (max-width: 768px) {
+  #page-students > .card > h3:first-child { padding-right: 140px; }
+  #page-students #btnTambahSiswa { top: 6px; right: 12px; min-height: 36px !important; padding-left: 12px; padding-right: 12px; }
+}
+
+/* Tombol ikon hapus di tabel alumni (sama dengan tombol aksi di daftar siswa) */
+.kk-tabel .btn.siswa-btn { width: 34px; height: 34px; min-height: 0 !important; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center;
+  background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--mp-sub) !important; }
+.kk-tabel .btn.siswa-btn svg { width: 17px; height: 17px; }
+.kk-tabel .btn.siswa-btn:hover, .kk-tabel .btn.siswa-btn:focus-visible { background: rgba(220, 38, 38, .1) !important; color: #dc2626 !important; }
+body.dark-mode .kk-tabel .btn.siswa-btn:hover { color: #fca5a5 !important; }
+.kk-tabel td:last-child { text-align: center; }
