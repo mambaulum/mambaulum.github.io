@@ -1,14 +1,14 @@
 {
-  "appVersion": "v8.688",
-  "disimpan": "2026-12-10T00:17:58.463Z",
+  "appVersion": "v8.694",
+  "disimpan": "2026-12-10T02:00:09.733Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
       "hash": "f9a88f97db014a44e2bc002e98f09f0c43a92e5d"
     },
     "css/menu-polish.css": {
-      "v": "v=36",
-      "hash": "058b771475e2e10d341f1477bfe4cb1d70f29f4f"
+      "v": "v=37",
+      "hash": "ba5a8e010dd8de01d998858d0ae3417f0423d461"
     },
     "css/impersonate.css": {
       "v": "v=3",
@@ -63,8 +63,8 @@
       "hash": "5e88bdbcedde88a3a747e92ecfd64c204ac4d92c"
     },
     "js/app.js": {
-      "v": "v=186",
-      "hash": "95b1712ea0413ad444d34d898632752a995f02c1"
+      "v": "v=188",
+      "hash": "6ed6d3cd9296b785a8915689b082403fd8243a41"
     },
     "js/portal-ortu.js": {
       "v": "v=54",
@@ -171,8 +171,8 @@
       "hash": "40c0456c32c9adcb9b445a60ed0dbadac0c9a4ca"
     },
     "js/ekspor-rdm.js": {
-      "v": "v=4",
-      "hash": "7a76b5fbcf3e832ab5aeb0867f7f865f1271588b"
+      "v": "v=8",
+      "hash": "e7b1cc3eaacfd9a5b2778b16797037c4282f0919"
     },
     "js/riwayat-login-ortu.js": {
       "v": "v=7",
