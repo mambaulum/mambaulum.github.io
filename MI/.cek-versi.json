@@ -1,14 +1,14 @@
 {
-  "appVersion": "v8.703",
-  "disimpan": "2026-12-10T02:34:24.993Z",
+  "appVersion": "v8.706",
+  "disimpan": "2026-12-10T02:46:06.586Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
       "hash": "f9a88f97db014a44e2bc002e98f09f0c43a92e5d"
     },
     "css/menu-polish.css": {
-      "v": "v=42",
-      "hash": "7882ddb928f6de79db8bac0ac668006d061a6dd5"
+      "v": "v=45",
+      "hash": "32b6b1bcb7342aab13f30b51eb6f178a27e81e12"
     },
     "css/impersonate.css": {
       "v": "v=3",
@@ -67,8 +67,8 @@
       "hash": "9e99dd992db6d0216f5c1a65f12cbf05132cd90c"
     },
     "js/kalender-jawa.js": {
-      "v": "v=2",
-      "hash": "7c7dbba31286afc4a05921bf65fa2b8a4c3c2a34"
+      "v": "v=4",
+      "hash": "7cc1d0196599219e61ed54c75f5c43942193a480"
     },
     "js/portal-ortu.js": {
       "v": "v=54",
@@ -135,8 +135,8 @@
       "hash": "81d3ef94985b8a826c6b60b3a8208330fee1c8ef"
     },
     "js/kalender-akademik.js": {
-      "v": "v=8",
-      "hash": "c61c68330aaa61713c7e28ae5399ff1bfaa0db3f"
+      "v": "v=10",
+      "hash": "f4e93d7d197f5cf93ba6a5ce84aa5bee68a7578e"
     },
     "js/saran-kritik.js": {
       "v": "v=1",
