@@ -1,6 +1,6 @@
 {
-  "appVersion": "v8.686",
-  "disimpan": "2026-12-09T12:09:42.399Z",
+  "appVersion": "v8.688",
+  "disimpan": "2026-12-10T00:17:58.463Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
@@ -63,8 +63,8 @@
       "hash": "5e88bdbcedde88a3a747e92ecfd64c204ac4d92c"
     },
     "js/app.js": {
-      "v": "v=185",
-      "hash": "308626ff3d741d713d4d6ef5ca36d827a810782a"
+      "v": "v=186",
+      "hash": "95b1712ea0413ad444d34d898632752a995f02c1"
     },
     "js/portal-ortu.js": {
       "v": "v=54",
@@ -123,8 +123,8 @@
       "hash": "5b287347766f53f58c638ac00a0af5526f8ab4a1"
     },
     "js/v4-pengaturan-notif-rapor.js": {
-      "v": "v=32",
-      "hash": "3184672eb9277be2417d3a32a1b1ea94d0c3dc6d"
+      "v": "v=33",
+      "hash": "99afc18e90ad4a35aca60ef3786cddf99055bc66"
     },
     "js/rekap-nilai.js": {
       "v": "v=8",
