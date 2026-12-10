@@ -3166,7 +3166,7 @@
       document.getElementById('btnSaveAttendance').disabled = !canEditTeacher || isKepsek();
       document.getElementById('btnSaveJournal').disabled = !canEditTeacher;
       document.getElementById('btnVerifyFace').disabled = !canEditTeacher;
-      document.getElementById('siswaNote').textContent = isAdmin() ? '✅ Admin - Bisa kelola semua siswa' : '🔒 Hanya Admin yang bisa mengelola siswa';
+      document.getElementById('siswaNote').textContent = isAdmin() ? 'Admin: bisa mengelola semua siswa' : 'Hanya Admin yang bisa mengelola siswa';
 
       // Visibilitas menu ditentukan SATU tempat saja: menuRules di v4ApplyMode(). Blok lama di sini
       // (aturan per-role terpisah) dihapus karena bertabrakan dengan menuRules (mis. wali kelas murni
@@ -5057,6 +5057,29 @@
         (pages > 1 ? `<button onclick="pagerGo('${key}',${cur - 1})" ${cur <= 1 ? 'disabled' : ''}>◀ Prev</button>${nums.map(num).join('')}<button onclick="pagerGo('${key}',${cur + 1})" ${cur >= pages ? 'disabled' : ''}>Next ▶</button>` : '') + `</div>` +
         meta(info + `<label class="mp-pager-size">Per halaman <select class="field" onchange="pagerSetSize('${key}',this.value)">${opt(10, '10')}${opt(25, '25')}${opt(50, '50')}${opt(0, 'Semua')}</select></label>`);
     }
+    // v8.693: tampilan Data Siswa -- inisial siswa, ikon edit/hapus, dan pilihan status (Semua | Aktif | Nonaktif) menggantikan dropdown status.
+    function siswaInisial(nama) {
+      const p = String(nama || '').trim().split(/\s+/).filter(Boolean);
+      if (!p.length) return '?';
+      return ((Array.from(p[0])[0] || '') + (p.length > 1 ? (Array.from(p[1])[0] || '') : '')).toUpperCase();
+    }
+    function siswaSetStatus(v) {
+      const el = document.getElementById('filterStatusSiswa'); if (!el) return;
+      el.value = v; siswaPage = 1; renderSiswa();
+    }
+    function siswaRenderChips(bisaKelola, semua, aktif, nonaktif, pilihan, tampil) {
+      let box = document.getElementById('siswaChips');
+      if (!box) {
+        box = document.createElement('div'); box.id = 'siswaChips';
+        const f = document.querySelector('.siswa-filter'), l = document.getElementById('siswaList');
+        if (f) f.insertAdjacentElement('afterend', box); else if (l) l.insertAdjacentElement('beforebegin', box); else return;
+      }
+      if (!bisaKelola) { box.innerHTML = `<span class="siswa-seg-total"><b>${tampil}</b> siswa</span>`; return; }
+      const b = (v, label, n) => `<button type="button" class="siswa-seg-b${pilihan === v ? ' on' : ''}" aria-pressed="${pilihan === v}" onclick="siswaSetStatus('${v}')">${label} <b>${n}</b></button>`;
+      box.innerHTML = `<div class="siswa-seg" role="group" aria-label="Filter status siswa">${b('semua', 'Semua', semua)}${b('aktif', 'Aktif', aktif)}${b('nonaktif', 'Nonaktif', nonaktif)}</div>`;
+    }
+    const SISWA_IKON_EDIT = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+    const SISWA_IKON_HAPUS = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
     function renderSiswa() {
       const list = document.getElementById('siswaList'), searchQuery = document.getElementById('searchSiswa').value.toLowerCase().trim(), filterKelas = document.getElementById('filterKelasSiswa').value, totalDisplay = document.getElementById('totalSiswaDisplay');
       let filtered = getSiswaTerurut();
@@ -5068,27 +5091,29 @@
       if (searchQuery) filtered = filtered.filter(s => s.name.toLowerCase().includes(searchQuery) || s.kelas.toLowerCase().includes(searchQuery));
       // Filter status (aktif/nonaktif/semua) -- hanya relevan bagi Admin/Kepsek; pengguna lain memang hanya menerima siswa aktif.
       const filterStatusEl = document.getElementById('filterStatusSiswa'), bisaKelolaStatus = isAdmin() || isKepsek();
-      if (filterStatusEl && filterStatusEl.parentElement) filterStatusEl.parentElement.style.display = bisaKelolaStatus ? '' : 'none';
+      if (filterStatusEl && filterStatusEl.parentElement) filterStatusEl.parentElement.style.display = 'none';   // v8.693: diganti pilihan Semua | Aktif | Nonaktif (siswaRenderChips); select tetap menyimpan pilihan
       const filterStatus = (filterStatusEl && bisaKelolaStatus) ? filterStatusEl.value : 'semua';
       const jmlNonaktif = filtered.filter(s => !siswaAktif(s)).length, jmlAktif = filtered.length - jmlNonaktif;
       if (filterStatus === 'aktif') filtered = filtered.filter(siswaAktif);
       else if (filterStatus === 'nonaktif') filtered = filtered.filter(s => !siswaAktif(s));
       totalDisplay.textContent = (isAdmin() || isKepsek()) ? `Total: ${filtered.length} siswa • ${jmlAktif} aktif, ${jmlNonaktif} nonaktif` : `Total: ${filtered.length} siswa`;
+      siswaRenderChips(bisaKelolaStatus, jmlAktif + jmlNonaktif, jmlAktif, jmlNonaktif, filterStatus, filtered.length);
       list.innerHTML = '';
-      if (filtered.length === 0) { list.innerHTML = `<p class="text-muted" style="text-align:center;padding:12px;">Tidak ada siswa yang sesuai.</p>`; document.getElementById('siswaPagination').innerHTML = ''; return; }
+      if (filtered.length === 0) { list.innerHTML = `<p class="text-muted" style="text-align:center;padding:16px 12px;">Tidak ada siswa yang sesuai.<br><small>${searchQuery ? 'Coba nama lain, atau ' : 'Coba '}ubah filter kelas dan status.</small></p>`; document.getElementById('siswaPagination').innerHTML = ''; return; }
       const totalItems = filtered.length, ps = pagerSize('siswa') || totalItems, totalPages = Math.max(1, Math.ceil(totalItems/ps));
       if (siswaPage > totalPages) siswaPage = totalPages; if (siswaPage < 1) siswaPage = 1;
       const start = (siswaPage-1)*ps, end = Math.min(start+ps, totalItems), pageItems = filtered.slice(start,end);
       let html = `<div class="siswa-rows">`;
       pageItems.forEach((s, idx) => {
-        const btnEdit = isAdmin() ? `<button type="button" class="btn btn-edit siswa-btn" title="Edit" aria-label="Edit ${escapeHtml(s.name)}" onclick="openEditSiswaModal('${s.key}')">✏️</button>` : '';
-        const delBtn = isAdmin() ? `<button type="button" class="btn btn-danger siswa-btn" title="Hapus" aria-label="Hapus ${escapeHtml(s.name)}" onclick="hapusDataWithConfirm('siswa','${s.key}','Siswa ${escapeJs(s.name)}')">🗑️</button>` : '';
+        const btnEdit = isAdmin() ? `<button type="button" class="btn btn-edit siswa-btn" title="Edit" aria-label="Edit ${escapeHtml(s.name)}" onclick="openEditSiswaModal('${s.key}')">${SISWA_IKON_EDIT}</button>` : '';
+        const delBtn = isAdmin() ? `<button type="button" class="btn btn-danger siswa-btn" title="Hapus" aria-label="Hapus ${escapeHtml(s.name)}" onclick="hapusDataWithConfirm('siswa','${s.key}','Siswa ${escapeJs(s.name)}')">${SISWA_IKON_HAPUS}</button>` : '';
         const aktif = siswaAktif(s);
-        // Tombol geser (Admin): bisa digeser/di-drag maupun diketuk (lihat inisialisasi drag .sw-aktif). Kepsek hanya melihat lencana.
+        // Tombol geser (Admin): bisa digeser/di-drag maupun diketuk (lihat inisialisasi drag .sw-aktif). Kepsek hanya melihat keterangan "Nonaktif" di bawah nama.
         const statusCell = isAdmin()
           ? `<label class="sw-aktif${aktif ? ' on' : ''}" data-key="${s.key}" title="${aktif ? 'Aktif — geser untuk menonaktifkan' : 'Nonaktif — geser untuk mengaktifkan'}"><input type="checkbox" ${aktif ? 'checked' : ''} onchange="toggleStatusSiswa('${s.key}', this.checked)" aria-label="Status aktif ${escapeHtml(s.name)}"><span class="sw-aktif-slider"></span></label>`
-          : `<span style="font-size:12px;font-weight:600;color:${aktif ? '#059669' : '#9ca3af'};">${aktif ? 'Aktif' : 'Nonaktif'}</span>`;
-        html += `<div class="siswa-row${aktif ? '' : ' nonaktif'}"><span class="siswa-no">${start+idx+1}</span><div class="siswa-nama"><div class="siswa-nama-t">${escapeHtml(s.name)}</div><div class="siswa-kelas">${escapeHtml(s.kelas)}${aktif ? '' : ' · Nonaktif'}</div></div>${statusCell}${btnEdit}${delBtn}</div>`;
+          : '';
+        const kno = ((String(s.kelas || '').match(/\d+/) || [''])[0]);
+        html += `<div class="siswa-row${aktif ? '' : ' nonaktif'}"><span class="siswa-no">${start+idx+1}</span><span class="siswa-av" data-k="${escapeHtml(kno)}" aria-hidden="true">${escapeHtml(siswaInisial(s.name))}</span><div class="siswa-nama"><div class="siswa-nama-t">${escapeHtml(s.name)}</div><div class="siswa-kelas">${escapeHtml(s.kelas)}${aktif ? '' : '<span class="siswa-pill">Nonaktif</span>'}</div></div>${statusCell}${btnEdit}${delBtn}</div>`;
       });
       html += `</div>`;
       list.innerHTML = html;
@@ -8195,7 +8220,7 @@
     // Kelas tertinggi = elemen TERAKHIR KELAS_LIST (urutan diatur Admin di Profil Sekolah), bukan teks 'Kelas 6' yang
     // di-hardcode -- kalau Admin mengganti nama/jumlah kelas, naik kelas & kelulusan ikut menyesuaikan.
     function kelasTertinggi() { return KELAS_LIST[KELAS_LIST.length - 1]; }
-    function perbaruiLabelTombolLulus() { const b = document.getElementById('btnGraduateClass'); if (b) b.textContent = '🎓 Luluskan ' + kelasTertinggi(); }
+    function perbaruiLabelTombolLulus() { const b = document.getElementById('btnGraduateClass'); if (b) b.textContent = 'Luluskan ' + kelasTertinggi(); }
     function promoteClass() {
       if (!isAdmin()) return toast('Hanya Admin!', true);
       const kelasAsal = document.getElementById('promoteClass').value;

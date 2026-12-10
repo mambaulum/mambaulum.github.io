@@ -29,6 +29,8 @@
   function bulat(v) { var n = angka(v); if (n === null) return null; return Math.max(0, Math.min(100, Math.round(n))); }
   function teks(c) { return (c && c.v !== undefined && c.v !== null) ? String(c.v).trim() : ''; }
   function digit(s) { return String(s == null ? '' : s).replace(/\D/g, '').replace(/^0+/, ''); }   // angka NISN; nol di depan dibuang (Excel menyimpannya sebagai angka)
+  // v8.692: kunci pembanding NIS (angka tanpa nol di depan; bila bukan angka, teks apa adanya). Dipakai Cek Kesiapan dan peringatan panel Ekspor.
+  function kunciNis(s) { var m = String(s && s.nis != null ? s.nis : '').trim(); return m ? (digit(m) || m.toLowerCase()) : ''; }
   function namaNorm(s) { return String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
   function bersihFile(s) { return String(s || '').replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim(); }
 
@@ -55,7 +57,8 @@
       var nisn = digit(teks(ws[XLSX.utils.encode_cell({ r: r, c: lay.nisn })]));
       var nama = lay.nama !== undefined ? teks(ws[XLSX.utils.encode_cell({ r: r, c: lay.nama })]) : '';
       if (!nisn && !nama) continue;
-      out.push({ r: r, nisn: nisn, nama: nama });
+      var nis = lay.nis !== undefined ? digit(teks(ws[XLSX.utils.encode_cell({ r: r, c: lay.nis })])) : '';
+      out.push({ r: r, nisn: nisn, nis: nis, nama: nama });
     }
     return out;
   }
@@ -72,16 +75,23 @@
   }
 
   // Cocokkan baris template dengan siswa SI MAMBA. siswa: [{ key, name, nisn }]
+  // Urutan pencocokan: NISN, lalu NIS (RDM memuat NIS pendek, mis. 240001, yang biasanya akhiran NIS panjang di SI MAMBA), lalu nama persis.
+  // NIS dan nama hanya dipakai bila kandidatnya tunggal, supaya tidak salah menempelkan nilai ke siswa lain.
   function cocokkan(baris, siswa) {
     var perNisn = {}, perNama = {}, dipakai = {};
     siswa.forEach(function (s) { var n = digit(s.nisn); if (n) perNisn[n] = s; var nm = namaNorm(s.name); if (nm) (perNama[nm] = perNama[nm] || []).push(s); });
+    var cocokNis = function (nt, ns) { return nt.length >= 5 && ns.length >= 5 && (nt === ns || ns.slice(-nt.length) === nt || nt.slice(-ns.length) === ns); };
     var hasil = [], tanpaCocok = [], lewatNama = [];
     baris.forEach(function (b) {
       var s = b.nisn ? perNisn[b.nisn] : null, via = 'nisn';
+      if (!s && b.nis) {
+        var kn = siswa.filter(function (x) { return !dipakai[x.key] && !digit(x.nisn) && cocokNis(b.nis, digit(x.nis)); });
+        if (kn.length === 1) { s = kn[0]; via = 'NIS'; }
+      }
       if (!s) { var kand = perNama[namaNorm(b.nama)]; if (kand && kand.length === 1) { s = kand[0]; via = 'nama'; } }
       if (!s || dipakai[s.key]) { tanpaCocok.push(b); return; }
       dipakai[s.key] = true;
-      if (via === 'nama') lewatNama.push({ baris: b, siswa: s });
+      if (via !== 'nisn') lewatNama.push({ baris: b, siswa: s, via: via });
       hasil.push({ baris: b, siswa: s });
     });
     var tidakAdaDiTemplate = siswa.filter(function (s) { return !dipakai[s.key]; });
@@ -201,7 +211,7 @@
         if (selesai) return; selesai = true;
         var siswa = (typeof allSiswa !== 'undefined' ? allSiswa : []).filter(function (s) { return s.kelas === c.kelas; })
           .sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'id'); })
-          .map(function (s) { return { key: s.key, name: s.name || '', nisn: s.nisn || '' }; });
+          .map(function (s) { return { key: s.key, name: s.name || '', nisn: s.nisn || '', nis: s.nis || '' }; });
         var ada = {}; siswa.forEach(function (s) { ada[s.key] = true; });
         var mp = aman(c.mapel), sm = aman(c.sem), nilai = { h1: {}, h2: {}, h3: {}, mid: {} }, pas = {};
         (typeof allGrades !== 'undefined' ? allGrades : []).forEach(function (g) {
@@ -290,6 +300,73 @@
       '<p class="text-muted" style="font-size:12px;">Tanda “diekspor” hanya tercatat di perangkat dan browser ini, dan belum berarti sudah diupload ke RDM.</p>' + (h || '<p>Belum ada data.</p>');
   }
 
+  // v8.689 (+NIS kosong/ganda v8.691): CEK KESIAPAN DATA UNTUK RDM (seluruh kelas yang boleh dilihat): NISN dan NIS siswa, kelengkapan nilai, dan topik Format Raport.
+  function kesiapan() {
+    var c = konteks(); if (!c) return;
+    var w = el('rdmPanel');
+    if (!w) { w = document.createElement('div'); w.id = 'rdmPanel'; w.className = 'nh-wrap'; el('gradesContainer').insertAdjacentElement('afterend', w); }
+    panel = null; w.style.display = '';
+    var norm = typeof normMapel === 'function' ? normMapel : namaNorm, semua = (typeof allSiswa !== 'undefined' && allSiswa) || [], kelas = {}, perNisn = {}, perNis = {};
+    semua.forEach(function (s) { var n = String(s.nisn == null ? '' : s.nisn).replace(/\D/g, ''); if (n) (perNisn[n] = perNisn[n] || []).push(s); });
+    // v8.691: NIS dibandingkan antarsiswa se-madrasah (angka tanpa nol di depan; bila bukan angka, teks apa adanya)
+    semua.forEach(function (s) { var k = kunciNis(s); if (k) (perNis[k] = perNis[k] || []).push(s); });
+    semua.forEach(function (s) { if (s.kelas && kelasDiizinkanNilai(s.kelas)) (kelas[s.kelas] = kelas[s.kelas] || []).push(s); });
+    var topik = (typeof MADRASAH !== 'undefined' && MADRASAH && MADRASAH.capaianTopik) || {};
+    var daftarTopik = Object.keys(topik).filter(function (k) { return String(topik[k] || '').trim(); }).map(function (k) { return k.split('|'); });
+    var ada = function (kl, nama) { return daftarTopik.some(function (p) { return p[0] === kl && p[1] === c.sem && norm(p[2]) === norm(nama); }); };
+    var nama = function (a, maks) { return a.slice(0, maks || 6).map(esc).join(', ') + (a.length > (maks || 6) ? ', … (+' + (a.length - (maks || 6)) + ')' : ''); };
+    var teks = ['Kesiapan data RDM · ' + c.sem + ' ' + c.ta], h = '', kelasBermasalah = 0, totalCatatan = 0;
+    Object.keys(kelas).sort(function (a, b) { return a.localeCompare(b, 'id', { numeric: true }); }).forEach(function (k) {
+      var sis = kelas[k], dipetakan = {}, catatan = [], plain = [];
+      sis.forEach(function (s) { dipetakan[s.key] = true; });
+      var tanpa = [], salah = [], ganda = [], nisKosong = [], nisGanda = [];
+      sis.forEach(function (s) {
+        var mentah = String(s.nisn == null ? '' : s.nisn).trim(), n = mentah.replace(/\D/g, '');
+        if (!n) tanpa.push(s.name || '(tanpa nama)');
+        else {
+          if (n.length !== 10) salah.push((s.name || '') + ' [' + mentah + ']');
+          if (perNisn[n] && perNisn[n].length > 1) ganda.push((s.name || '') + ' [' + n + ']');
+        }
+        var kn = kunciNis(s);
+        if (!kn) nisKosong.push(s.name || '(tanpa nama)');
+        else if (perNis[kn] && perNis[kn].length > 1) nisGanda.push((s.name || '') + ' [' + String(s.nis).trim() + ']' + (perNis[kn].some(function (x) { return x !== s && x.kelas !== s.kelas; }) ? ' sama dengan kelas ' + perNis[kn].filter(function (x) { return x !== s && x.kelas !== s.kelas; }).map(function (x) { return x.kelas; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join('/') : ''));
+      });
+      if (tanpa.length) { catatan.push('<span style="color:#b91c1c;">NISN kosong (' + tanpa.length + '): ' + nama(tanpa) + '</span>'); plain.push('NISN kosong: ' + tanpa.slice(0, 6).join(', ')); }
+      if (salah.length) { catatan.push('<span style="color:#b45309;">NISN bukan 10 angka (' + salah.length + '): ' + nama(salah) + '</span>'); plain.push('NISN bukan 10 angka: ' + salah.slice(0, 6).join(', ')); }
+      if (ganda.length) { catatan.push('<span style="color:#b91c1c;">NISN ganda (' + ganda.length + '): ' + nama(ganda) + '</span>'); plain.push('NISN ganda: ' + ganda.slice(0, 6).join(', ')); }
+      if (nisKosong.length) { catatan.push('<span style="color:#b45309;">NIS kosong (' + nisKosong.length + '): ' + nama(nisKosong) + '</span>'); plain.push('NIS kosong: ' + nisKosong.slice(0, 6).join(', ')); }
+      if (nisGanda.length) { catatan.push('<span style="color:#b91c1c;">NIS sama dengan siswa lain (' + nisGanda.length + '): ' + nama(nisGanda) + '</span>'); plain.push('NIS sama dengan siswa lain: ' + nisGanda.slice(0, 6).join(', ')); }
+      var mapel = {};
+      (typeof allGrades !== 'undefined' && allGrades || []).forEach(function (x) {
+        if (!x || !x.data || !dipetakan[x.siswaKey] || x.semester !== c.sem || !x.subject) return;
+        try { if (!sesuaiTahunAjaranTermasukDataLama(x)) return; } catch (e) {}
+        var m = mapel[norm(x.subject)] = mapel[norm(x.subject)] || { nama: x.subject, lengkap: {} }, d = x.data;
+        if ([d.h1, d.h2, d.h3].some(function (v) { return angka(v) !== null; }) && angka(d.mid) !== null && angka(d.pas) !== null) m.lengkap[x.siswaKey] = true;
+      });
+      (typeof allJadwal !== 'undefined' && allJadwal || []).forEach(function (j) { if (j && j.kelas === k && j.mapel && !mapel[norm(j.mapel)]) mapel[norm(j.mapel)] = { nama: j.mapel, lengkap: {} }; });
+      var daftarMapel = Object.keys(mapel).map(function (n) { return mapel[n]; }).filter(function (m) { return mapelDiizinkanNilai(k, m.nama); })
+        .sort(function (a, b) { return a.nama.localeCompare(b.nama, 'id'); });
+      var nilaiKurang = [], topikKosong = [];
+      daftarMapel.forEach(function (m) {
+        var belum = sis.filter(function (s) { return !m.lengkap[s.key]; });
+        if (belum.length) nilaiKurang.push('<b>' + esc(m.nama) + '</b> (' + belum.length + '/' + sis.length + ' belum lengkap: ' + nama(belum.map(function (s) { return s.name || ''; }), 3) + ')');
+        if (!ada(k, m.nama)) topikKosong.push(m.nama);
+      });
+      if (nilaiKurang.length) { catatan.push('<span style="color:#b45309;">Nilai belum lengkap: ' + nilaiKurang.join('; ') + '</span>'); plain.push('Nilai belum lengkap: ' + daftarMapel.filter(function (m) { return sis.some(function (s) { return !m.lengkap[s.key]; }); }).map(function (m) { return m.nama + ' (' + sis.filter(function (s) { return !m.lengkap[s.key]; }).length + ')'; }).join(', ')); }
+      if (topikKosong.length) { catatan.push('<span style="color:#b45309;">Topik Format Raport kosong: ' + nama(topikKosong, 8) + '</span>'); plain.push('Topik Format Raport kosong: ' + topikKosong.join(', ')); }
+      totalCatatan += catatan.length;
+      if (catatan.length) kelasBermasalah++;
+      h += '<details' + (catatan.length ? ' open' : '') + ' style="padding:6px 0;border-bottom:1px solid rgba(128,128,128,.2);"><summary><b>' + esc(k) + '</b> · ' + sis.length + ' siswa · ' +
+        (catatan.length ? '⚠️ ' + catatan.length + ' catatan' : '✅ siap') + '</summary>' + (catatan.length ? '<div style="font-size:13px;line-height:1.5;margin-top:4px;">' + catatan.map(function (x) { return '• ' + x; }).join('<br>') + '</div>' : '') + '</details>';
+      teks.push(k + ': ' + (plain.length ? plain.join(' | ') : 'siap'));
+    });
+    window._rdmKesiapanTeks = teks.join('\n');
+    w.innerHTML = '<div style="display:flex;justify-content:space-between;gap:8px;"><b>🔎 Cek Kesiapan RDM · ' + esc(c.sem) + ' ' + esc(c.ta) + '</b><button type="button" class="btn btn-soft" id="rdmTutup">Tutup</button></div>' +
+      '<p class="text-muted" style="font-size:12px;">Memeriksa NISN dan NIS siswa (kosong atau kembar), kelengkapan nilai (NH, MID, dan PAS), dan topik Format Raport untuk kelas yang boleh Anda lihat. Perbaiki dulu di SI MAMBA, lalu ekspor ke RDM.</p>' +
+      '<p style="margin:6px 0;"><b>' + (kelasBermasalah ? '⚠️ ' + kelasBermasalah + ' dari ' + Object.keys(kelas).length + ' kelas masih punya catatan' : '✅ Semua kelas siap') + '</b> ' +
+      '<button type="button" class="btn btn-soft" id="rdmSalin" style="margin-left:6px;">📋 Salin ringkasan</button></p>' + (h || '<p>Belum ada data kelas.</p>');
+  }
+
   function rataKomponen(kode) {
     var v = Object.keys(panel.nilai[kode]).map(function (k) { return panel.nilai[kode][k]; });
     return v.length ? Math.round(v.reduce(function (a, b) { return a + b; }, 0) / v.length * 10) / 10 : null;
@@ -314,14 +391,22 @@
 
   function peringatanSiswa() {
     var tanpa = panel.siswa.filter(function (s) { return !digit(s.nisn); });
-    return tanpa.length ? '<p style="color:#b45309;">⚠ ' + tanpa.length + ' siswa belum punya NISN (dicocokkan lewat nama bila persis sama): ' + tanpa.map(function (s) { return esc(s.name); }).join(', ') + '.</p>' : '';
+    var h = tanpa.length ? '<p style="color:#b45309;">⚠ ' + tanpa.length + ' siswa belum punya NISN (dicocokkan lewat NIS atau nama bila cocok tunggal): ' + tanpa.map(function (s) { return esc(s.name); }).join(', ') + '.</p>' : '';
+    // v8.692: NIS kosong / sama dengan siswa lain (dibandingkan ke seluruh siswa madrasah), agar tidak ada kejutan saat dua raport dicetak
+    var semua = (typeof allSiswa !== 'undefined' && allSiswa) || [], perNis = {};
+    semua.forEach(function (x) { var k = kunciNis(x); if (k) (perNis[k] = perNis[k] || []).push(x); });
+    var nisKosong = panel.siswa.filter(function (s) { return !kunciNis(s); });
+    var nisGanda = panel.siswa.filter(function (s) { var k = kunciNis(s); return k && perNis[k] && perNis[k].length > 1; });
+    if (nisKosong.length) h += '<p style="color:#b45309;">⚠ ' + nisKosong.length + ' siswa belum punya NIS: ' + nisKosong.map(function (s) { return esc(s.name); }).join(', ') + '.</p>';
+    if (nisGanda.length) h += '<p style="color:#b91c1c;">⚠ ' + nisGanda.length + ' siswa punya NIS yang sama dengan siswa lain: ' + nisGanda.map(function (s) { return esc(s.name) + ' [' + esc(String(s.nis).trim()) + ']'; }).join(', ') + '.</p>';
+    return h;
   }
   function ringkasLaporan(lap, judul) {
     var h = '<p style="color:#059669;font-weight:600;">✅ ' + esc(judul) + '</p>';
     var daftar = Array.isArray(lap) ? lap : [lap];
     daftar.forEach(function (x) {
       h += '<div style="margin:4px 0;">' + (x.no ? 'LM ' + x.no + ' (lembar ' + esc(x.lembar) + ')' : 'Lembar ' + esc(x.lembar)) + ': ' + x.terisi + ' nilai terisi, ' + x.kosong + ' dibiarkan kosong.';
-      if (x.lewatNama && x.lewatNama.length) h += '<br><span style="color:#b45309;">Dicocokkan lewat nama (tanpa NISN): ' + x.lewatNama.map(function (y) { return esc(y.siswa.name); }).join(', ') + '.</span>';
+      if (x.lewatNama && x.lewatNama.length) h += '<br><span style="color:#b45309;">Dicocokkan tanpa NISN, mohon dicek: ' + x.lewatNama.map(function (y) { return esc(y.siswa.name) + ' (lewat ' + esc(y.via || 'nama') + ')'; }).join(', ') + '.</span>';
       if (x.tanpaCocok && x.tanpaCocok.length) h += '<br><span style="color:#b91c1c;">Ada di template tetapi tidak ditemukan di SI MAMBA (dilewati): ' + x.tanpaCocok.map(function (y) { return esc(y.nama || y.nisn); }).join(', ') + '.</span>';
       if (x.tidakAdaDiTemplate && x.tidakAdaDiTemplate.length) h += '<br><span style="color:#b91c1c;">Ada di SI MAMBA tetapi tidak ada di template: ' + x.tidakAdaDiTemplate.map(function (y) { return esc(y.name); }).join(', ') + '.</span>';
       h += '</div>';
@@ -394,10 +479,14 @@
 
   function pasangTombol() {
     var cont = el('gradesContainer'); if (!cont) return;
-    if (cont.querySelector('#rdmBtn')) return;
+    if (cont.querySelector('#rdmBtn') || cont.querySelector('#rdmCek')) return;
     var lama = el('rdmPanel'); if (lama) { lama.style.display = 'none'; lama.innerHTML = ''; }
     if (!cont.querySelector('.grade-input') || !cont.querySelector('#btnSaveGrades')) return;
-    var c = konteks(); if (!c || !bolehPakai(c)) return;
+    var c = konteks(); if (!c) return;
+    var s3 = document.createElement('button');   // Cek Kesiapan boleh dipakai juga oleh Kepala Madrasah (hanya membaca)
+    s3.id = 'rdmCek'; s3.type = 'button'; s3.className = 'btn btn-soft'; s3.style.cssText = 'margin-top:12px;margin-left:8px;'; s3.textContent = '🔎 Cek Kesiapan';
+    s3.addEventListener('click', kesiapan);
+    if (!bolehPakai(c)) { try { if (isKepsek() || canEdit()) cont.appendChild(s3); } catch (e) {} return; }
     var b = document.createElement('button');
     b.id = 'rdmBtn'; b.type = 'button'; b.className = 'btn btn-soft'; b.style.cssText = 'margin-top:12px;margin-left:8px;'; b.textContent = '📤 Ekspor ke RDM';
     b.addEventListener('click', buka);
@@ -406,6 +495,7 @@
     s2.type = 'button'; s2.className = 'btn btn-soft'; s2.style.cssText = b.style.cssText; s2.textContent = '📋 Status RDM';
     s2.addEventListener('click', status);
     cont.appendChild(s2);
+    cont.appendChild(s3);
   }
   function mulai() {
     var cont = el('gradesContainer'); if (!cont) return;
@@ -422,6 +512,11 @@
       var semua = baca('rdm_materi'), k = kunci(panel.c); semua[k] = semua[k] || {}; semua[k][t.dataset.materi] = t.value; tulis('rdm_materi', semua);
     });
     document.addEventListener('click', function (e) {
+      if (e.target && e.target.id === 'rdmSalin') {
+        var t = window._rdmKesiapanTeks || '';
+        try { navigator.clipboard.writeText(t).then(function () { toastX('✅ Ringkasan disalin.'); }, function () { throw 0; }); }
+        catch (x) { var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toastX('✅ Ringkasan disalin.'); } catch (y) { toastX('Gagal menyalin.', true); } ta.remove(); }
+      }
       if (e.target && e.target.id === 'rdmTutup') { var w = el('rdmPanel'); if (w) { w.style.display = 'none'; w.innerHTML = ''; } panel = null; }
     });
   }

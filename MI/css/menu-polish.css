@@ -885,3 +885,102 @@ body.dark-mode #v4SidebarMenu .menu-group[data-group="sistem-v4"] { --ic: rgb(14
 #v4SidebarMenu .menu-item.active .icon, #v4SidebarMenu .menu-item[aria-current="page"] .icon { background: var(--ic); color: #fff; }
 body.dark-mode #v4SidebarMenu .menu-item.active .icon, body.dark-mode #v4SidebarMenu .menu-item[aria-current="page"] .icon { color: #0f172a; }
 @media (prefers-reduced-motion: reduce) { #v4SidebarMenu .menu-item .icon { transition: none; } #v4SidebarMenu .menu-item:hover .icon { transform: none; } }
+
+
+/* ============================================================
+   7. Halaman Siswa & Kenaikan Kelas
+   Memakai kelas (bukan gaya inline) dan tanpa emoji dekoratif; penanda judul cukup garis hijau di kiri (bagian 1).
+   Tombol di dua halaman ini dibuat rata: tanpa gradasi dan tanpa efek terangkat, supaya sejajar dengan tab di atasnya.
+============================================================ */
+#page-students .btn, #page-promotion .btn { box-shadow: none; transform: none; }
+#page-students .btn-primary, #page-promotion .btn-primary { background: var(--mi-green); }
+#page-students .btn-primary:hover:not(:disabled), #page-promotion .btn-primary:hover:not(:disabled) { background: var(--mi-green-dark, #00543f); }
+#page-students .btn-success { background: var(--c-emerald-700, #047857); }
+#page-students .btn-success:hover:not(:disabled) { background: var(--c-emerald-800, #065f46); }
+#page-students input[type=search].field { -webkit-appearance: none; appearance: none; }
+
+/* Siswa: panel Input massal / Excel */
+.sw-tambah { margin-bottom: 10px; }
+.sw-panel { margin-top: 16px; padding: 14px 16px; background: var(--c-slate-50, #f8fafc); border: 1px solid var(--mp-line); border-radius: 12px; }
+body.dark-mode .sw-panel { background: rgba(255, 255, 255, .03); }
+.sw-panel h4 { margin: 0 0 2px; }
+.sw-hint { margin: 0 0 10px; font-size: 12.5px; line-height: 1.5; color: var(--mp-sub); }
+.sw-mt { margin-top: 8px; }
+.sw-aksi { display: flex; flex-wrap: wrap; gap: 8px; }
+.sw-aksi label.btn { margin: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.sw-preview:not(:empty) { margin-top: 12px; }
+
+/* Siswa: baris filter. Pilihan status sudah ada di segmen #siswaChips, jadi dropdown status dan total lama disembunyikan
+   (elemennya tetap ada karena dipakai renderSiswa sebagai sumber nilai). */
+.siswa-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; }
+.siswa-filter .sf-cari { flex: 1 1 260px; min-width: 0; }
+.siswa-filter .sf-sel { flex: 0 1 200px; min-width: 140px; }
+.siswa-filter .sf-sel:has(> #filterStatusSiswa), .siswa-filter .sf-total { display: none; }
+@media (max-width: 768px) { .siswa-filter .sf-sel { flex: 1 1 100%; } }
+
+/* Siswa: segmen status (Semua / Aktif / Nonaktif) -- memakai gaya yang sama dengan tab hub */
+#siswaChips { margin: 12px 0 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#siswaChips .siswa-seg { display: inline-flex; gap: 2px; padding: 4px; max-width: 100%; background: var(--c-slate-200, #e2e8f0); border-radius: 12px; }
+#siswaChips .siswa-seg-b { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 0 14px;
+  border: 0; border-radius: 9px; background: transparent; color: var(--mp-sub); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+#siswaChips .siswa-seg-b:hover { color: var(--mi-green); }
+#siswaChips .siswa-seg-b b { font-weight: 600; font-variant-numeric: tabular-nums; opacity: .7; }
+#siswaChips .siswa-seg-b.on { background: var(--mp-surface); color: var(--mi-green-dark, #00543f); box-shadow: 0 1px 3px rgba(16, 24, 40, .14); }
+#siswaChips .siswa-seg-b.on b { opacity: 1; }
+#siswaChips .siswa-seg-total { font-size: 13px; color: var(--mp-sub); }
+#siswaChips .siswa-seg-total b { color: inherit; font-weight: 700; }
+body.dark-mode #siswaChips .siswa-seg { background: var(--c-slate-900, #0f172a); }
+body.dark-mode #siswaChips .siswa-seg-b.on { background: var(--c-slate-700, #334155); color: var(--c-emerald-400, #34d399); }
+@media (max-width: 768px) { #siswaChips .siswa-seg { display: flex; width: 100%; } #siswaChips .siswa-seg-b { flex: 1 1 0; padding: 0 8px; } }
+
+/* Siswa: daftar. Inisial satu warna (bukan pelangi per kelas); kelas sudah tertulis di bawah nama. */
+#siswaList { margin-top: 6px; }
+#siswaList .siswa-row { gap: 12px; min-height: 56px; padding: 10px 8px; border-bottom: 1px solid var(--mp-line); }
+#siswaList .siswa-row:hover { background: rgba(0, 107, 79, .045); }
+#siswaList .siswa-row:last-child { border-bottom: 0; }
+#siswaList .siswa-row.nonaktif, #siswaList .siswa-row.nonaktif:hover { opacity: 1; background: transparent; }
+#siswaList .siswa-av { flex: none; width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;
+  background: rgba(0, 107, 79, .1); color: var(--mi-green-dark, #00543f); font-size: 13px; font-weight: 700; letter-spacing: .02em; }
+body.dark-mode #siswaList .siswa-av { background: rgba(52, 211, 153, .14); color: var(--c-emerald-400, #34d399); }
+#siswaList .siswa-row.nonaktif .siswa-av { background: var(--c-slate-100, #f1f5f9); color: var(--c-slate-400, #94a3b8); }
+body.dark-mode #siswaList .siswa-row.nonaktif .siswa-av { background: rgba(255, 255, 255, .06); color: var(--c-slate-500, #64748b); }
+#siswaList .siswa-nama-t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow: hidden;
+  font-size: 15px; font-weight: 600; line-height: 1.3; }
+#siswaList .siswa-row.nonaktif .siswa-nama-t { color: var(--mp-sub); }
+#siswaList .siswa-kelas { display: flex; align-items: center; gap: 6px; margin-top: 1px; font-size: 12px; color: var(--mp-sub); }
+#siswaList .siswa-pill { padding: 1px 8px; border-radius: 999px; background: var(--c-slate-100, #f1f5f9); color: var(--mp-sub); font-size: 11px; font-weight: 600; }
+body.dark-mode #siswaList .siswa-pill { background: rgba(255, 255, 255, .1); }
+#siswaList .siswa-row .btn.siswa-btn { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center;
+  background: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--mp-sub) !important; }
+#siswaList .siswa-row .btn.siswa-btn svg { width: 17px; height: 17px; flex: none; }
+#siswaList .siswa-row .btn.siswa-btn.btn-edit:hover, #siswaList .siswa-row .btn.siswa-btn.btn-edit:focus-visible { background: rgba(0, 107, 79, .1) !important; color: var(--mi-green) !important; }
+#siswaList .siswa-row .btn.siswa-btn.btn-danger:hover, #siswaList .siswa-row .btn.siswa-btn.btn-danger:focus-visible { background: rgba(220, 38, 38, .1) !important; color: #dc2626 !important; }
+body.dark-mode #siswaList .siswa-row .btn.siswa-btn.btn-edit:hover { color: var(--c-emerald-400, #34d399) !important; }
+body.dark-mode #siswaList .siswa-row .btn.siswa-btn.btn-danger:hover { color: #fca5a5 !important; }
+@media (max-width: 768px) {
+  #siswaList .siswa-row { gap: 8px; padding: 10px 2px; }
+  #siswaList .siswa-av { width: 36px; height: 36px; font-size: 12px; }
+  #siswaList .siswa-row .btn.siswa-btn { width: 34px; height: 34px; }
+}
+
+/* Kenaikan Kelas */
+.kk-admin { color: #b91c1c; font-weight: 600; }
+body.dark-mode .kk-admin { color: #fca5a5; }
+.kk-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: end; margin-bottom: 14px; }
+.kk-aksi { display: flex; gap: 8px; }
+.kk-aksi .btn { white-space: nowrap; min-width: 150px; }
+.kk-sekunder { display: flex; flex-wrap: wrap; gap: 8px; }
+.kk-alumni { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--mp-line); }
+.kk-alumni h4 { margin: 0 0 8px; }
+.kk-tabel { max-height: 300px; overflow: auto; border: 1px solid var(--mp-line); border-radius: 10px; }
+.kk-tabel table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.kk-tabel th { position: sticky; top: 0; padding: 8px 12px; text-align: left; font-weight: 600; background: var(--c-slate-100, #f1f5f9); color: var(--mp-sub); }
+.kk-tabel th.c { text-align: center; }
+.kk-tabel td { padding: 8px 12px; border-top: 1px solid var(--mp-line); }
+body.dark-mode .kk-tabel th { background: var(--c-slate-700, #334155); }
+@media (max-width: 768px) {
+  .kk-form { grid-template-columns: 1fr; gap: 10px; }
+  .kk-aksi .btn { flex: 1 1 0; min-width: 0; }
+  .kk-sekunder .btn { flex: 1 1 0; }
+}
+.kk-tabel table { min-width: 420px; }
