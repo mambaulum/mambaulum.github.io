@@ -45,7 +45,7 @@
    index.html serta PRECACHE_URLS di bawah. Angka ?v= di kedua tempat harus sama.
 ============================================================ */
 
-const APP_VERSION = 'v8.706';
+const APP_VERSION = 'v8.711';
 const SHELL_CACHE = `si-mamba-shell-${APP_VERSION}`;
 const RUNTIME_CACHE = `si-mamba-runtime-${APP_VERSION}`;
 const ALL_CACHES = [SHELL_CACHE, RUNTIME_CACHE];
@@ -73,7 +73,7 @@ const PRECACHE_URLS = [
   './manifest.json',
   './manifest-ortu.json',                    // manifest PWA khusus Wali Murid (?app=ortu)
   './css/styles.css?v=23',
-  './css/menu-polish.css?v=45',              // samakan dengan ?v= di index.html
+  './css/menu-polish.css?v=46',              // samakan dengan ?v= di index.html
   './css/impersonate.css?v=3',            // gaya spanduk & modal impersonasi (samakan dengan ?v= di index.html)
   './js/logo-fallback.js',
   './js/offline-db.js',
@@ -100,6 +100,7 @@ const PRECACHE_URLS = [
   './js/v4-pengaturan-notif-rapor.js?v=33',  // V4: tarif honor, pengaturan Absen QR, notifikasi, persetujuan, Rapor (dipecah dari app.js; dimuat SESUDAH app.js)
   './js/rekap-nilai.js?v=8',                // Rekap Nilai + ekspor PDF/Excel (dipecah dari app.js; dimuat SESUDAH app.js)
   './js/kalender-akademik.js?v=10',          // Kalender Akademik/Nasional + panel "Hari Ini" (dipecah dari app.js; dimuat SESUDAH app.js)
+  './js/kalender-rekap.js?v=2',          // Kalender Akademik/Nasional + panel "Hari Ini" (dipecah dari app.js; dimuat SESUDAH app.js)
   './js/saran-kritik.js?v=1',               // Saran & Kritik Portal Ortu (dipecah dari app.js; dimuat SESUDAH app.js)
   './js/riwayat-login-ortu.js?v=7',          // Riwayat Login Orang Tua, kartu di halaman Admin (dimuat SESUDAH app.js)
   './js/angket.js?v=11',                    // Angket gabungan: Kurikulum + Profil Lulusan (dimuat SESUDAH app.js & portal-ortu.js)
@@ -110,7 +111,8 @@ const PRECACHE_URLS = [
   './js/dokumen-kepala.js?v=14',            // Dokumen Kepala Madrasah + Pemantau RKT + Kerangka Dokumen (SESUDAH app.js & kpi.js)
   './js/dokumen-kepala-audit.js?v=5',      // tab Audit: pemeriksaan otomatis, hasil EDM/SKPM, riwayat perubahan (SESUDAH dokumen-kepala.js)
   './js/nilai-harian.js?v=9',               // Catatan Nilai Harian -> NH1/NH2/NH3 (dimuat SESUDAH app.js)                        // KPI Madrasah: dashboard Admin & Kepala (dimuat SESUDAH app.js & infaq.js)
-  './js/ekspor-rdm.js?v=8',                 // Ekspor ke RDM: isi template Sumatif/SAS RDM dari nilai (dimuat SESUDAH nilai-harian.js)
+  './js/ekspor-rdm.js?v=9',                 // Ekspor ke RDM: isi template Sumatif/SAS RDM dari nilai (dimuat SESUDAH nilai-harian.js)
+  './js/impor-rdm.js?v=2',                 // Ekspor ke RDM: isi template Sumatif/SAS RDM dari nilai (dimuat SESUDAH nilai-harian.js)
   './js/ortu-akun-admin.js?v=6',            // Akun Portal Ortu sisi Admin + Reset PIN (dipecah dari app.js; dimuat SESUDAH app.js)
   './js/link-ortu.js?v=6',                  // Link masuk Portal Ortu lewat WhatsApp tanpa PIN (dimuat SESUDAH app.js & portal-ortu.js)
   './js/amalan-kegiatan.js?v=47',          // menu Amalan Yaumiyah (dimuat SESUDAH app.js)
@@ -149,7 +151,7 @@ const PRECACHE_URLS = [
   './js/data-soal-pjok-gambar.js?v=1',
   './js/data-soal-aa-gambar.js?v=1',
   './js/data-soal-aqh-ski-gambar.js?v=1',
-  './js/perangkat-rpe.js?v=16',
+  './js/perangkat-rpe.js?v=17',
   './js/perangkat-prota-promes.js?v=9',
   './js/perangkat-atp-tp.js?v=11',
   './js/data-kisi-resmi-mi.js?v=6',
