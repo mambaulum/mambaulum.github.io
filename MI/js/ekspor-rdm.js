@@ -479,13 +479,15 @@
         if (lm.length > MAKS_LM) throw new Error('Maksimal ' + MAKS_LM + ' LM.');
         hasil = isiSumatif(XLSX, buf, lm, panel.siswa);
         if (templateTidakCocok(hasil.laporan.lm[0])) throw new Error(pesanTemplateSalah(hasil.laporan.lm[0], c, 'Sumatif'));
-        nama = 'Nilai Sumatif - ' + dasar + '.xlsx'; judul = 'Berkas Sumatif siap diunggah ke RDM (' + nama + ').';
+        nama = file.name;   // nama asli template RDM dipertahankan
+        judul = 'Berkas Sumatif siap diunggah ke RDM (' + nama + ').';
         out.innerHTML = peringatanSiswa() + ringkasLaporan(hasil.laporan.lm, judul);
       } else {
         if (!Object.keys(panel.pas).length) throw new Error('Belum ada nilai PAS untuk kelas ini.');
         hasil = isiSas(XLSX, buf, panel.pas, panel.siswa);
         if (templateTidakCocok(hasil.laporan)) throw new Error(pesanTemplateSalah(hasil.laporan, c, 'SAS'));
-        nama = 'Nilai SAS - ' + dasar + '.xlsx'; judul = 'Berkas SAS siap diunggah ke RDM (' + nama + ').';
+        nama = file.name;   // nama asli template RDM dipertahankan
+        judul = 'Berkas SAS siap diunggah ke RDM (' + nama + ').';
         out.innerHTML = peringatanSiswa() + ringkasLaporan(hasil.laporan, judul);
       }
       unduh(hasil.buffer, nama);
