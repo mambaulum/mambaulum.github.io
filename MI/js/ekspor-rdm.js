@@ -136,12 +136,47 @@
   // Template yang bukan milik kelas/mapel terpilih: tak ada satu pun siswa cocok, atau kurang dari separuh baris template.
   function templateTidakCocok(l) { return !l || l.cocok === 0 || l.cocok * 2 < l.totalBaris; }
 
-  function tulisAngka(XLSX, ws, r, c, n) { ws[XLSX.utils.encode_cell({ r: r, c: c })] = { t: 'n', v: n }; }
+  // Tulis nilai langsung ke XML template asli, supaya format, kolom tersembunyi, dan bagian lain tidak ditulis ulang.
+  function nomorKolom(ref) { return ref.replace(/\d+/g, '').split('').reduce(function (n, h) { return n * 26 + h.charCodeAt(0) - 64; }, 0); }
+  function isiSel(xml, ref, nilai) {
+    var lama = xml.match(new RegExp('<c r="' + ref + '"(?=[ />])[^>]*?(?:/>|>[\\s\\S]*?</c>)'));
+    var gaya = lama && lama[0].match(/^<c[^>]*? s="(\d+)"/);
+    var awal = '<c r="' + ref + '"' + (gaya ? ' s="' + gaya[1] + '"' : '');
+    var sel = typeof nilai === 'number' ? awal + '><v>' + nilai + '</v></c>'
+      : awal + ' t="inlineStr"><is><t>' + String(nilai).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</t></is></c>';
+    if (lama) return xml.replace(lama[0], function () { return sel; });
+    var no = ref.replace(/\D/g, ''), baris = xml.match(new RegExp('<row r="' + no + '"(?=[ />])[^>]*?(?:/>|>[\\s\\S]*?</row>)'));
+    if (!baris) throw new Error('Baris ' + no + ' tidak ada di template.');
+    var isi = baris[0].replace(/\/>$/, '></row>'), sesudah = null, re = /<c r="([A-Z]+\d+)"/g, m;
+    while ((m = re.exec(isi))) { if (nomorKolom(m[1]) > nomorKolom(ref)) { sesudah = m.index; break; } }
+    if (sesudah === null) sesudah = isi.lastIndexOf('</row>');
+    var baru = isi.slice(0, sesudah) + sel + isi.slice(sesudah);
+    return xml.replace(baris[0], function () { return baru; });
+  }
+  function tulisAsli(XLSX, buffer, ubah) {
+    var zip = XLSX.CFB.read(new Uint8Array(buffer), { type: 'array' });
+    var ambil = function (jalur) { var f = XLSX.CFB.find(zip, '/' + jalur); if (!f) throw new Error('Bagian ' + jalur + ' tidak ada di template.'); return f; };
+    var baca = function (f) { return new TextDecoder().decode(new Uint8Array(f.content)); };
+    var wbXml = baca(ambil('xl/workbook.xml')), rels = baca(ambil('xl/_rels/workbook.xml.rels'));
+    var atr = function (tag, n) { var m = tag.match(new RegExp('\\s' + n + '="([^"]*)"')); return m ? m[1] : ''; };
+    Object.keys(ubah).forEach(function (nama) {
+      var sh = (wbXml.match(/<sheet\s[^>]*>/g) || []).filter(function (t) { return atr(t, 'name') === nama; })[0];
+      var rel = sh && (rels.match(/<Relationship\s[^>]*>/g) || []).filter(function (t) { return atr(t, 'Id') === atr(sh, 'r:id'); })[0];
+      if (!rel) throw new Error('Lembar ' + nama + ' tidak ditemukan.');
+      var target = atr(rel, 'Target'), f = ambil(target.charAt(0) === '/' ? target.slice(1) : 'xl/' + target), xml = baca(f);
+      Object.keys(ubah[nama]).forEach(function (ref) { xml = isiSel(xml, ref, ubah[nama][ref]); });
+      f.content = new TextEncoder().encode(xml); f.size = f.content.length;
+    });
+    var marka = zip.FullPaths.filter(function (x) { return /Sh33tJ5/.test(x); })[0];
+    if (marka) XLSX.CFB.utils.cfb_del(zip, marka);
+    return XLSX.CFB.write(zip, { fileType: 'zip', type: 'array', compression: true });
+  }
+  function tulisAngka(XLSX, ubah, r, c, n) { ubah[XLSX.utils.encode_cell({ r: r, c: c })] = n; }
 
   // Isi template Sumatif. lm: [{ materi, nilaiPerSiswa:{siswaKey:angka|null} }]; hasil: { buffer, laporan }
   function isiSumatif(XLSX, buffer, lm, siswa) {
     var wb = XLSX.read(buffer, { type: 'array' });
-    var lap = { lm: [], peringatan: [] };
+    var lap = { lm: [], peringatan: [] }, ubah = {};
     for (var i = 0; i < lm.length; i++) {
       var no = i + 1;
       var nm = lembarLm(wb, no); var ws = nm ? wb.Sheets[nm] : null;
@@ -149,17 +184,17 @@
       var lay = cariLayout(XLSX, ws);
       if (!lay) throw new Error('Lembar "' + nm + '" tidak dikenali (kolom Nisn dan Nilai tidak ditemukan). Pastikan berkas adalah template dari RDM.');
       var cm = cocokkan(barisSiswa(XLSX, ws, lay), siswa);
-      var terisi = 0, kosong = 0;
+      var terisi = 0, kosong = 0, u = ubah[nm] = {};
       cm.hasil.forEach(function (h) {
         var n = bulat(lm[i].nilaiPerSiswa[h.siswa.key]);
         if (n === null) { kosong++; return; }
-        tulisAngka(XLSX, ws, h.baris.r, lay.nilai, n); terisi++;
+        tulisAngka(XLSX, u, h.baris.r, lay.nilai, n); terisi++;
       });
-      if (!teks(ws['B2'])) ws['B2'] = { t: 's', v: String(nm) };   // sel pilihan LM (daftar "SUM 1, SUM 2, …") = nama lembarnya sendiri
-      if (lm[i].materi) ws['B3'] = { t: 's', v: String(lm[i].materi) };
+      if (!teks(ws['B2'])) u.B2 = String(nm);   // sel pilihan LM (daftar "SUM 1, SUM 2, …") = nama lembarnya sendiri
+      if (lm[i].materi) u.B3 = String(lm[i].materi);
       lap.lm.push({ no: no, lembar: nm, label: labelTemplate(XLSX, ws), cocok: cm.hasil.length, totalBaris: cm.hasil.length + cm.tanpaCocok.length, terisi: terisi, kosong: kosong, tanpaCocok: cm.tanpaCocok, lewatNama: cm.lewatNama, tidakAdaDiTemplate: cm.tidakAdaDiTemplate });
     }
-    return { buffer: XLSX.write(wb, { bookType: 'xlsx', type: 'array' }), laporan: lap };
+    return { buffer: tulisAsli(XLSX, buffer, ubah), laporan: lap };
   }
 
   // Isi template SAS (lembar "PAS"): nilaiPerSiswa = { siswaKey: angka|null }
@@ -169,13 +204,14 @@
     if (!ws) throw new Error('Lembar "PAS" tidak ditemukan. Pastikan berkas adalah template SAS dari RDM.');
     var lay = cariLayout(XLSX, ws);
     if (!lay) throw new Error('Kolom Nisn dan Nilai tidak ditemukan di lembar "' + nm + '".');
-    var cm = cocokkan(barisSiswa(XLSX, ws, lay), siswa), terisi = 0, kosong = 0;
+    var cm = cocokkan(barisSiswa(XLSX, ws, lay), siswa), terisi = 0, kosong = 0, u = {}, ubah = {};
+    ubah[nm] = u;
     cm.hasil.forEach(function (h) {
       var n = bulat(nilaiPerSiswa[h.siswa.key]);
       if (n === null) { kosong++; return; }
-      tulisAngka(XLSX, ws, h.baris.r, lay.nilai, n); terisi++;
+      tulisAngka(XLSX, u, h.baris.r, lay.nilai, n); terisi++;
     });
-    return { buffer: XLSX.write(wb, { bookType: 'xlsx', type: 'array' }), laporan: { lembar: nm, label: labelTemplate(XLSX, ws), cocok: cm.hasil.length, totalBaris: cm.hasil.length + cm.tanpaCocok.length, terisi: terisi, kosong: kosong, tanpaCocok: cm.tanpaCocok, lewatNama: cm.lewatNama, tidakAdaDiTemplate: cm.tidakAdaDiTemplate } };
+    return { buffer: tulisAsli(XLSX, buffer, ubah), laporan: { lembar: nm, label: labelTemplate(XLSX, ws), cocok: cm.hasil.length, totalBaris: cm.hasil.length + cm.tanpaCocok.length, terisi: terisi, kosong: kosong, tanpaCocok: cm.tanpaCocok, lewatNama: cm.lewatNama, tidakAdaDiTemplate: cm.tidakAdaDiTemplate } };
   }
 
   ROOT.rdmEkspor = { angka: angka, bulat: bulat, cariLayout: cariLayout, barisSiswa: barisSiswa, lembarLm: lembarLm, lembarSas: lembarSas, cocokkan: cocokkan, isiSumatif: isiSumatif, isiSas: isiSas, templateTidakCocok: templateTidakCocok, labelTemplate: labelTemplate, materiDariAtp: materiDariAtp, KOMPONEN: KOMPONEN, MAKS_LM: MAKS_LM };
