@@ -73,7 +73,7 @@ const PRECACHE_URLS = [
   './manifest.json',
   './manifest-ortu.json',                    // manifest PWA khusus Wali Murid (?app=ortu)
   './css/styles.css?v=23',
-  './css/menu-polish.css?v=46',              // samakan dengan ?v= di index.html
+  './css/menu-polish.css?v=47',              // samakan dengan ?v= di index.html
   './css/impersonate.css?v=3',            // gaya spanduk & modal impersonasi (samakan dengan ?v= di index.html)
   './js/logo-fallback.js',
   './js/offline-db.js',
@@ -152,7 +152,7 @@ const PRECACHE_URLS = [
   './js/data-soal-pjok-gambar.js?v=1',
   './js/data-soal-aa-gambar.js?v=1',
   './js/data-soal-aqh-ski-gambar.js?v=1',
-  './js/perangkat-rpe.js?v=17',
+  './js/perangkat-rpe.js?v=18',
   './js/perangkat-prota-promes.js?v=9',
   './js/perangkat-atp-tp.js?v=11',
   './js/data-kisi-resmi-mi.js?v=6',
