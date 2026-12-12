@@ -327,7 +327,7 @@ ${tabelHtml(h)}
         if (!selesai) return false;
         if (r.a > selesai || r.b < mulai) return false;          // di luar semester
         if (/awal masuk/i.test(r.judul)) return false;           // awal masuk bukan hari tidak efektif
-        return r.jenis === 'libur' || /ujian|asas|pengenalan|laporan|rapor/i.test(r.judul);
+        return r.jenis === 'libur' || r.jenis === 'nonkbm' || /ujian|asas|asesmen (akhir|sumatif|madrasah)|pengenalan|laporan|rapor/i.test(r.judul);
       }).sort(function (x, y) { return x.a - y.a; });
       M.edit.mulai = iso(mulai);
       M.edit.selesai = selesai ? iso(selesai) : '';

@@ -159,17 +159,50 @@
     var baca = function (f) { return new TextDecoder().decode(new Uint8Array(f.content)); };
     var wbXml = baca(ambil('xl/workbook.xml')), rels = baca(ambil('xl/_rels/workbook.xml.rels'));
     var atr = function (tag, n) { var m = tag.match(new RegExp('\\s' + n + '="([^"]*)"')); return m ? m[1] : ''; };
+    var ganti = {};
     Object.keys(ubah).forEach(function (nama) {
       var sh = (wbXml.match(/<sheet\s[^>]*>/g) || []).filter(function (t) { return atr(t, 'name') === nama; })[0];
       var rel = sh && (rels.match(/<Relationship\s[^>]*>/g) || []).filter(function (t) { return atr(t, 'Id') === atr(sh, 'r:id'); })[0];
       if (!rel) throw new Error('Lembar ' + nama + ' tidak ditemukan.');
       var target = atr(rel, 'Target'), f = ambil(target.charAt(0) === '/' ? target.slice(1) : 'xl/' + target), xml = baca(f);
       Object.keys(ubah[nama]).forEach(function (ref) { xml = isiSel(xml, ref, ubah[nama][ref]); });
-      f.content = new TextEncoder().encode(xml); f.size = f.content.length;
+      ganti[target.charAt(0) === '/' ? target.slice(1) : 'xl/' + target] = new TextEncoder().encode(xml);
     });
-    var marka = zip.FullPaths.filter(function (x) { return /Sh33tJ5/.test(x); })[0];
-    if (marka) XLSX.CFB.utils.cfb_del(zip, marka);
-    return XLSX.CFB.write(zip, { fileType: 'zip', type: 'array', compression: true });
+    return susunZip(new Uint8Array(buffer), ganti);
+  }
+  // Salin zip asli apa adanya (urutan entri tetap, [Content_Types].xml pertama agar dikenali sebagai Excel oleh server);
+  // hanya entri yang diganti yang ditulis baru (tanpa kompresi).
+  function crc32(d) {
+    var c = -1;
+    for (var i = 0; i < d.length; i++) { c ^= d[i]; for (var k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1)); }
+    return (c ^ -1) >>> 0;
+  }
+  function susunZip(asal, ganti) {
+    var v = new DataView(asal.buffer, asal.byteOffset, asal.byteLength), akhir = asal.length - 22;
+    while (akhir >= 0 && v.getUint32(akhir, true) !== 0x06054b50) akhir--;
+    if (akhir < 0) throw new Error('Berkas template rusak.');
+    var jumlah = v.getUint16(akhir + 10, true), p = v.getUint32(akhir + 16, true), isi = [], pusat = [], posisi = 0;
+    for (var i = 0; i < jumlah; i++) {
+      var pn = v.getUint16(p + 28, true), panjang = 46 + pn + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+      var kepala = asal.slice(p, p + panjang), h = new DataView(kepala.buffer), nama = new TextDecoder().decode(kepala.subarray(46, 46 + pn));
+      var lokal = v.getUint32(p + 42, true), mulai = lokal + 30 + v.getUint16(lokal + 26, true) + v.getUint16(lokal + 28, true);
+      var data = asal.subarray(mulai, mulai + v.getUint32(p + 20, true));
+      if (ganti[nama]) {
+        data = ganti[nama];
+        h.setUint16(10, 0, true); h.setUint32(16, crc32(data), true); h.setUint32(20, data.length, true); h.setUint32(24, data.length, true);
+      }
+      h.setUint16(8, h.getUint16(8, true) & ~8, true);
+      var lh = new Uint8Array(30 + pn), l = new DataView(lh.buffer);
+      l.setUint32(0, 0x04034b50, true); l.setUint16(4, h.getUint16(6, true), true);
+      lh.set(kepala.subarray(8, 28), 6); l.setUint16(26, pn, true); lh.set(kepala.subarray(46, 46 + pn), 30);
+      h.setUint32(42, posisi, true);
+      isi.push(lh, data); pusat.push(kepala); posisi += lh.length + data.length; p += panjang;
+    }
+    var ukuran = pusat.reduce(function (n, x) { return n + x.length; }, 0), tutup = new Uint8Array(22), t = new DataView(tutup.buffer);
+    t.setUint32(0, 0x06054b50, true); t.setUint16(8, jumlah, true); t.setUint16(10, jumlah, true); t.setUint32(12, ukuran, true); t.setUint32(16, posisi, true);
+    var semua = isi.concat(pusat, [tutup]), hasil = new Uint8Array(posisi + ukuran + 22), o = 0;
+    semua.forEach(function (x) { hasil.set(x, o); o += x.length; });
+    return hasil;
   }
   function tulisAngka(XLSX, ubah, r, c, n) { ubah[XLSX.utils.encode_cell({ r: r, c: c })] = n; }
 

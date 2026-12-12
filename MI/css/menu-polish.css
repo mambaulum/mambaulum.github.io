@@ -1023,3 +1023,4 @@ body.dark-mode #kalenderGrid { --k-bg:#1f2937; --k-teks:#f3f4f6; --k-garis:#3741
 .knu-luar { opacity:.3; cursor:default; }
 .knu-kini { background:rgba(16,185,129,.15); }
 @media (max-width:480px) { .knu-hari b { font-size:15px; } .knu-hari span { font-size:10px; margin-right:2px; } .knu-hari small { font-size:9px; } .knu-nama { font-size:10px; } }
+#kalRekapCard .krk { width:100%; font-size:13px; text-align:center; } #kalRekapCard .krk td:first-child { text-align:left; }

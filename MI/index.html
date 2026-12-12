@@ -124,7 +124,7 @@
        jalan berurutan sesuai posisi di dokumen, tepat sebelum DOMContentLoaded). Tetap aman:
        app.js hanya mengakses elemen DOM di dalam fungsi yang dipanggil setelah halaman siap,
        bukan langsung di top-level saat script pertama kali dieksekusi. -->
-  <script defer src="js/app.js?v=191"></script>
+  <script defer src="js/app.js?v=192"></script>
   <script defer src="js/kalender-jawa.js?v=4"></script>
   <!-- Portal Orang Tua (dipecah dari app.js). WAJIB tepat SESUDAH app.js dan sebelum skrip lain. -->
   <script defer src="js/portal-ortu.js?v=54"></script>
@@ -150,6 +150,7 @@
   <script defer src="js/v4-pengaturan-notif-rapor.js?v=33"></script>
   <!-- Hasil pecahan app.js tahap 6 (Rekap Nilai; Kalender Akademik + "Hari Ini"; Saran & Kritik; akun Ortu sisi Admin). WAJIB sesudah app.js, sebelum skrip lain. -->
   <script defer src="js/rekap-nilai.js?v=8"></script>
+  <script defer src="js/rekap-absensi-kelas.js?v=2"></script>
   <script defer src="js/kalender-akademik.js?v=10"></script>
   <script defer src="js/kalender-rekap.js?v=2"></script>
   <script defer src="js/saran-kritik.js?v=1"></script>
@@ -167,7 +168,7 @@
   <script defer src="js/dokumen-kepala-audit.js?v=5"></script>
   <!-- Catatan Nilai Harian: rata-rata penilaian harian mengisi NH1/NH2/NH3 di halaman Nilai. WAJIB sesudah app.js. -->
   <script defer src="js/nilai-harian.js?v=9"></script>
-  <script defer src="js/ekspor-rdm.js?v=10"></script>
+  <script defer src="js/ekspor-rdm.js?v=12"></script>
   <script defer src="js/impor-rdm.js?v=2"></script>
   <!-- Riwayat Login Orang Tua (kartu di halaman Admin). WAJIB sesudah app.js. -->
   <script defer src="js/riwayat-login-ortu.js?v=7"></script>
@@ -183,7 +184,7 @@
   <script defer src="js/kredensial.js?v=11"></script>
   <!-- Tanda tangan digital (QR verifikasi + gambar) untuk semua cetak PDF/HTML + halaman verifikasi publik (?verifikasi=KODE). WAJIB sesudah app.js. Dipakai kas.js, rapat.js, administrasi-ujian.js, modul-ajar.js, perangkat-*.js saat mencetak. -->
   <script defer src="js/ttd-digital.js?v=11"></script>
-  <script defer src="js/menu-hub.js?v=17"></script>
+  <script defer src="js/menu-hub.js?v=18"></script>
   <!-- Cari menu (Ctrl+K) + menu aksi topbar. WAJIB sesudah app.js & menu-hub.js. -->
   <script defer src="js/menu-polish.js?v=32"></script>
   <!-- Penampil versi aplikasi + Cek pembaruan (footer menu samping, #versiAppInfo). Berdiri sendiri, tidak memakai app.js. -->
@@ -467,6 +468,7 @@
           <div class="menu-group-items">
             <div class="menu-item" data-page="grades"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-grades"/></svg></span> Nilai</div>
             <div class="menu-item" data-page="rekap-nilai"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-rekap-nilai"/></svg></span> Rekap Nilai</div>
+            <div class="menu-item" data-page="rekap-absensi"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-rekap-absensi"/></svg></span> Rekap Absensi</div>
             <div class="menu-item hidden-tab" data-page="catatan-nilai"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-rekap-nilai"/></svg></span> Catatan Nilai Harian</div>
             <div class="menu-item" data-page="sikap-siswa"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-sikap-siswa"/></svg></span> Sikap Siswa</div>
             <div class="menu-item" data-page="ujian"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-ujian"/></svg></span> Honor Ujian</div>
@@ -1584,6 +1586,8 @@
       <!-- ============================================================
            PAGE: HONOR (SINGKAT - SAMA SEPERTI SEBELUMNYA)
       ============================================================ -->
+      <div id="page-rekap-absensi" class="page-content hidden"></div>
+
       <div id="page-honor" class="page-content hidden">
         <style id="honorTabCss">.honor-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:2px solid #e5e7eb;margin-bottom:14px;}.honor-tab-btn{border:0;background:transparent;padding:9px 14px;font-weight:600;font-size:14px;cursor:pointer;color:#6b7280;border-bottom:3px solid transparent;margin-bottom:-2px;border-radius:8px 8px 0 0;}.honor-tab-btn:hover{background:#f3f4f6;}.honor-tab-btn.aktif{color:#059669;border-bottom-color:#059669;}.honor-tab-badge{display:inline-block;min-width:18px;padding:0 6px;margin-left:5px;border-radius:999px;background:#fde68a;color:#92400e;font-size:11px;line-height:18px;text-align:center;}.honor-tab-panel{display:none;}.honor-tab-panel.aktif{display:block;}</style>
         <div class="honor-tabs" id="honorMenuTabs">

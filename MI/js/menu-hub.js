@@ -16,7 +16,7 @@
   var HUBS = [
     { id: 'profil',    label: 'Profil',              pages: ['profile-v4', 'profil-sekolah'] },
     { id: 'siswa',     label: 'Siswa',               pages: ['students', 'promotion'] },
-    { id: 'nilai',     label: 'Nilai & Sikap',       pages: ['grades', 'rekap-nilai', 'sikap-siswa'] },
+    { id: 'nilai',     label: 'Nilai & Sikap',       pages: ['grades', 'rekap-nilai', 'rekap-absensi', 'sikap-siswa'] },
     { id: 'jurnal',    label: 'Jurnal Mengajar',     pages: ['rekap-jurnal', 'journal'] },
     { id: 'komortu',   label: 'Komunikasi Ortu',     pages: ['buku-penghubung', 'info-ortu'] },
     { id: 'belajar',   label: 'Modul & Materi',      pages: ['modul-ajar', 'materi-belajar', 'tugas-siswa'] },
