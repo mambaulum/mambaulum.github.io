@@ -223,7 +223,7 @@
         if (n === null) { kosong++; return; }
         tulisAngka(XLSX, u, h.baris.r, lay.nilai, n); terisi++;
       });
-      if (!teks(ws['B2'])) u.B2 = String(nm);   // sel pilihan LM (daftar "SUM 1, SUM 2, …") = nama lembarnya sendiri
+      if (!teks(ws['B2'])) u.B2 = 'NH ' + String(nm).replace(/\D+/g, '');   // sel Nama (pilihan LM) diisi "NH 1", "NH 2", … (bukan "SUM 1": RDM menolak)
       if (lm[i].materi) u.B3 = String(lm[i].materi);
       lap.lm.push({ no: no, lembar: nm, label: labelTemplate(XLSX, ws), cocok: cm.hasil.length, totalBaris: cm.hasil.length + cm.tanpaCocok.length, terisi: terisi, kosong: kosong, tanpaCocok: cm.tanpaCocok, lewatNama: cm.lewatNama, tidakAdaDiTemplate: cm.tidakAdaDiTemplate });
     }
