@@ -9,7 +9,7 @@
 //   2. Unggah TEMPLATE Nilai Sumatif yang diunduh dari RDM (dialog Upload > Template) -> unduh berkas terisi.
 //   3. Unggah TEMPLATE SAS dari RDM -> nilai PAS diisi -> unduh berkas terisi.
 // Siswa dicocokkan lewat NISN (cadangan: nama persis, ditandai). Nilai dibulatkan ke bilangan bulat (syarat RDM).
-// Sel yang diisi: pilihan LM (B2, bila kosong), Materi (B3), dan kolom Nilai. ID Siswa dan KKTP (B5, terkunci) tidak disentuh.
+// Sel yang diisi: pilihan LM (B2, bila kosong), Materi (B3), dan kolom Nilai. ID Siswa tidak disentuh. KKTP (B5) diisi dari kolom KKTP di panel.
 // Rumus nilai akhir SI MAMBA (app.js v8.682) = 70% rata-rata sumatif (NH1-NH3 + MID) + 30% PAS; di RDM menu Bobot
 // harus diatur Sumatif 7 : SAS 3 agar nilai akhir kedua rapor sama.
 // ============================================================
@@ -207,7 +207,7 @@
   function tulisAngka(XLSX, ubah, r, c, n) { ubah[XLSX.utils.encode_cell({ r: r, c: c })] = n; }
 
   // Isi template Sumatif. lm: [{ materi, nilaiPerSiswa:{siswaKey:angka|null} }]; hasil: { buffer, laporan }
-  function isiSumatif(XLSX, buffer, lm, siswa) {
+  function isiSumatif(XLSX, buffer, lm, siswa, kktp) {
     var wb = XLSX.read(buffer, { type: 'array' });
     var lap = { lm: [], peringatan: [] }, ubah = {};
     for (var i = 0; i < lm.length; i++) {
@@ -223,7 +223,8 @@
         if (n === null) { kosong++; return; }
         tulisAngka(XLSX, u, h.baris.r, lay.nilai, n); terisi++;
       });
-      if (!teks(ws['B2'])) u.B2 = 'NH ' + String(nm).replace(/\D+/g, '');   // sel Nama (pilihan LM) diisi "NH 1", "NH 2", … (bukan "SUM 1": RDM menolak)
+      if (!teks(ws['B2'])) u.B2 = Number(String(nm).replace(/\D+/g, ''));   // sel Nama = nomor TP/LM (1, 2, 3, …), seperti isi "TP/LM Ke" di RDM
+      if (kktp > 0 && kktp <= 100) u.B5 = Number(kktp);   // KKTP (nilai batas ketercapaian); kosong membuat RDM menolak berkas
       if (lm[i].materi) u.B3 = String(lm[i].materi);
       lap.lm.push({ no: no, lembar: nm, label: labelTemplate(XLSX, ws), cocok: cm.hasil.length, totalBaris: cm.hasil.length + cm.tanpaCocok.length, terisi: terisi, kosong: kosong, tanpaCocok: cm.tanpaCocok, lewatNama: cm.lewatNama, tidakAdaDiTemplate: cm.tidakAdaDiTemplate });
     }
@@ -452,7 +453,8 @@
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><b>📤 Ekspor ke RDM — ' + esc(panel.c.kelas) + ' · ' + esc(panel.c.mapel) + ' · ' + esc(panel.c.sem) + '</b><button type="button" class="btn btn-soft" id="rdmTutup">Tutup</button></div>' +
       '<p class="text-muted" style="font-size:12px;margin:8px 0;">Langkah: (1) di RDM buka halaman Nilai Sumatif / SAS kelas ini, klik <b>Upload &gt; Template</b> dan simpan berkasnya; (2) unggah template itu di bawah; (3) unduh berkas hasilnya, lalu upload ke RDM. Pakai template <b>kosong</b>. Di RDM menu Bobot harus <b>Sumatif 7 : SAS 3</b>.</p>' +
       baris +
-      '<p class="text-muted" style="font-size:11px;margin:6px 0;">Komponen yang dicentang menjadi LM 1, 2, 3, … berurutan. KKTP (nilai batas) diatur di RDM, tidak lewat berkas.</p>' +
+      '<p class="text-muted" style="font-size:11px;margin:6px 0;">Komponen yang dicentang menjadi LM 1, 2, 3, … berurutan. </p>' +
+      '<div style="margin:6px 0;"><label class="label">KKTP / Nilai Batas Ketercapaian (Sumatif)</label><input type="number" id="rdmKktp" class="field" min="1" max="100" style="max-width:140px;" value="' + (function () { try { return localStorage.getItem('rdmKktp') || 70; } catch (e) { return 70; } })() + '"></div>' +
       '<div class="nh-bar"><label class="btn btn-success" style="cursor:pointer;margin:0;">📂 Template Sumatif dari RDM<input type="file" id="rdmFileSum" accept=".xlsx" style="display:none;"></label>' +
       '<label class="btn btn-success" style="cursor:pointer;margin:0;">📂 Template SAS dari RDM<input type="file" id="rdmFileSas" accept=".xlsx" style="display:none;"></label></div>' +
       '<div id="rdmHasil" style="font-size:13px;margin-top:8px;"></div>';
@@ -510,7 +512,10 @@
         var lm = lmTerpilih();
         if (!lm.length) throw new Error('Centang minimal satu komponen yang punya nilai.');
         if (lm.length > MAKS_LM) throw new Error('Maksimal ' + MAKS_LM + ' LM.');
-        hasil = isiSumatif(XLSX, buf, lm, panel.siswa);
+        var kk = parseFloat((document.getElementById('rdmKktp') || {}).value);
+        if (!(kk > 0 && kk <= 100)) throw new Error('Isi KKTP (nilai batas ketercapaian) antara 1 dan 100.');
+        try { localStorage.setItem('rdmKktp', String(kk)); } catch (e) {}
+        hasil = isiSumatif(XLSX, buf, lm, panel.siswa, kk);
         if (templateTidakCocok(hasil.laporan.lm[0])) throw new Error(pesanTemplateSalah(hasil.laporan.lm[0], c, 'Sumatif'));
         nama = file.name;   // nama asli template RDM dipertahankan
         judul = 'Berkas Sumatif siap diunggah ke RDM (' + nama + ').';
