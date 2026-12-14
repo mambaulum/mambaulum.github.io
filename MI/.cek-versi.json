@@ -1,6 +1,6 @@
 {
-  "appVersion": "v8.721",
-  "disimpan": "2026-12-14T01:50:56.859Z",
+  "appVersion": "v8.726",
+  "disimpan": "2026-12-14T02:22:23.831Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
@@ -11,8 +11,8 @@
       "hash": "d1739414a1d403bf50142af2d1914489994d1a3d"
     },
     "css/ui-tambahan.css": {
-      "v": "v=2",
-      "hash": "d8c9d6136f8cac27ebe92df80ac6ec189b8b2a47"
+      "v": "v=5",
+      "hash": "655cea0da3adb19b906f9496ddb6961a1b5586a8"
     },
     "css/impersonate.css": {
       "v": "v=3",
@@ -67,8 +67,8 @@
       "hash": "5e88bdbcedde88a3a747e92ecfd64c204ac4d92c"
     },
     "js/app.js": {
-      "v": "v=193",
-      "hash": "6d02a08298a875af846c71c4f795519328fbc9c5"
+      "v": "v=194",
+      "hash": "040c58dd76356cc634948f0c545aa86676c959c7"
     },
     "js/kalender-jawa.js": {
       "v": "v=4",
@@ -131,12 +131,12 @@
       "hash": "5b287347766f53f58c638ac00a0af5526f8ab4a1"
     },
     "js/v4-pengaturan-notif-rapor.js": {
-      "v": "v=33",
-      "hash": "99afc18e90ad4a35aca60ef3786cddf99055bc66"
+      "v": "v=34",
+      "hash": "95d79296c05c27d93980d5ebd066253759690d88"
     },
     "js/rekap-nilai.js": {
-      "v": "v=9",
-      "hash": "2736ca5537471005c36564a5ff047ff34c60ebd3"
+      "v": "v=10",
+      "hash": "32a98212be4b3ccd49ab6bb6f349945e18850520"
     },
     "js/rekap-absensi-kelas.js": {
       "v": "v=2",
@@ -231,8 +231,8 @@
       "hash": "743c3cbc8ee28febdc2a5f4000f89e77f360175c"
     },
     "js/menu-hub.js": {
-      "v": "v=18",
-      "hash": "8a5059473e6ea773c2b0f26d9776f83734521f49"
+      "v": "v=21",
+      "hash": "9c7f24e74e4e4a05063c4cb6dd36267dca229336"
     },
     "js/menu-polish.js": {
       "v": "v=32",
