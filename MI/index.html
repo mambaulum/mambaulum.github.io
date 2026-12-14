@@ -54,7 +54,7 @@
   <link rel="stylesheet" href="css/styles.css?v=23">
   <!-- Lapisan tampilan tambahan (kartu, topbar, tab, tombol). WAJIB setelah styles.css. -->
   <link rel="stylesheet" href="css/menu-polish.css?v=46">
-  <link rel="stylesheet" href="css/ui-tambahan.css?v=5">
+  <link rel="stylesheet" href="css/ui-tambahan.css?v=7">
   <link rel="stylesheet" href="css/impersonate.css?v=3">
   <!-- [PATCH JARINGAN LEMAH] Google Fonts dimuat NON-blocking (media="print" lalu diganti "all" saat selesai).
        Sebelumnya <link rel="stylesheet"> ini RENDER-BLOCKING: di sinyal lemah, layar tetap kosong sampai CSS font
@@ -137,7 +137,7 @@
   <!-- Hasil pecahan app.js tahap 2 (Materi & Tugas, Kelola Absen Guru + Koreksi Honor Sholat, Jadwal Pelajaran, Rekap/Laporan PDF). WAJIB sesudah app.js, sebelum skrip lain. -->
   <script defer src="js/materi-tugas.js?v=1"></script>
   <script defer src="js/kelola-absen-guru.js?v=7"></script>
-  <script defer src="js/jadwal.js?v=8"></script>
+  <script defer src="js/jadwal.js?v=10"></script>
   <script defer src="js/cek-data.js?v=8"></script>   <!-- Cek Data (Admin): guru ganda, jadwal tanpa guruKey, dampak ke honor; sesudah app.js & jadwal.js -->
   <script defer src="js/laporan-rekap.js?v=7"></script>
   <!-- Hasil pecahan app.js tahap 3 (Honor Guru + PDF Rekap Honor). WAJIB sesudah app.js, sebelum skrip lain. -->
@@ -1832,6 +1832,7 @@
               <button class="btn btn-soft" onclick="setJadwalView('harian')" id="btnViewHarian" style="padding:6px 12px;font-size:12px;background:#2563eb;color:white;">🔄 Harian</button>
               <button class="btn btn-soft" onclick="setJadwalView('mingguan')" id="btnViewMingguan" style="padding:6px 12px;font-size:12px;">📅 Mingguan</button>
               <button class="btn btn-soft" onclick="setJadwalView('permapel')" id="btnViewPerMapel" style="padding:6px 12px;font-size:12px;">📚 Per Mapel</button>
+              <button class="btn btn-soft" onclick="setJadwalView('kalender')" id="btnViewKalender" style="padding:6px 12px;font-size:12px;">🗓️ Kalender</button>
               <button class="btn btn-primary" onclick="showTambahJadwal()" id="btnTambahJadwal" style="display:none;">➕ Tambah</button>
               <button class="btn btn-success" onclick="exportJadwalPDF()">📥 Export PDF</button>
             </div>

@@ -45,7 +45,7 @@
    index.html serta PRECACHE_URLS di bawah. Angka ?v= di kedua tempat harus sama.
 ============================================================ */
 
-const APP_VERSION = 'v8.726';
+const APP_VERSION = 'v8.728';
 const SHELL_CACHE = `si-mamba-shell-${APP_VERSION}`;
 const RUNTIME_CACHE = `si-mamba-runtime-${APP_VERSION}`;
 const ALL_CACHES = [SHELL_CACHE, RUNTIME_CACHE];
@@ -73,7 +73,7 @@ const PRECACHE_URLS = [
   './manifest.json',
   './manifest-ortu.json',                    // manifest PWA khusus Wali Murid (?app=ortu)
   './css/styles.css?v=23',
-  './css/ui-tambahan.css?v=5',               // Input Nilai, Rekap Jurnal, Rekap Guru (samakan dengan ?v= di index.html)
+  './css/ui-tambahan.css?v=7',               // Input Nilai, Rekap Jurnal, Rekap Guru (samakan dengan ?v= di index.html)
   './css/menu-polish.css?v=46',              // samakan dengan ?v= di index.html
   './css/impersonate.css?v=3',            // gaya spanduk & modal impersonasi (samakan dengan ?v= di index.html)
   './js/logo-fallback.js',
@@ -89,7 +89,7 @@ const PRECACHE_URLS = [
   './js/sikap-buku.js?v=4',                 // Sikap, Buku Penghubung, Info ke Ortu (dipecah dari app.js; dimuat SESUDAH app.js)
   './js/materi-tugas.js?v=1',               // Materi Belajar & Tugas (dipecah dari app.js; dimuat SESUDAH app.js)
   './js/kelola-absen-guru.js?v=7',          // Kelola Absen Guru + Koreksi Honor Sholat (dipecah dari app.js; dimuat SESUDAH app.js)
-  './js/jadwal.js?v=8',                     // Jadwal Pelajaran (dipecah dari app.js; dimuat SESUDAH app.js)
+  './js/jadwal.js?v=10',                     // Jadwal Pelajaran (dipecah dari app.js; dimuat SESUDAH app.js)
   './js/cek-data.js?v=8',                  // Cek Data Admin (dimuat SESUDAH app.js & jadwal.js)
   './js/laporan-rekap.js?v=7',              // Rekap Absensi/Jurnal PDF + Laporan bulanan PDF (dipecah dari app.js; dimuat SESUDAH app.js)
   './js/honor-guru.js?v=39',                 // Honor Guru: honor sholat, tarif, Halaman Honor, panjar, slip, PDF Rekap Honor (dipecah dari app.js; dimuat SESUDAH app.js)

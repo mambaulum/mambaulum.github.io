@@ -147,3 +147,60 @@ body.dark-mode #rekapNilaiTable .rata-rata-row td:nth-child(-n+2) { background: 
   .rp-set-item { flex-direction: column; align-items: stretch; gap: 10px; }
   .rp-set-aksi .btn { width: 100%; }
 }
+
+/* ---------- Jadwal: tampilan Kalender (v8.728) ----------
+   Disamakan dengan Kalender Akademik gaya NU Online (css/menu-polish.css #kalenderGrid / .knu-*): kotak berbingkai radius 14px tanpa celah,
+   bilah hijau teal di atas, baris nama hari berlatar abu, sel bergaris tipis, hari ini hijau muda, Jumat teal, libur merah.
+   Hanya gaya. Warna mapel datang dari warnaMapel() di jadwal.js (pastel + teks gelap, terbaca di mode terang & gelap). */
+.jk-nav { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.jk-nav-tengah { display: flex; align-items: center; gap: 10px; }
+.jk-nav h4 { margin: 0; min-width: 160px; font-size: 16px; font-weight: 700; text-align: center; }
+.jk-legenda { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; font-size: 11px; color: #6b7280; }
+.jk-kotak { --k-bg: #fff; --k-teks: #1f2937; --k-garis: #e5e7eb; --k-kepala: #f3f4f6;
+  background: var(--k-bg); color: var(--k-teks); border: 1px solid var(--k-garis); border-radius: 14px; overflow: hidden; }
+body.dark-mode .jk-kotak { --k-bg: #1f2937; --k-teks: #f3f4f6; --k-garis: #374151; --k-kepala: #111827; }
+.jk-kop { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 16px; background: #1a9488; color: #fff; }
+.jk-kop b, .jk-kop span { display: block; font-size: 13px; }
+.jk-head, .jk-body { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; }
+.jk-hh { display: block; min-width: 0; padding: 8px 0 6px; font: inherit; font-size: 12px; text-align: center; cursor: pointer; overflow: hidden;
+  color: inherit; background: var(--k-kepala); border: 0; border-bottom: 2px solid transparent; border-radius: 0; }
+.jk-hh b { display: block; font-size: 18px; line-height: 1.2; }
+.jk-hh.jk-jumat { color: #1a9488; }
+.jk-hh.jk-merah, .jk-hh.jk-merah b { color: #dc2626; }
+.jk-hh.jk-kini { background: rgba(16, 185, 129, .15); }
+.jk-hh.jk-pilih { border-bottom-color: #1a9488; }
+.jk-titik { display: flex; justify-content: center; gap: 3px; height: 7px; margin-top: 3px; }
+.jk-titik i { width: 7px; height: 7px; border-radius: 50%; }
+.jk-col { min-width: 0; min-height: 70px; padding: 4px; border-top: 1px solid var(--k-garis); border-right: 1px solid var(--k-garis); }
+.jk-col.jk-kini { background: rgba(16, 185, 129, .15); }
+.jk-col.jk-merah { background: rgba(220, 38, 38, .05); }
+.jk-hnama { display: none; margin: 2px 2px 6px; font-size: 13px; font-weight: 700; }
+.jk-item { display: flex; gap: 6px; margin-bottom: 3px; padding: 6px; border-radius: 8px; font-size: 12.5px; line-height: 1.25; }
+.jk-item.jk-klik { cursor: pointer; }
+.jk-item.jk-redup { opacity: .45; }
+.jk-jam { flex: 0 0 auto; min-width: 30px; text-align: center; }
+.jk-jam b { display: block; font-size: 14px; }
+.jk-jam small { display: block; font-size: 10px; opacity: .8; }
+.jk-isi { min-width: 0; }
+.jk-isi strong { display: block; overflow-wrap: anywhere; }
+.jk-isi span, .jk-isi em { display: block; font-size: 11.5px; font-style: normal; opacity: .9; overflow-wrap: anywhere; }
+.jk-isi em { font-weight: 600; }
+.jk-catatan { margin-bottom: 3px; padding: 4px 6px; border-radius: 6px; font-size: 11px; line-height: 1.3; }
+.jk-c-libur { color: #991b1b; background: rgba(220, 38, 38, .12); }
+.jk-c-nonkbm { color: #075985; background: rgba(2, 132, 199, .12); }
+.jk-c-ujian { color: #5b21b6; background: rgba(124, 58, 237, .12); }
+body.dark-mode .jk-c-libur { color: #fca5a5; }
+body.dark-mode .jk-c-nonkbm { color: #7dd3fc; }
+body.dark-mode .jk-c-ujian { color: #c4b5fd; }
+.jk-kosong { padding: 10px 4px; text-align: center; font-size: 11.5px; opacity: .65; }
+.jk-tambah { width: 100%; margin-top: 2px; padding: 3px 6px !important; font-size: 11px !important; }
+@media (max-width: 480px) { .jk-hh b { font-size: 15px; } .jk-hh { font-size: 10px; } }
+@media (max-width: 768px) {
+  /* HP: deret hari jadi tab di atas; hanya satu hari yang tampil penuh di bawahnya */
+  .jk-nav h4 { min-width: 0; font-size: 15px; }
+  .jk-body { grid-template-columns: 1fr; }
+  .jk-col { display: none; padding: 8px; border-right: 0; }
+  .jk-col.jk-pilih { display: block; }
+  .jk-hnama { display: block; }
+  .jk-item { padding: 8px; font-size: 13.5px; }
+}

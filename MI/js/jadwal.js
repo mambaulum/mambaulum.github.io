@@ -43,13 +43,15 @@
     }
     function setJadwalView(view) {
       jadwalView = view;
-      { const btnH = document.getElementById('btnViewHarian'); btnH.style.background = view === 'harian' ? '#2563eb' : '#e5e7eb';
-        if (view === 'harian') { btnH.style.color = 'white'; btnH.classList.remove('text-strong'); } else { btnH.style.color = ''; btnH.classList.add('text-strong'); } }
-      { const btnM = document.getElementById('btnViewMingguan'); btnM.style.background = view === 'mingguan' ? '#2563eb' : '#e5e7eb';
-        if (view === 'mingguan') { btnM.style.color = 'white'; btnM.classList.remove('text-strong'); } else { btnM.style.color = ''; btnM.classList.add('text-strong'); } }
-      { const btnP = document.getElementById('btnViewPerMapel'); if (btnP) { btnP.style.background = view === 'permapel' ? '#2563eb' : '#e5e7eb';
-        if (view === 'permapel') { btnP.style.color = 'white'; btnP.classList.remove('text-strong'); } else { btnP.style.color = ''; btnP.classList.add('text-strong'); } } }
+      [['btnViewHarian', 'harian'], ['btnViewMingguan', 'mingguan'], ['btnViewPerMapel', 'permapel'], ['btnViewKalender', 'kalender']].forEach(function (p) {
+        const b = document.getElementById(p[0]); if (!b) return;
+        const aktif = view === p[1];
+        b.style.background = aktif ? '#2563eb' : '#e5e7eb';
+        if (aktif) { b.style.color = 'white'; b.classList.remove('text-strong'); } else { b.style.color = ''; b.classList.add('text-strong'); }
+      });
       renderJadwal();
+      // Tampilan Kalender memakai libur/agenda dari Kalender Akademik (dimuat malas) -> gambar ulang sesudah termuat.
+      if (view === 'kalender' && typeof ensureLazyDatasets === 'function') ensureLazyDatasets(['kalenderAkademik'], function () { if (jadwalView === 'kalender') renderJadwal(); });
     }
     // Warna penanda per mata pelajaran (pastel + teks gelap, jadi terbaca di mode terang & gelap).
     // Mapel yang sama SELALU berwarna sama di semua tampilan Jadwal.
@@ -106,6 +108,7 @@
 
       document.getElementById('btnTambahJadwal').style.display = isAdminUser ? 'inline-flex' : 'none';
 
+      if (jadwalView === 'kalender') { renderJadwalKalender(kelas, filterGuru); return; }
       if (kelas === JADWAL_SEMUA) { renderJadwalSemuaKelas(hari, filterGuru); return; }
       let filtered = allJadwal.filter(j => j.kelas === kelas);
       if (jadwalView === 'permapel') { renderJadwalPerMapel(filtered, kelas); return; }
@@ -280,6 +283,93 @@
 
       container.innerHTML = html;
       document.getElementById('jadwalPagination').innerHTML = '';
+    }
+    // ============================================================
+    // TAMPILAN KALENDER (v8.727) -- jadwal sepekan dengan rupa seperti Kalender Akademik:
+    // header ← judul → + 📍 Minggu Ini, legenda, grid kolom per hari. Jadwal pelajaran berulang tiap minggu,
+    // jadi yang digeser adalah MINGGU (bukan bulan). Tanggal nyata dipakai agar libur / Non-KBM / ujian
+    // dari Kalender Akademik muncul di kolom harinya. Hanya tampilan: tidak menulis data apa pun.
+    // ============================================================
+    var jadwalKalMinggu = 0;     // selisih minggu dari minggu ini
+    var jadwalKalHari = null;    // 0=Senin..5=Sabtu; dipakai di HP (satu hari tampil penuh). null = hari ini / Senin
+    const JK_HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    const JK_HARI_PENDEK = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+    const JK_BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const JK_WARNA_JENIS = { libur: '#dc2626', ujian: '#7c3aed', acara: '#f59e0b', akademik: '#059669', nonkbm: '#0284c7' };
+    function jadwalKalGeser(n) { jadwalKalMinggu += n; jadwalKalHari = null; renderJadwal(); }
+    function jadwalKalIni() { jadwalKalMinggu = 0; jadwalKalHari = null; renderJadwal(); }
+    function jadwalKalPilih(i) { jadwalKalHari = i; renderJadwal(); }
+    function renderJadwalKalender(kelas, filterGuru) {
+      const container = document.getElementById('jadwalTableWrapper');
+      document.getElementById('jadwalPagination').innerHTML = '';
+      const isAdminUser = isAdmin(), semua = kelas === JADWAL_SEMUA, kelasList = jadwalDaftarKelas();
+      const urutKelas = k => { const i = kelasList.indexOf(k); return i < 0 ? 999 : i; };
+      // Senin pada minggu yang dilihat (tanggal UTC murni, sama seperti Kalender Akademik).
+      const t = tglLokal().split('-').map(Number), hariIni = tglLokal();
+      const senin = new Date(Date.UTC(t[0], t[1] - 1, t[2]));
+      senin.setUTCDate(senin.getUTCDate() - ((senin.getUTCDay() + 6) % 7) + jadwalKalMinggu * 7);
+      const tanggal = JK_HARI.map((_, i) => { const d = new Date(senin.getTime()); d.setUTCDate(d.getUTCDate() + i); return d; });
+      const a = tanggal[0], b = tanggal[5];
+      const label = a.getUTCMonth() === b.getUTCMonth()
+        ? `${a.getUTCDate()}–${b.getUTCDate()} ${JK_BULAN[b.getUTCMonth()]} ${b.getUTCFullYear()}`
+        : `${a.getUTCDate()} ${JK_BULAN[a.getUTCMonth()]}${a.getUTCFullYear() !== b.getUTCFullYear() ? ' ' + a.getUTCFullYear() : ''} – ${b.getUTCDate()} ${JK_BULAN[b.getUTCMonth()]} ${b.getUTCFullYear()}`;
+      const idxHariIni = tanggal.findIndex(d => d.toISOString().slice(0, 10) === hariIni);
+      let pilih = jadwalKalHari;
+      if (pilih === null || pilih < 0 || pilih > 5) pilih = idxHariIni >= 0 ? idxHariIni : 0;
+
+      let kepala = '', badan = '', totalJam = 0;
+      tanggal.forEach((d, i) => {
+        const iso = d.toISOString().slice(0, 10), nama = JK_HARI[i];
+        const agenda = typeof agendaPadaTanggal === 'function' ? agendaPadaTanggal(iso) : [];
+        const libur = typeof hariLiburSinkron === 'function' && hariLiburSinkron(iso);
+        const nonKbm = !libur && typeof hariNonKbmSinkron === 'function' && hariNonKbmSinkron(iso);
+        const jenis = [...new Set(agenda.map(x => x.jenis))];
+        const judulJenis = js => agenda.filter(x => x.jenis === js).map(x => x.judul).filter(Boolean);
+        const kini = iso === hariIni ? ' jk-kini' : '', merah = libur ? ' jk-merah' : '', jumat = i === 4 && !libur ? ' jk-jumat' : '', sel = i === pilih ? ' jk-pilih' : '';
+        const titik = jenis.map(x => `<i style="background:${JK_WARNA_JENIS[x] || '#9ca3af'}"></i>`).join('');
+        kepala += `<button type="button" class="jk-hh${kini}${merah}${jumat}${sel}" onclick="jadwalKalPilih(${i})" title="${escapeHtml(agenda.map(x => x.judul).filter(Boolean).join(' • '))}"><span>${JK_HARI_PENDEK[i]}</span><b>${d.getUTCDate()}</b><span class="jk-titik">${titik}</span></button>`;
+
+        const daftar = allJadwal.filter(j => j.hari === nama && (semua || j.kelas === kelas) && (!filterGuru || jadwalGuruVal(j) === filterGuru))
+          .sort((x, y) => (x.jam || 0) - (y.jam || 0) || urutKelas(x.kelas) - urutKelas(y.kelas));
+        totalJam += (libur || nonKbm) ? 0 : daftar.length;
+        let isi = '';
+        if (libur) { const jd = judulJenis('libur'); isi += `<div class="jk-catatan jk-c-libur">🔴 ${jd.length ? escapeHtml(jd.join(', ')) : (d.getUTCDay() === 0 ? 'Hari Ahad' : 'Libur')}</div>`; }
+        else if (nonKbm) { const jd = judulJenis('nonkbm'); isi += `<div class="jk-catatan jk-c-nonkbm">🔵 Non-KBM${jd.length ? ': ' + escapeHtml(jd.join(', ')) : ''} — tanpa pelajaran</div>`; }
+        const ujian = judulJenis('ujian'); if (ujian.length) isi += `<div class="jk-catatan jk-c-ujian">🟣 ${escapeHtml(ujian.join(', '))}</div>`;
+        const redup = (libur || nonKbm) ? ' jk-redup' : '';
+        if (!daftar.length) isi += `<div class="jk-kosong">${filterGuru ? 'Guru ini tidak mengajar' : 'Belum ada jadwal'}</div>`;
+        daftar.forEach(j => {
+          const [bg, fg] = warnaMapel(j.mapel);
+          const wkt = jamSettings && jamSettings[j.jam] ? `${jamSettings[j.jam].mulai}` : '';
+          const klik = isAdminUser ? ` jk-klik" onclick="editJadwal('${j.key}')" title="Ketuk untuk ubah` : '';
+          isi += `<div class="jk-item${redup}${klik}" style="background:${bg};color:${fg};">
+            <div class="jk-jam"><b>${j.jam || '-'}</b><small>${escapeHtml(wkt)}</small></div>
+            <div class="jk-isi"><strong>${escapeHtml(j.mapel || '-')}</strong><span>${escapeHtml(j.guru || '-')}</span>${semua ? `<em>${escapeHtml(j.kelas || '-')}</em>` : ''}</div></div>`;
+        });
+        if (isAdminUser && !semua) {
+          let jamKosong = 0; for (let n = 1; n <= 8; n++) { if (!allJadwal.some(j => j.kelas === kelas && j.hari === nama && j.jam === n)) { jamKosong = n; break; } }
+          if (jamKosong) isi += `<button type="button" class="btn btn-edit jk-tambah" onclick="tambahJadwalCepat('${escapeJs(kelas)}','${nama}',${jamKosong})">➕ Jam ${jamKosong}</button>`;
+        }
+        badan += `<div class="jk-col${kini}${merah}${sel}"><div class="jk-hnama">${nama}, ${d.getUTCDate()} ${JK_BULAN[d.getUTCMonth()]}</div>${isi}</div>`;
+      });
+
+      const namaGuru = (() => { const g = document.getElementById('jadwalGuruFilter'); return filterGuru && g && g.selectedIndex > 0 ? g.options[g.selectedIndex].textContent : ''; })();
+      container.innerHTML = `<div class="jk">
+        <div class="jk-nav">
+          <div class="jk-nav-tengah">
+            <button type="button" class="btn btn-soft" style="padding:6px 12px;" onclick="jadwalKalGeser(-1)" aria-label="Minggu sebelumnya">←</button>
+            <h4>${label}</h4>
+            <button type="button" class="btn btn-soft" style="padding:6px 12px;" onclick="jadwalKalGeser(1)" aria-label="Minggu berikutnya">→</button>
+          </div>
+          <button type="button" class="btn btn-soft" style="padding:6px 12px;font-size:12px;" onclick="jadwalKalIni()">📍 Minggu Ini</button>
+        </div>
+        <div class="jk-legenda"><span>🔴 Libur</span><span>🟣 Ujian</span><span>🟠 Acara</span><span>🟢 Agenda Akademik</span><span>🔵 Non-KBM</span></div>
+        <div class="jk-kotak">
+          <div class="jk-kop"><div><b>${semua ? 'Semua Kelas' : escapeHtml(kelas)}</b><span>${namaGuru ? escapeHtml(namaGuru) : 'Semua guru'}</span></div><div style="text-align:right;"><b>${totalJam}</b><span>pelajaran sepekan</span></div></div>
+          <div class="jk-head">${kepala}</div>
+          <div class="jk-body">${badan}</div>
+        </div>
+      </div>`;
     }
     function tambahJadwalCepat(kelas, hari, jam) {
       if (!isAdmin()) return toast('Hanya Admin!', true);
