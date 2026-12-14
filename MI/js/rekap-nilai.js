@@ -78,12 +78,12 @@
       for (const [, data] of pageItems) {
         const guruName = data.nama;
         const kelasList = [...new Set(data.siswa.map(s=>s.kelas))].join(', ') || '-';
-        html += `<div style="background:white;border-radius:12px;padding:16px;border-left:4px solid #2E7D32;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,0.04);">
+        html += `<div class="rekap-guru-card">
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:start;gap:8px;">
             <div><div class="text-muted" style="font-size:12px;text-transform:uppercase;letter-spacing:0.5px;">Guru</div><div style="font-size:18px;font-weight:700;">${escapeHtml(guruName)}</div><div class="text-muted" style="font-size:14px;">Kelas: ${escapeHtml(kelasList)}</div></div>
             <div style="display:flex;gap:16px;font-size:14px;"><div><span style="font-weight:700;">${data.siswa.length}</span> Siswa</div><div><span style="font-weight:700;">${data.jurnal.length}</span> Jurnal</div><div><span style="font-weight:700;">${data.absen || 0}</span> Hadir</div></div>
           </div>
-          ${data.jurnal.slice(0,3).map(j => `<div class="text-medium" style="font-size:14px;margin-top:4px;">📓 ${escapeHtml(j.tanggal)} - ${escapeHtml(j.subject)}: ${escapeHtml(j.activity.substring(0,50))}${j.activity.length > 50 ? '...' : ''}</div>`).join('')}
+          ${data.jurnal.slice(0,3).map(j => `<div class="text-medium" style="font-size:14px;margin-top:4px;">${escapeHtml(j.tanggal)} - ${escapeHtml(j.subject)}: ${escapeHtml(j.activity.substring(0,50))}${j.activity.length > 50 ? '...' : ''}</div>`).join('')}
           ${data.jurnal.length > 3 ? `<div class="text-muted" style="font-size:12px;margin-top:4px;">+ ${data.jurnal.length - 3} jurnal lainnya</div>` : ''}
         </div>`;
       }
@@ -157,7 +157,7 @@
       const rataKelas = countRataKelas > 0 ? Math.round(totalRataKelas / countRataKelas) : 0;
       footHtml += rataKelas > 0 && adaSemKelas ? `<td style="font-weight:700;">${raporSementaraHtml(rataKelas)}</td></tr>` : `<td style="font-weight:700;color:#059669;">${rataKelas > 0 ? rataKelas : '-'}</td></tr>`;
       tfoot.innerHTML = footHtml;
-      info.textContent = `📊 ${jumlahSiswa} siswa, ${subjects.length} mata pelajaran | Semester ${semester}`;
+      info.textContent = `${jumlahSiswa} siswa, ${subjects.length} mata pelajaran | Semester ${semester}`;
     }
     function renderRekapPerSiswa(kelas, semester, siswaKey) {
       const thead = document.getElementById('rekapNilaiHead'), tbody = document.getElementById('rekapNilaiBody'), tfoot = document.getElementById('rekapNilaiFoot'), info = document.getElementById('rekapNilaiInfo');
@@ -187,7 +187,7 @@
         ? `<tr class="rata-rata-row"><td colspan="7" style="text-align:right;font-weight:700;">Rata-rata Seluruh Mapel</td><td style="font-weight:700;">${raporSementaraHtml(rataSiswa)}</td></tr>`
         : `<tr class="rata-rata-row"><td colspan="7" style="text-align:right;font-weight:700;">Rata-rata Seluruh Mapel</td><td style="font-weight:700;color:#059669;" class="${colorRata}">${rataSiswa}</td></tr>`;
       rekapNilaiDataCache = { siswa, grades, semester, mode: 'siswa' };
-      info.textContent = `👤 ${siswa.name} | ${grades.length} mata pelajaran | Semester ${semester}`;
+      info.textContent = `${siswa.name} | ${grades.length} mata pelajaran | Semester ${semester}`;
     }
     function populateRekapSiswaDropdown(kelas) {
       const select = document.getElementById('rekapNilaiSiswa');
@@ -245,13 +245,13 @@
       const adaSemPdf = view === 'kelas' ? Object.values(rekapNilaiDataCache.sementaraMap || {}).some(m => Object.keys(m).length) : rows.some(rw => String(rw[7]).includes('sementara'));
       if (adaSemPdf) { doc.setFontSize(9); doc.setTextColor(107,114,128); doc.text('Catatan: nilai berlabel (sementara) belum final (menunggu NH, MID, atau PAS); rata-rata yang memuatnya juga sementara.', 15, (doc.lastAutoTable ? doc.lastAutoTable.finalY : 48) + 8); doc.setTextColor(0,0,0); }
       doc.save(namaSiswa ? `Rekap_Nilai_${namaFileAman(namaSiswa)}_${kelas}_${semester}.pdf` : `Rekap_Nilai_${kelas}_${semester}.pdf`);
-      toast('📥 Rekap nilai berhasil diunduh!'); addLog('export_rekap_nilai', namaSiswa ? `${namaSiswa} - ${kelas} - ${semester}` : `${kelas} - ${semester}`);
+      toast('Rekap nilai berhasil diunduh!'); addLog('export_rekap_nilai', namaSiswa ? `${namaSiswa} - ${kelas} - ${semester}` : `${kelas} - ${semester}`);
     }
     function exportRekapNilaiExcel() {
       const view = document.getElementById('rekapNilaiView').value, kelas = document.getElementById('rekapNilaiKelas').value, semester = document.getElementById('rekapNilaiSemester').value;
       segarkanCacheRekapNilai();
       const namaSiswa = rekapNilaiNamaSiswa(view);
-      if (typeof XLSX === 'undefined') { toast('⚠️ Library Excel belum dimuat. Coba refresh.', true); return; }
+      if (typeof XLSX === 'undefined') { toast('Library Excel belum dimuat. Coba refresh.', true); return; }
       let data = [], headers = [];
       if (view === 'kelas') {
         const d = rekapNilaiDataCache; if (!d || !d.subjects) return toast('Tidak ada data untuk diekspor.', true);
@@ -278,7 +278,7 @@
       const ws = XLSX.utils.aoa_to_sheet(data); ws['!cols'] = colWidths;
       XLSX.utils.book_append_sheet(wb, ws, 'Rekap Nilai');
       XLSX.writeFile(wb, namaSiswa ? `Rekap_Nilai_${namaFileAman(namaSiswa)}_${kelas}_${semester}.xlsx` : `Rekap_Nilai_${kelas}_${semester}.xlsx`);
-      toast('📊 Rekap nilai berhasil diunduh!'); addLog('export_rekap_nilai_excel', namaSiswa ? `${namaSiswa} - ${kelas} - ${semester}` : `${kelas} - ${semester}`);
+      toast('Rekap nilai berhasil diunduh!'); addLog('export_rekap_nilai_excel', namaSiswa ? `${namaSiswa} - ${kelas} - ${semester}` : `${kelas} - ${semester}`);
     }
 
 // Pembungkus pemuat PDF/Excel malas (fungsi pembungkusnya didefinisikan di app.js, bagian "EXPORT PDF/EXCEL").

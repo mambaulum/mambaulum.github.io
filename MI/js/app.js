@@ -4934,7 +4934,7 @@
     }
     function renderAll() {
       // [id elemen penampung, fungsi render] -- urutan sama seperti renderAll() lama.
-      [['siswaList', renderSiswa], ['attendanceList', renderAttendance], ['gradesContainer', renderGrades],
+      [['siswaList', renderSiswa], ['attendanceList', renderAttendance], ['gradesContainer', loadGrades],
        ['journalList', renderJournals], ['journalApprovalList', renderJournalApprovals],
        ['teacherAttendanceHistory', renderTeacherAttendance], ['attendanceLateBlock', renderAttendanceLateBlock],
        ['earlyLeaveBlock', renderEarlyLeaveBlock], ['earlyLeaveApprovalList', renderEarlyLeaveApprovals]]
@@ -5812,22 +5812,22 @@
     // ============================================================
     function loadGrades() {
       const filterKelas = document.getElementById('gradesClassFilter').value;
-      if (!filterKelas) { document.getElementById('gradesContainer').innerHTML = '<p class="text-muted" style="text-align:center;padding:12px;">Silakan pilih kelas.</p>'; return; }
+      if (!filterKelas) { document.getElementById('gradesContainer').innerHTML = '<p class="nilai-kosong">Silakan pilih kelas.</p>'; return; }
       renderGrades([filterKelas]);
     }
     function renderGrades(kelasList) {
       const container = document.getElementById('gradesContainer');
-      if (!kelasList || kelasList.length === 0) { container.innerHTML = '<p class="text-muted" style="text-align:center;padding:12px;">Silakan pilih kelas.</p>'; return; }
-      if (!kelasList.some(kelasDiizinkanNilai)) { container.innerHTML = '<p class="text-muted" style="text-align:center;padding:12px;">⛔ Anda tidak punya akses ke nilai kelas ini.</p>'; return; }
-      if (!terapkanMapelGuru(kelasList[0])) { container.innerHTML = `<p class="text-muted" style="text-align:center;padding:12px;">Belum ada mata pelajaran Anda di Jadwal untuk kelas ${escapeHtml(kelasList[0])}. Hubungi Admin untuk melengkapi Jadwal.</p>`; return; }
+      if (!kelasList || kelasList.length === 0) { container.innerHTML = '<p class="nilai-kosong">Silakan pilih kelas.</p>'; return; }
+      if (!kelasList.some(kelasDiizinkanNilai)) { container.innerHTML = '<p class="nilai-kosong">Anda tidak punya akses ke nilai kelas ini.</p>'; return; }
+      if (!terapkanMapelGuru(kelasList[0])) { container.innerHTML = `<p class="nilai-kosong">Belum ada mata pelajaran Anda di Jadwal untuk kelas ${escapeHtml(kelasList[0])}. Hubungi Admin untuk melengkapi Jadwal.</p>`; return; }
       const siswa = allSiswa.filter(s => kelasList.includes(s.kelas) && kelasDiizinkanNilai(s.kelas));
-      if (siswa.length === 0) { container.innerHTML = `<p class="text-muted" style="text-align:center;padding:12px;">Tidak ada siswa di kelas ${escapeHtml(kelasList.join(', '))}.</p>`; return; }
+      if (siswa.length === 0) { container.innerHTML = `<p class="nilai-kosong">Tidak ada siswa di kelas ${escapeHtml(kelasList.join(', '))}.</p>`; return; }
       const subject = document.getElementById('gradeSubject').value, semester = document.getElementById('gradeSemester').value;
       const filteredGrades = allGrades.filter(g => g.subject === subject && g.semester === semester);
       const bolehBukaKunci = kelasList.some(k => bolehBukaKunciNilai(k, subject));
       const catatanKunci = (canEdit() && !isKepsek())
-        ? `<p class="text-muted" style="font-size:.85rem;margin:0 0 8px;">🔒 Nilai yang sudah tersimpan terkunci. Isi kolom berikutnya secara bertahap (NH1 → NH2 → NH3 → MID → PAS).${bolehBukaKunci ? ' Anda dapat mengoreksi nilai tersimpan di kelas ini; setiap koreksi dicatat di log.' : ' Untuk koreksi, hubungi Wali Kelas atau Admin.'}</p>` : '';
-      let html = catatanKunci + `<div style="overflow-x:auto;"><table><thead><tr><th>Nama</th><th>NH1</th><th>NH2</th><th>NH3</th><th>MID</th><th>PAS</th><th>Rapor</th></tr></thead><tbody>`;
+        ? `<p class="nilai-info">Nilai yang sudah tersimpan terkunci. Isi kolom berikutnya secara bertahap (NH1 → NH2 → NH3 → MID → PAS).${bolehBukaKunci ? ' Anda dapat mengoreksi nilai tersimpan di kelas ini; setiap koreksi dicatat di log.' : ' Untuk koreksi, hubungi Wali Kelas atau Admin.'}</p>` : '';
+      let html = catatanKunci + `<div class="nilai-scroll"><table class="nilai-tbl"><thead><tr><th>Nama</th><th>NH1</th><th>NH2</th><th>NH3</th><th>MID</th><th>PAS</th><th class="r">Rapor</th></tr></thead><tbody>`;
       siswa.forEach(s => {
         const grade = filteredGrades.find(g => g.siswaKey === s.key) || {};
         const data = grade.data || {};
@@ -5841,31 +5841,33 @@
         const gradeVersion = grade.version || 0;
         const disabled = canEdit() && !isKepsek() ? '' : 'disabled';
         const bolehBukaS = bolehBukaKunciNilai(s.kelas, subject);
-        html += `<tr><td style="font-weight:600;">${escapeHtml(s.name)}</td>`;
+        html += `<tr><td class="nilai-nama">${escapeHtml(s.name)}</td>`;
         ['h1','h2','h3','mid','pas'].forEach(key => {
           const terisi = nilaiTerkunci(data[key]);
           const kunci = terisi && !bolehBukaS;
           const attrDis = disabled || (kunci ? 'disabled' : '');
-          const gaya = kunci ? 'background:#f3f4f6;color:#6b7280;' : (terisi && bolehBukaS ? 'border-color:#d97706;' : '');
+          const kls = kunci ? ' nilai-kunci' : (terisi && bolehBukaS ? ' nilai-koreksi' : '');
           const judul = kunci ? 'Terkunci. Hubungi Admin untuk koreksi.' : (terisi && bolehBukaS ? 'Nilai terkunci: koreksi Anda akan dicatat di log.' : '');
-          html += `<td style="white-space:nowrap;"><input class="field grade-input" type="number" min="0" max="100" step="any" inputmode="decimal" style="width:70px;padding:4px 8px;${gaya}" title="${judul}" data-siswa="${s.key}" data-key="${key}" data-gradekey="${escapeHtml(gradeKey)}" data-version="${gradeVersion}" data-terkunci="${terisi ? '1' : ''}" data-lama="${escapeHtml(nilaiTampilInput(data[key]))}" value="${escapeHtml(nilaiTampilInput(data[key]))}" ${attrDis}>${kunci ? '<span title="Terkunci" style="font-size:.75rem;margin-left:2px;">🔒</span>' : ''}</td>`;
+          html += `<td><input class="field grade-input nilai-in${kls}" type="number" min="0" max="100" step="any" inputmode="decimal" title="${judul}" data-siswa="${s.key}" data-key="${key}" data-gradekey="${escapeHtml(gradeKey)}" data-version="${gradeVersion}" data-terkunci="${terisi ? '1' : ''}" data-lama="${escapeHtml(nilaiTampilInput(data[key]))}" value="${escapeHtml(nilaiTampilInput(data[key]))}" ${attrDis}></td>`;
         });
         const st = statusRapor(data);
         html += st.nilai === null
-          ? `<td class="text-muted">-</td></tr>`
-          : (st.final ? `<td style="font-weight:700;color:#059669;">${st.nilai}</td></tr>` : `<td>${raporSementaraHtml(st.nilai)}</td></tr>`);
+          ? `<td class="nilai-rapor text-muted">-</td></tr>`
+          : (st.final ? `<td class="nilai-rapor nilai-final">${st.nilai}</td></tr>` : `<td class="nilai-rapor">${raporSementaraHtml(st.nilai)}</td></tr>`);
       });
       html += '</tbody></table></div>';
-      if (canEdit() && !isKepsek()) { html += `<button id="btnSaveGrades" class="btn btn-success" style="margin-top:12px;" onclick="saveGrades()">💾 Simpan Nilai</button>`; }
-      if (typeof isAdmin === 'function' && isAdmin()) { html += `<button class="btn" style="margin-top:12px;margin-left:8px;" onclick="cekDataNilaiLama()">🔎 Cek Data Nilai Lama</button>`; }
+      const aksiNilai = [];
+      if (canEdit() && !isKepsek()) aksiNilai.push(`<button id="btnSaveGrades" class="btn btn-success" onclick="saveGrades()">Simpan nilai</button>`);
+      if (typeof isAdmin === 'function' && isAdmin()) aksiNilai.push(`<button class="btn btn-soft" onclick="cekDataNilaiLama()">Cek data nilai lama</button>`);
+      if (aksiNilai.length) html += `<div class="nilai-aksi">${aksiNilai.join('')}</div>`;
       container.innerHTML = html;
       // Tandai & nonaktifkan siswa yang raportnya sudah difinalisasi (asinkron; gagal baca = tampilan biasa, simpan tetap dicek ulang).
       raporTerkunciSet().then(set => {
         container.querySelectorAll('.grade-input').forEach(inp => {
           if (!set.has(raporKunciKey(inp.dataset.siswa, currentTahunAjaran, semester))) return;
-          inp.disabled = true; inp.style.background = '#f3f4f6'; inp.title = 'Raport sudah difinalisasi. Ajukan koreksi lewat menu Raport.';
+          inp.disabled = true; inp.classList.add('nilai-kunci'); inp.title = 'Raport sudah difinalisasi. Ajukan koreksi lewat menu Raport.';
           const td = inp.closest('tr') && inp.closest('tr').firstElementChild;
-          if (td && !td.querySelector('.lbl-raport-kunci')) td.insertAdjacentHTML('beforeend', ' <small class="lbl-raport-kunci" style="color:#6b7280;font-weight:400;">🔒 raport final</small>');
+          if (td && !td.querySelector('.lbl-raport-kunci')) td.insertAdjacentHTML('beforeend', ' <small class="lbl-raport-kunci">raport final</small>');
         });
       }).catch(() => {});
     }
@@ -6077,15 +6079,15 @@
       raporTerkunciSet(true).then(set => {
         const kunciKeys = keys.filter(k => set.has(raporKunciKey(k, currentTahunAjaran, sem)));
         window._nilaiTerkunciRaport = new Set(kunciKeys);
-        if (kunciKeys.length && kunciKeys.length === keys.length) return toast('🔒 Raport semua siswa di daftar ini sudah difinalisasi. Ajukan koreksi lewat menu Raport.', true, 6000);
-        if (kunciKeys.length) toast(`🔒 ${kunciKeys.length} siswa dilewati (raport sudah difinalisasi).`, false, 5000);
+        if (kunciKeys.length && kunciKeys.length === keys.length) return toast('Raport semua siswa di daftar ini sudah difinalisasi. Ajukan koreksi lewat menu Raport.', true, 6000);
+        if (kunciKeys.length) toast(`${kunciKeys.length} siswa dilewati (raport sudah difinalisasi).`, false, 5000);
         saveGradesInti();
-      }, () => toast('⚠️ Gagal memeriksa status raport. Periksa koneksi lalu coba lagi.', true, 5000));
+      }, () => toast('Gagal memeriksa status raport. Periksa koneksi lalu coba lagi.', true, 5000));
     }
     // Simpan nilai ke antrean offline + tampilkan hasilnya di layar. Version lokal dinaikkan 1 supaya simpan kedua
     // (masih offline) memakai baseVersion yang cocok dengan hasil kirim pertama.
     function simpanNilaiOffline(entries, subject, semester, nowIso, btnSave) {
-      const selesaiUI = () => { clearBusy('saveGrades', btnSave); if (btnSave) btnSave.textContent = '💾 Simpan Nilai'; };
+      const selesaiUI = () => { clearBusy('saveGrades', btnSave); if (btnSave) btnSave.textContent = 'Simpan nilai'; };
       const payload = {
         subject, semester, tahunAjaran: currentTahunAjaran, guru: currentUser.name, guruKey: currentUser.key, userKey: currentUser.key, nowIso,
         entries: entries.map(e => ({
@@ -6102,12 +6104,12 @@
           else allGrades.push({ key: en.fbKey, siswaKey: en.siswaKey, siswaName: en.siswaName, kelas: en.kelas, subject, semester, guru: currentUser.name, guruKey: currentUser.key, data: Object.assign({}, en.data), tahunAjaran: currentTahunAjaran, updatedAt: nowIso, version: 1, pendingSync: true, _pendingId: id });
         });
         selesaiUI(); updatePendingBadge(); registerBackgroundSyncTag();
-        toast('📥 Offline: ' + payload.entries.length + ' nilai disimpan di perangkat ini, dikirim otomatis saat online.', false, 5000);
+        toast('Offline: ' + payload.entries.length + ' nilai disimpan di perangkat ini, dikirim otomatis saat online.', false, 5000);
         try { loadGrades(); } catch (e) {}
       }).catch(err => {
         selesaiUI();
         console.error('[Offline] Gagal antre nilai:', err);
-        toast('❌ Gagal menyimpan nilai offline. Coba lagi.', true);
+        toast('Gagal menyimpan nilai offline. Coba lagi.', true);
       });
     }
     function saveGradesInti() {
@@ -6119,13 +6121,13 @@
       const koreksiDisimpan = [];
       // Validasi: nilai harus angka 0-100 (kosong boleh).
       for (const inp of inputs) {
-        if (inp.validity && inp.validity.badInput) { inp.focus(); return toast('⚠️ Nilai harus angka 0-100. Periksa kotak yang diberi fokus.', true, 5000); }
+        if (inp.validity && inp.validity.badInput) { inp.focus(); return toast('Nilai harus angka 0-100. Periksa kotak yang diberi fokus.', true, 5000); }
         const raw = String(inp.value || '').trim();
         if (raw === '') continue;
         const n = nilaiAngka(raw);
         if (n === null || n < 0 || n > 100) {
           inp.focus();
-          return toast('⚠️ Nilai harus angka 0-100. Periksa kotak yang diberi fokus.', true, 5000);
+          return toast('Nilai harus angka 0-100. Periksa kotak yang diberi fokus.', true, 5000);
         }
       }
       // gradeKey & version diambil dari data-attribute yang di-render di renderGrades() --
@@ -6147,7 +6149,7 @@
         const sw = allSiswa.find(x => x.key === k);
         if (!sw || !kelasDiizinkanNilai(sw.kelas) || !mapelDiizinkanNilai(sw.kelas, subject)) { delete gradeMap[k]; ditolakScope++; }
       });
-      if (ditolakScope > 0 && Object.keys(gradeMap).length === 0) return toast('⛔ Anda tidak punya akses menyimpan nilai kelas/mapel ini (sesuai Jadwal).', true);
+      if (ditolakScope > 0 && Object.keys(gradeMap).length === 0) return toast('Anda tidak punya akses menyimpan nilai kelas/mapel ini (sesuai Jadwal).', true);
       // Jangan membuat record baru untuk siswa yang SEMUA kotaknya masih kosong (sebelumnya tiap Simpan
       // membuat record kosong untuk seluruh siswa di kelas). Record yang sudah ada tetap disimpan,
       // supaya guru masih bisa mengosongkan nilai.
@@ -6171,7 +6173,7 @@
       }
       const btnSave = document.getElementById('btnSaveGrades');
       setBusy('saveGrades', btnSave);
-      if (btnSave) btnSave.textContent = '⏳ Menyimpan...';
+      if (btnSave) btnSave.textContent = 'Menyimpan…';
       const nowIso = new Date().toISOString();
       const entries = Object.entries(gradeMap).map(([siswaKey, entry]) => {
         const siswa = allSiswa.find(s => s.key === siswaKey);
@@ -6224,18 +6226,19 @@
         if (conflictNames.length === 0) {
           toastTersimpan();
         } else {
-          let msg = `✅ ${savedCount} nilai tersimpan.`;
+          let msg = `${savedCount} nilai tersimpan.`;
           msg += ` ⚠️ ${conflictNames.length} nilai (${conflictNames.join(', ')}) TIDAK disimpan karena sudah diubah guru lain terlebih dahulu -- silakan cek ulang & simpan lagi untuk siswa tersebut.`;
           toast(msg, true, 8000);
         }
         if (savedCount > 0) addLog('simpan_nilai', subject + ' - ' + semester);
         koreksiDisimpan.forEach(c => addLog('koreksi_nilai', `${subject} ${semester} | ${c.siswaName} ${c.field}: ${c.lama} → ${c.baru}`));
-        reloadDataset('grades');
+        const yGulir = window.scrollY;
+        reloadDataset('grades', () => { try { window.scrollTo(0, yGulir); } catch (e) {} });
       }).catch(err => {
         clearBusy('saveGrades', btnSave);
-        if (btnSave) btnSave.textContent = '💾 Simpan Nilai';
+        if (btnSave) btnSave.textContent = 'Simpan nilai';
         console.error('[SI MAMBA] Gagal simpan nilai (batch):', err);
-        toast('❌ Nilai GAGAL disimpan (error jaringan/server): ' + (err && err.message ? err.message : err) + '. Tidak ada nilai yang tersimpan -- coba lagi.', true, 8000);
+        toast('Nilai GAGAL disimpan (error jaringan/server): ' + (err && err.message ? err.message : err) + '. Tidak ada nilai yang tersimpan -- coba lagi.', true, 8000);
       });
     }
 

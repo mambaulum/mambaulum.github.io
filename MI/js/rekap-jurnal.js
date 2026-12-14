@@ -24,6 +24,16 @@
     return { bulanan: true, tgl: tgl, tag: pre, label: 'Bulan: ' + REKAP_BULAN_ID[m - 1] + ' ' + tgl.slice(0, 4), cocok: function (t) { return (t || '').indexOf(pre) === 0; } };
   }
 
+  // Jurnal yang tanggalnya tidak seharusnya ada pelajaran (hanya penanda; data tidak diubah).
+  function catatan(tgl) {
+    try {
+      if (typeof hariLiburSinkron === 'function' && hariLiburSinkron(tgl)) return 'Hari libur';
+      if (typeof hariNonKbmSinkron === 'function' && hariNonKbmSinkron(tgl)) return 'Non-KBM';
+      if (typeof sesiUjianPadaTanggal === 'function' && sesiUjianPadaTanggal(tgl)) return 'Hari ujian';
+    } catch (e) {}
+    return '';
+  }
+
   function dataTersaring() {
     var P = periode(), g = val('rjGuru'), k = val('rjKelas');
     // Jurnal yang ditolak tidak ikut direkap (sama dengan PDF).
@@ -65,20 +75,22 @@
     el('rjTotalJurnal').textContent = data.length;
     el('rjTotalGuru').textContent = Object.keys(guruSet).length;
     el('rjLabelPeriode').textContent = periode().label;
-    if (!data.length) { list.innerHTML = '<p class="text-muted" style="text-align:center;padding:16px;">Tidak ada jurnal pada filter ini.</p>'; return; }
+    if (!data.length) { list.innerHTML = '<p class="nilai-kosong">Tidak ada jurnal pada filter ini.</p>'; return; }
     var jenis = function (j) { return j.type || (typeof isJamEkstra === 'function' && isJamEkstra(j.jam_ke) ? 'Ekstra' : 'Reguler'); };
-    var th = 'style="text-align:left;padding:8px;border-bottom:2px solid #e5e7eb;font-size:12px;white-space:nowrap;"';
-    var td = 'style="padding:8px;border-bottom:1px solid #f1f5f9;font-size:13px;vertical-align:top;"';
+    var th = '', td = '';   // gaya tabel ada di css/ui-tambahan.css (.rj-tbl)
+    var janggal = 0;
     var rows = data.slice(0, MAX_BARIS).map(function (j, i) {
-      return '<tr><td ' + td + '>' + (i + 1) + '</td><td ' + td + ' nowrap>' + escapeHtml(rekapTglPendek(j.tanggal)) + '</td><td ' + td + '>' + escapeHtml(j.guru || '-') +
+      var cat = catatan(j.tanggal); if (cat) janggal++;
+      return '<tr' + (cat ? ' class="rj-janggal"' : '') + '><td ' + td + '>' + (i + 1) + '</td><td ' + td + ' nowrap>' + escapeHtml(rekapTglPendek(j.tanggal)) + '</td><td ' + td + '>' + escapeHtml(j.guru || '-') +
         '</td><td ' + td + '>' + escapeHtml(j.kelas || '-') + '</td><td ' + td + '>' + escapeHtml(j.subject || '-') +
         '</td><td ' + td + '>' + escapeHtml(j.activity || '-') + '</td><td ' + td + '>' + escapeHtml(String(j.jam_ke || '-')) +
-        '</td><td ' + td + '>' + escapeHtml(jenis(j)) + '</td></tr>';
+        '</td><td ' + td + '>' + escapeHtml(jenis(j)) + '</td><td ' + td + '>' + (cat ? '<span class="rj-flag">' + escapeHtml(cat) + '</span>' : '') + '</td></tr>';
     }).join('');
-    list.innerHTML = '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;min-width:640px;"><thead><tr>' +
-      ['No', 'Tanggal', 'Guru', 'Kelas', 'Mapel', 'Kegiatan', 'Jam', 'Jenis'].map(function (h) { return '<th ' + th + '>' + h + '</th>'; }).join('') +
+    list.innerHTML = (janggal ? '<p class="rj-info">' + janggal + ' jurnal tercatat pada hari libur, Non-KBM, atau hari ujian (ditandai di kolom Catatan). Periksa dan hapus lewat tab Jurnal Mengajar bila tidak seharusnya ada.</p>' : '') +
+      '<div class="rj-scroll"><table class="rj-tbl"><thead><tr>' +
+      ['No', 'Tanggal', 'Guru', 'Kelas', 'Mapel', 'Kegiatan', 'Jam', 'Jenis', 'Catatan'].map(function (h) { return '<th ' + th + '>' + h + '</th>'; }).join('') +
       '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
-      (data.length > MAX_BARIS ? '<p class="text-muted" style="font-size:12px;margin-top:8px;">Menampilkan ' + MAX_BARIS + ' dari ' + data.length + ' jurnal. File PDF memuat semuanya.</p>' : '');
+      (data.length > MAX_BARIS ? '<p class="rj-info">Menampilkan ' + MAX_BARIS + ' dari ' + data.length + ' jurnal. File PDF memuat semuanya.</p>' : '');
   }
 
   function unduhPdf() {
