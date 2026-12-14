@@ -1,6 +1,6 @@
 {
-  "appVersion": "v8.726",
-  "disimpan": "2026-12-14T02:22:23.831Z",
+  "appVersion": "v8.728",
+  "disimpan": "2026-12-14T02:47:57.428Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
@@ -11,8 +11,8 @@
       "hash": "d1739414a1d403bf50142af2d1914489994d1a3d"
     },
     "css/ui-tambahan.css": {
-      "v": "v=5",
-      "hash": "655cea0da3adb19b906f9496ddb6961a1b5586a8"
+      "v": "v=7",
+      "hash": "3b2c1341f7924205ce5f20f9c4c7ff86e0ee226f"
     },
     "css/impersonate.css": {
       "v": "v=3",
@@ -99,8 +99,8 @@
       "hash": "88df7ae87bfc4cce0e780101e7014f6ce8b0e6ca"
     },
     "js/jadwal.js": {
-      "v": "v=8",
-      "hash": "9b8bf545934ade2727eb8b9b845d34f505e9e6ae"
+      "v": "v=10",
+      "hash": "638847a0a358cd1c88c687255d47dc9c79110b6c"
     },
     "js/cek-data.js": {
       "v": "v=8",
