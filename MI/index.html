@@ -54,7 +54,7 @@
   <link rel="stylesheet" href="css/styles.css?v=23">
   <!-- Lapisan tampilan tambahan (kartu, topbar, tab, tombol). WAJIB setelah styles.css. -->
   <link rel="stylesheet" href="css/menu-polish.css?v=46">
-  <link rel="stylesheet" href="css/ui-tambahan.css?v=2">
+  <link rel="stylesheet" href="css/ui-tambahan.css?v=5">
   <link rel="stylesheet" href="css/impersonate.css?v=3">
   <!-- [PATCH JARINGAN LEMAH] Google Fonts dimuat NON-blocking (media="print" lalu diganti "all" saat selesai).
        Sebelumnya <link rel="stylesheet"> ini RENDER-BLOCKING: di sinyal lemah, layar tetap kosong sampai CSS font
@@ -125,7 +125,7 @@
        jalan berurutan sesuai posisi di dokumen, tepat sebelum DOMContentLoaded). Tetap aman:
        app.js hanya mengakses elemen DOM di dalam fungsi yang dipanggil setelah halaman siap,
        bukan langsung di top-level saat script pertama kali dieksekusi. -->
-  <script defer src="js/app.js?v=193"></script>
+  <script defer src="js/app.js?v=194"></script>
   <script defer src="js/kalender-jawa.js?v=4"></script>
   <!-- Portal Orang Tua (dipecah dari app.js). WAJIB tepat SESUDAH app.js dan sebelum skrip lain. -->
   <script defer src="js/portal-ortu.js?v=54"></script>
@@ -148,9 +148,9 @@
   <script defer src="js/pengingat-absen-guru.js?v=6"></script>
   <!-- Hasil pecahan app.js tahap 5 (lapisan V4: Tahfidz/Pramuka/Ekskul; tarif honor V4, pengaturan Absen QR, notifikasi, persetujuan, Rapor). WAJIB sesudah app.js, sebelum skrip lain. -->
   <script defer src="js/v4-tahfidz-pramuka-ekskul.js?v=7"></script>
-  <script defer src="js/v4-pengaturan-notif-rapor.js?v=33"></script>
+  <script defer src="js/v4-pengaturan-notif-rapor.js?v=34"></script>
   <!-- Hasil pecahan app.js tahap 6 (Rekap Nilai; Kalender Akademik + "Hari Ini"; Saran & Kritik; akun Ortu sisi Admin). WAJIB sesudah app.js, sebelum skrip lain. -->
-  <script defer src="js/rekap-nilai.js?v=9"></script>
+  <script defer src="js/rekap-nilai.js?v=10"></script>
   <script defer src="js/rekap-absensi-kelas.js?v=2"></script>
   <script defer src="js/kalender-akademik.js?v=10"></script>
   <script defer src="js/kalender-rekap.js?v=2"></script>
@@ -185,7 +185,7 @@
   <script defer src="js/kredensial.js?v=11"></script>
   <!-- Tanda tangan digital (QR verifikasi + gambar) untuk semua cetak PDF/HTML + halaman verifikasi publik (?verifikasi=KODE). WAJIB sesudah app.js. Dipakai kas.js, rapat.js, administrasi-ujian.js, modul-ajar.js, perangkat-*.js saat mencetak. -->
   <script defer src="js/ttd-digital.js?v=11"></script>
-  <script defer src="js/menu-hub.js?v=18"></script>
+  <script defer src="js/menu-hub.js?v=21"></script>
   <!-- Cari menu (Ctrl+K) + menu aksi topbar. WAJIB sesudah app.js & menu-hub.js. -->
   <script defer src="js/menu-polish.js?v=32"></script>
   <!-- Penampil versi aplikasi + Cek pembaruan (footer menu samping, #versiAppInfo). Berdiri sendiri, tidak memakai app.js. -->
@@ -476,6 +476,7 @@
             <div class="menu-item" data-page="administrasi-ujian"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-administrasi-ujian"/></svg></span> Administrasi Ujian</div>
             <div class="menu-item" data-page="raport-v4"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-raport-v4"/></svg></span> Raport</div>
             <div class="menu-item" data-page="laporan"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-laporan"/></svg></span> Laporan Resmi</div>
+            <div class="menu-item hidden-tab" data-page="pengaturan-raport"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-raport-v4"/></svg></span> Pengaturan Raport</div>
           </div>
         </div>
 
@@ -2358,6 +2359,19 @@ body.dark-mode .amalan-isi-ringkas{background:#1f2937;}
             <button class="btn btn-soft" onclick="v4RequestReportCorrection()">Ajukan koreksi</button>
           </div>
           <div id="v4ReportPreview" class="report-preview rp-preview"></div>
+        </div>
+      </div>
+
+      <!-- Pengaturan Raport (Admin): tab ketiga hub "Raport & Dokumen". Tombol dibuat js/v4-pengaturan-notif-rapor.js ke dalam slot rpSlot*. -->
+      <div id="page-pengaturan-raport" class="page-content hidden">
+        <div class="card">
+          <h3>Pengaturan Raport</h3>
+          <p>Berlaku untuk semua raport madrasah. Hanya Admin yang dapat membuka halaman ini.</p>
+          <div class="rp-set">
+            <div class="rp-set-item"><div class="rp-set-txt"><b>Skala Predikat</b><span>Batas nilai untuk predikat A, B, dan C. Di bawah batas C otomatis D.</span></div><div id="rpSlotSkala" class="rp-set-aksi"></div></div>
+            <div class="rp-set-item"><div class="rp-set-txt"><b>Format Raport</b><span>Alamat, kokurikuler, kenaikan kelas otomatis, dan topik capaian per kelas.</span></div><div id="rpSlotFormat" class="rp-set-aksi"></div></div>
+            <div class="rp-set-item"><div class="rp-set-txt"><b>Kunci Raport Lama</b><span>Beri penanda kunci pada raport yang difinalisasi sebelum fitur pengunci ada. Aman dijalankan berulang.</span></div><div id="rpSlotKunci" class="rp-set-aksi"></div></div>
+          </div>
         </div>
       </div>
 

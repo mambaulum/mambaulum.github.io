@@ -398,8 +398,8 @@
       const fin=document.querySelector('button[onclick="v4FinalizeReport()"]');
       if(!fin||document.getElementById('btnPortalNilai'))return;
       const b=document.createElement('button');b.id='btnPortalNilai';b.className='btn btn-soft';b.textContent='🌐 Portal Ortu: memuat...';b.onclick=v4TogglePortalNilai;fin.parentNode.appendChild(b);
-      try{if(v4AdminGate()&&!document.getElementById('btnSkalaPredikat')){const p=document.createElement('button');p.id='btnSkalaPredikat';p.className='btn btn-soft';p.textContent='⚙️ Skala Predikat';p.onclick=v4AturSkalaPredikat;fin.parentNode.appendChild(p);}}catch(e){}
-      try{if(v4AdminGate()&&!document.getElementById('btnFormatRapor')){const f=document.createElement('button');f.id='btnFormatRapor';f.className='btn btn-soft';f.textContent='🧾 Format Raport';f.onclick=v4BukaPengaturanFormatRapor;fin.parentNode.appendChild(f);}}catch(e){}
+      try{if(v4AdminGate()&&!document.getElementById('btnSkalaPredikat')){const p=document.createElement('button');p.id='btnSkalaPredikat';p.className='btn btn-soft';p.textContent='⚙️ Skala Predikat';p.onclick=v4AturSkalaPredikat;(document.getElementById('rpSlotSkala')||fin.parentNode).appendChild(p);}}catch(e){}
+      try{if(v4AdminGate()&&!document.getElementById('btnFormatRapor')){const f=document.createElement('button');f.id='btnFormatRapor';f.className='btn btn-soft';f.textContent='🧾 Format Raport';f.onclick=v4BukaPengaturanFormatRapor;(document.getElementById('rpSlotFormat')||fin.parentNode).appendChild(f);}}catch(e){}
       v4MuatSaklarPortal();
     }
     function v4TogglePortalNilai(){
@@ -1171,7 +1171,7 @@
     function v4TambahTombolAdminKunci(){
       if(!v4AdminGate())return;const fin=document.querySelector('button[onclick="v4FinalizeReport()"]');
       if(!fin||document.getElementById('btnKunciRaportLama'))return;
-      const b=document.createElement('button');b.id='btnKunciRaportLama';b.className='btn';b.textContent='🛠️ Kunci Raport Lama';b.title='Admin: buat penanda kunci untuk raport yang sudah difinalisasi sebelum fitur pengunci ada';b.onclick=v4BuatKunciRaportLama;fin.parentNode.appendChild(b);
+      const b=document.createElement('button');b.id='btnKunciRaportLama';b.className='btn';b.textContent='🛠️ Kunci Raport Lama';b.title='Admin: buat penanda kunci untuk raport yang sudah difinalisasi sebelum fitur pengunci ada';b.onclick=v4BuatKunciRaportLama;(document.getElementById('rpSlotKunci')||fin.parentNode).appendChild(b);
     }
     function v4BuatKunciRaportLama(){
       if(!v4AdminGate())return toast('Hanya Admin!',true);

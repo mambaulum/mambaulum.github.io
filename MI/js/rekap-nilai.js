@@ -128,7 +128,7 @@
       thead.innerHTML = headerHtml;
       let bodyHtml = '', totalNilaiPerMapel = {}, jumlahSiswa = 0;
       siswa.forEach((s, idx) => {
-        const nilai = nilaiMap[s.key] || {}; let totalSiswa = 0, countSiswa = 0, adaSemSiswa = false; let rowHtml = `<tr class="rekap-row"><td style="text-align:center;">${idx + 1}</td><td style="text-align:left;">${escapeHtml(s.name)}</td>`;
+        const nilai = nilaiMap[s.key] || {}; let totalSiswa = 0, countSiswa = 0, adaSemSiswa = false; let rowHtml = `<tr><td style="text-align:center;">${idx + 1}</td><td style="text-align:left;">${escapeHtml(s.name)}</td>`;
         subjects.forEach(sub => {
           const n = nilai[sub];
           if (n !== undefined && n !== null && n !== '') {
@@ -177,7 +177,7 @@
         const data = g.data || {}, h1 = fmtNilai(data.h1), h2 = fmtNilai(data.h2), h3 = fmtNilai(data.h3), mid = fmtNilai(data.mid), pas = fmtNilai(data.pas), st = statusRapor(data), rapor = st.nilai;
         const color = st.final ? (rapor >= 75 ? 'nilai-hadir' : (rapor < 60 ? 'nilai-rendah' : '')) : '';
         const selRapor = rapor === null ? `<td class="text-muted">-</td>` : (st.final ? `<td class="${color}" style="font-weight:700;">${rapor}</td>` : `<td style="font-weight:700;">${raporSementaraHtml(rapor)}</td>`);
-        bodyHtml += `<tr class="rekap-row"><td style="text-align:center;">${idx + 1}</td><td style="text-align:left;font-weight:600;">${escapeHtml(g.subject)}</td><td>${h1}</td><td>${h2}</td><td>${h3}</td><td>${mid}</td><td>${pas}</td>${selRapor}</tr>`;
+        bodyHtml += `<tr><td style="text-align:center;">${idx + 1}</td><td style="text-align:left;font-weight:600;">${escapeHtml(g.subject)}</td><td>${h1}</td><td>${h2}</td><td>${h3}</td><td>${mid}</td><td>${pas}</td>${selRapor}</tr>`;
         if (rapor !== null) { totalRapor += rapor; countRapor++; if (!st.final) adaSementara = true; }
       });
       tbody.innerHTML = bodyHtml;

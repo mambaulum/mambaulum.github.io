@@ -16,10 +16,10 @@
   var HUBS = [
     { id: 'profil',    label: 'Profil',              pages: ['profile-v4', 'profil-sekolah'] },
     { id: 'siswa',     label: 'Siswa',               pages: ['students', 'promotion'] },
-    { id: 'nilai',     label: 'Nilai & Sikap',       pages: ['grades', 'rekap-nilai', 'rekap-absensi', 'sikap-siswa'] },
+    { id: 'nilai',     label: 'Nilai & Sikap',       pages: ['grades', 'catatan-nilai', 'rekap-nilai', 'rekap-absensi', 'sikap-siswa'] },
     { id: 'jurnal',    label: 'Jurnal Mengajar',     pages: ['rekap-jurnal', 'journal'] },
-    { id: 'komortu',   label: 'Komunikasi Ortu',     pages: ['buku-penghubung', 'info-ortu'] },
-    { id: 'belajar',   label: 'Modul & Materi',      pages: ['modul-ajar', 'materi-belajar', 'tugas-siswa'] },
+    { id: 'komortu',   label: 'Komunikasi Ortu',     pages: ['buku-penghubung', 'info-ortu', 'ijin-ortu'] },
+    { id: 'belajar',   label: 'Modul & Materi',      pages: ['modul-ajar', 'perangkat-v4', 'materi-belajar', 'tugas-siswa'], anchor: 'modul-ajar' },
     // Grup Kegiatan Siswa: Amalan Yaumiyah & Bacaan Sholat berdiri sendiri (bukan anggota hub);
     // Absen Religi + Tahfidz dan Ekskul + Pramuka masing-masing satu hub.
     { id: 'amalan',    label: 'Religi & Tahfidz',    pages: ['religi', 'tahfidz-v4'] },
@@ -28,9 +28,13 @@
     { id: 'ujian',     label: 'Ujian',               pages: ['ujian', 'administrasi-ujian'] },
     { id: 'honor',     label: 'Honor',               pages: ['honor', 'honor-slip'] },
     { id: 'kas',       label: 'Kas & Infaq',         pages: ['kas-umum', 'infaq-madrasah'] },
-    { id: 'raport',    label: 'Raport & Dokumen',    pages: ['raport-v4', 'laporan'] },
+    { id: 'raport',    label: 'Raport & Dokumen',    pages: ['raport-v4', 'laporan', 'pengaturan-raport'] },
     { id: 'notif',     label: 'Notifikasi & Tugas',  pages: ['notifications-v4', 'tasks-v4', 'approval-v4', 'saran-kritik'] },
-    { id: 'admin',     label: 'Admin & Ringkasan',   pages: ['admin', 'user-management', 'rekap'] }
+    { id: 'admin',     label: 'Admin & Ringkasan',   pages: ['admin', 'user-management', 'rekap'] },
+    // v8.725: tiga hub baru. 'anchor' = anggota yang dipakai sebagai letak & ikon entri hub di sidebar (bila bukan anggota pertama di DOM).
+    { id: 'jadwalkal', label: 'Jadwal & Kalender',   pages: ['jadwal', 'kalender-akademik'], anchor: 'jadwal' },
+    { id: 'kepala',    label: 'Kepala Madrasah',     pages: ['kpi', 'dokumen-kepala'] },
+    { id: 'sistem',    label: 'Data & Sistem',       pages: ['cek-data', 'setting-jam', 'monitor-petugas'] }
   ];
 
   var menu = document.getElementById('v4SidebarMenu');
@@ -45,7 +49,7 @@
     Array.prototype.forEach.call(c.querySelectorAll('.icon, .badge-dot'), function (x) { x.remove(); });
     return c.textContent.replace(/\s+/g, ' ').trim();
   }
-  function isVisible(el) { return !el.classList.contains('hidden-tab'); }
+  function isVisible(el) { return !el.classList.contains('hidden-tab') && el.style.display !== 'none'; }
   function hasDot(el) { return !!el.querySelector('.badge-dot.show'); }
   function setClass(el, cls, on) { if (el.classList.contains(cls) !== on) el.classList.toggle(cls, on); }
 
@@ -61,6 +65,10 @@
       var first = members.slice().sort(function (a, b) {
         return (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : 1;
       })[0].el;
+      if (cfg.anchor) {
+        var ang = members.filter(function (m) { return m.page === cfg.anchor; })[0];
+        if (ang) first = ang.el;
+      }
 
       var hub = document.createElement('div');
       hub.className = 'menu-item menu-hub notif-badge';
@@ -155,7 +163,7 @@
     if (!relevan || pending) return;
     pending = true;
     requestAnimationFrame(function () { pending = false; sync(); });
-  }).observe(menu, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  }).observe(menu, { subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
 
   sync();
 })();

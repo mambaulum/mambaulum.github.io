@@ -8845,7 +8845,7 @@
         'activities-v4':v4IsTeacher()||v4IsAdmin()||v4IsHead(),'tahfidz-v4':v4IsTeacher()||v4IsAdmin()||v4IsHead(),'ekskul-v4':v4IsTeacher()||v4IsAdmin()||v4IsHead(),'pramuka-v4':v4IsAdmin()||v4IsHead()||v4PramukaMyKelas().length>0,
         'events':v4IsTeacher()||v4IsAdmin()||v4IsHead(),'ujian':v4IsTeacher()||v4IsAdmin()||v4IsHead(),'administrasi-ujian':(typeof aujCanOpenMenu === 'function' ? aujCanOpenMenu() : false),'bacaan-shalat':(typeof bsCanOpenMenu === 'function' ? bsCanOpenMenu() : false),
         'honor':v4IsAdmin()||v4IsHead(),'honor-slip':v4IsTeacher(),'infaq-madrasah':(infaqCanAccess()||isKepsek()),'kas-umum':(typeof kasCanOpenMenu === 'function' ? kasCanOpenMenu() : false),'sikap-siswa':sikapCanAccess(),'buku-penghubung':bukuCanAccess(),'ijin-ortu':(v4IsAdmin()||v4IsHead()||isWaliKelasAssigned()||(typeof ijinOrtuBolehBuka==='function'&&ijinOrtuBolehBuka())),'info-ortu':sikapCanAccess(),'modul-ajar':(v4IsTeacher()||v4IsAdmin()||v4IsHead()),'buku-tamu':(v4IsAdmin()||v4IsHead()),'buku-induk':(v4IsAdmin()||v4IsHead()),'materi-belajar':bukuCanAccess(),'tugas-siswa':bukuCanAccess(),'kalender-akademik':true,'saran-kritik':saranKritikCanAccess(),'angket':(v4IsTeacher()||v4IsAdmin()||v4IsHead()),'approval-v4':v4CanHead(),'raport-v4':v4IsAdmin()||v4IsHead()||isWaliKelasAssigned(),
-        'laporan':v4CanHead(),'surat':v4IsAdmin()||v4IsHead()||isWaliKelasAssigned(),'notifications-v4':true,'tasks-v4':true,'user-management':v4IsAdmin(),'kelola-absen-guru':v4IsAdmin()||v4IsHead(),'admin':v4IsAdmin(),'cek-data':v4IsAdmin(),'profil-sekolah':v4IsAdmin(),'rekap-nilai':v4IsAdmin()||v4IsHead()||isWaliKelasAssigned(),'rekap-absensi':v4IsAdmin()||v4IsHead()||isWaliKelasAssigned(),
+        'laporan':v4CanHead(),'pengaturan-raport':v4IsAdmin(),'surat':v4IsAdmin()||v4IsHead()||isWaliKelasAssigned(),'notifications-v4':true,'tasks-v4':true,'user-management':v4IsAdmin(),'kelola-absen-guru':v4IsAdmin()||v4IsHead(),'admin':v4IsAdmin(),'cek-data':v4IsAdmin(),'profil-sekolah':v4IsAdmin(),'rekap-nilai':v4IsAdmin()||v4IsHead()||isWaliKelasAssigned(),'rekap-absensi':v4IsAdmin()||v4IsHead()||isWaliKelasAssigned(),
         'promotion':v4IsAdmin(),'setting-jam':v4IsAdmin(),'rekap':v4CanHead(),'rekap-jurnal':v4CanHead(),'religi':v4IsTeacher()
       };
       document.querySelectorAll('#v4SidebarMenu .menu-item').forEach(item=>{ const p=item.dataset.page; item.classList.toggle('hidden-tab',menuRules[p]===false); });
@@ -9146,7 +9146,7 @@
     const v4OriginalNavigate=window.navigateTo;
     window.navigateTo=function(page){
       v4OriginalNavigate(page);
-      const titleMap={'profile-v4':'Profil Saya','activities-v4':'Amalan Yaumiyah','tahfidz-v4':'Tahfidz', 'bacaan-shalat':'Bacaan Sholat','ekskul-v4':'Ekstrakurikuler','pramuka-v4':'Pramuka (SKU)','approval-v4':'Approval','notifications-v4':'Notifikasi','tasks-v4':'Task Center','raport-v4':'Raport'};
+      const titleMap={'profile-v4':'Profil Saya','activities-v4':'Amalan Yaumiyah','tahfidz-v4':'Tahfidz', 'bacaan-shalat':'Bacaan Sholat','ekskul-v4':'Ekstrakurikuler','pramuka-v4':'Pramuka (SKU)','approval-v4':'Approval','notifications-v4':'Notifikasi','tasks-v4':'Task Center','raport-v4':'Raport','pengaturan-raport':'Pengaturan Raport'};
       if(titleMap[page]) document.getElementById('pageTitle').innerHTML=titleMap[page];
       if(page==='profile-v4') v4ApplyMode();
       if(page==='activities-v4' && typeof v4RenderActivities==='function') v4RenderActivities();
@@ -9156,7 +9156,7 @@
       if(page==='approval-v4'){ v4RenderApprovals(); v4LoadApprovals(); reloadDataset(['journal','earlyLeave'], v4RenderApprovals); }
       if(page==='notifications-v4') v4RenderNotifications();
       if(page==='tasks-v4') v4RefreshTasks();
-      if(page==='raport-v4') v4PopulateReport();
+      if(page==='raport-v4'||page==='pengaturan-raport') v4PopulateReport();   // pengaturan-raport: tombol Admin dibuat oleh v4PopulateReport -> v4RenderReportPreview
     };
 
     // Ensure newly inserted menu items receive click handlers.
