@@ -1,6 +1,6 @@
 {
-  "appVersion": "v8.719",
-  "disimpan": "2026-12-14T01:10:20.417Z",
+  "appVersion": "v8.721",
+  "disimpan": "2026-12-14T01:50:56.859Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
@@ -9,6 +9,10 @@
     "css/menu-polish.css": {
       "v": "v=46",
       "hash": "d1739414a1d403bf50142af2d1914489994d1a3d"
+    },
+    "css/ui-tambahan.css": {
+      "v": "v=2",
+      "hash": "d8c9d6136f8cac27ebe92df80ac6ec189b8b2a47"
     },
     "css/impersonate.css": {
       "v": "v=3",
@@ -63,8 +67,8 @@
       "hash": "5e88bdbcedde88a3a747e92ecfd64c204ac4d92c"
     },
     "js/app.js": {
-      "v": "v=192",
-      "hash": "9c22257e0ee4bcca313b31a68c97c14044b71903"
+      "v": "v=193",
+      "hash": "6d02a08298a875af846c71c4f795519328fbc9c5"
     },
     "js/kalender-jawa.js": {
       "v": "v=4",
@@ -131,8 +135,8 @@
       "hash": "99afc18e90ad4a35aca60ef3786cddf99055bc66"
     },
     "js/rekap-nilai.js": {
-      "v": "v=8",
-      "hash": "81d3ef94985b8a826c6b60b3a8208330fee1c8ef"
+      "v": "v=9",
+      "hash": "2736ca5537471005c36564a5ff047ff34c60ebd3"
     },
     "js/rekap-absensi-kelas.js": {
       "v": "v=2",
@@ -239,8 +243,8 @@
       "hash": "5e5aa986cce4c7674c8f9140f544e47b64a94853"
     },
     "js/rekap-jurnal.js": {
-      "v": "v=1",
-      "hash": "07ceda334e272a630ce6c34912582630af6001d2"
+      "v": "v=2",
+      "hash": "8d587fda06e471df8a56554c4007b134555a2121"
     },
     "js/dashboard-sikap.js": {
       "v": "v=6",
