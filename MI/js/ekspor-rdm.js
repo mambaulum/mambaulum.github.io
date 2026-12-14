@@ -223,8 +223,8 @@
         if (n === null) { kosong++; return; }
         tulisAngka(XLSX, u, h.baris.r, lay.nilai, n); terisi++;
       });
-      if (!teks(ws['B2'])) u.B2 = Number(String(nm).replace(/\D+/g, ''));   // sel Nama = nomor TP/LM (1, 2, 3, …), seperti isi "TP/LM Ke" di RDM
-      if (kktp > 0 && kktp <= 100) u.B5 = Number(kktp);   // KKTP (nilai batas ketercapaian); kosong membuat RDM menolak berkas
+      if (!teks(ws['B2'])) u.B2 = 'NH ' + String(nm).replace(/\D+/g, '');   // sel Nama = "NH 1", "NH 2", …
+      if (kktp > 0 && kktp <= 100) { u.C5 = Number(kktp); u.B5 = Number(kktp); }   // C5 = sel KKTP yang terlihat & tidak terkunci di template; B5 (tersembunyi) ikut diisi seperti di berkas Export   // KKTP (nilai batas ketercapaian); kosong membuat RDM menolak berkas
       if (lm[i].materi) u.B3 = String(lm[i].materi);
       lap.lm.push({ no: no, lembar: nm, label: labelTemplate(XLSX, ws), cocok: cm.hasil.length, totalBaris: cm.hasil.length + cm.tanpaCocok.length, terisi: terisi, kosong: kosong, tanpaCocok: cm.tanpaCocok, lewatNama: cm.lewatNama, tidakAdaDiTemplate: cm.tidakAdaDiTemplate });
     }
