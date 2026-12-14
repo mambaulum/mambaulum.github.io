@@ -30,6 +30,7 @@
     }
     function populateJadwalGuruFilter() {
       const select = document.getElementById('jadwalGuruFilter');
+      const pilihanSebelumnya = select.value;
       select.innerHTML = '<option value="">Semua Guru</option>';
       const seen = new Map(); // value (guruKey/nama) -> nama tampilan
       allJadwal.forEach(j => { if (!j.guru) return; const val = jadwalGuruVal(j); if (!seen.has(val)) seen.set(val, j.guru); });
@@ -40,18 +41,37 @@
         const label = hitung[nama] > 1 ? `${nama} (ID …${String(val).slice(-4)})` : nama;
         select.innerHTML += `<option value="${escapeHtml(val)}">${escapeHtml(label)}</option>`;
       });
+      if (pilihanSebelumnya && Array.prototype.some.call(select.options, o => o.value === pilihanSebelumnya)) select.value = pilihanSebelumnya;
+      jadwalDefaultAkun();
     }
+    // Tampilan lama (Harian / Mingguan / Per Mapel) sudah tidak dipakai: semua pemanggil (app.js memanggil setJadwalView('harian')
+    // tiap halaman Jadwal dibuka) diarahkan ke tampilan Kalender. Fungsi render lama masih ada di berkas ini tetapi tidak terjangkau.
+    var _jadwalPerluDefault = false;
     function setJadwalView(view) {
-      jadwalView = view;
-      [['btnViewHarian', 'harian'], ['btnViewMingguan', 'mingguan'], ['btnViewPerMapel', 'permapel'], ['btnViewKalender', 'kalender']].forEach(function (p) {
-        const b = document.getElementById(p[0]); if (!b) return;
-        const aktif = view === p[1];
-        b.style.background = aktif ? '#2563eb' : '#e5e7eb';
-        if (aktif) { b.style.color = 'white'; b.classList.remove('text-strong'); } else { b.style.color = ''; b.classList.add('text-strong'); }
-      });
+      jadwalView = 'kalender';
+      _jadwalPerluDefault = true;   // default filter mengikuti akun diterapkan begitu data jadwal selesai dimuat (lihat populateJadwalGuruFilter)
       renderJadwal();
-      // Tampilan Kalender memakai libur/agenda dari Kalender Akademik (dimuat malas) -> gambar ulang sesudah termuat.
-      if (view === 'kalender' && typeof ensureLazyDatasets === 'function') ensureLazyDatasets(['kalenderAkademik'], function () { if (jadwalView === 'kalender') renderJadwal(); });
+      // Libur/agenda diambil dari Kalender Akademik (dimuat malas) -> gambar ulang sesudah termuat.
+      if (typeof ensureLazyDatasets === 'function') ensureLazyDatasets(['kalenderAkademik'], function () { renderJadwal(); });
+    }
+    if (typeof jadwalView !== 'undefined') jadwalView = 'kalender';
+    // Default filter menurut akun: Admin & Kepala Madrasah = kelas pertama (tetap, agar ➕ bisa dipakai); Wali Kelas = kelas walinya;
+    // guru biasa = "Jadwal Saya" (Semua Kelas + dirinya); guru tanpa jadwal = kelas pertamanya.
+    function jadwalDefaultAkun() {
+      if (!_jadwalPerluDefault) return;
+      _jadwalPerluDefault = false;
+      try {
+        if (typeof currentUser === 'undefined' || !currentUser || isAdmin() || isKepsek()) return;
+        const kelasSel = document.getElementById('jadwalKelasFilter'), guruSel = document.getElementById('jadwalGuruFilter');
+        if (!kelasSel || !guruSel) return;
+        jadwalPastikanOpsiSemua();
+        const adaKelas = v => Array.prototype.some.call(kelasSel.options, o => o.value === v);
+        if (currentUser.waliKelasOf && adaKelas(currentUser.waliKelasOf)) { kelasSel.value = currentUser.waliKelasOf; guruSel.value = ''; return; }
+        const opsi = Array.prototype.slice.call(guruSel.options).filter(o => o.value);
+        const saya = opsi.find(o => currentUser.key && o.value === currentUser.key) || opsi.find(o => typeof samaNamaGuru === 'function' && samaNamaGuru(o.textContent.replace(/ \(ID …[^)]*\)$/, ''), currentUser.name));
+        if (saya) { kelasSel.value = JADWAL_SEMUA; guruSel.value = saya.value; return; }
+        const k = (currentUser.kelas || []).find(adaKelas); if (k) kelasSel.value = k;
+      } catch (e) { console.warn('[SI MAMBA] default jadwal per akun gagal:', e); }
     }
     // Warna penanda per mata pelajaran (pastel + teks gelap, jadi terbaca di mode terang & gelap).
     // Mapel yang sama SELALU berwarna sama di semua tampilan Jadwal.
@@ -107,6 +127,7 @@
       jadwalPastikanOpsiSemua();
 
       document.getElementById('btnTambahJadwal').style.display = isAdminUser ? 'inline-flex' : 'none';
+      { const bs = document.getElementById('btnSalinJadwal'); if (bs) bs.style.display = isAdminUser ? 'inline-flex' : 'none'; }
 
       if (jadwalView === 'kalender') { renderJadwalKalender(kelas, filterGuru); return; }
       if (kelas === JADWAL_SEMUA) { renderJadwalSemuaKelas(hari, filterGuru); return; }
@@ -369,11 +390,181 @@
           <div class="jk-head">${kepala}</div>
           <div class="jk-body">${badan}</div>
         </div>
-      </div>`;
+      </div>${jadwalRingkasanHtml(kelas, filterGuru, semua)}`;
+    }
+
+    // ============================================================
+    // v8.730 -- PENYUSUNAN JADWAL: pop-up, tandai guru sibuk, Simpan & lanjut, Salin jadwal, ringkasan jam per mapel
+    // ============================================================
+    // Jam kosong berikutnya (1..8) pada kelas+hari, setelah jam `sesudah` ikut dianggap terisi (data baru belum termuat ulang).
+    function jadwalJamKosongBerikut(kelas, hari, sesudah) {
+      for (let n = 1; n <= 8; n++) { if (n !== sesudah && !allJadwal.some(j => j.kelas === kelas && j.hari === hari && j.jam === n)) return n; }
+      return 0;
+    }
+    // Pasangan guru kembar dihitung sama seperti pemeriksaan bentrok di simpanJadwal (guruKey; fallback nama untuk data lama).
+    function jadwalGuruSama(c, j) {
+      return c.guruKey ? (j.guruKey === c.guruKey || (!j.guruKey && samaNamaGuru(j.guru, c.guru))) : (!j.guruKey && samaNamaGuru(j.guru, c.guru));
+    }
+    // Di dropdown Guru form: guru yang SUDAH mengajar di kelas lain pada hari & jam yang sama dinonaktifkan dan diberi keterangan,
+    // sehingga bentrok terlihat sebelum Simpan (simpanJadwal tetap menolak bentrok sebagai pagar terakhir).
+    function jadwalTandaiGuruSibuk() {
+      const sel = document.getElementById('jadwalFormGuru'); if (!sel) return;
+      const v = id => { const e = document.getElementById(id); return e ? e.value : ''; };
+      const kelas = v('jadwalFormKelas'), hari = v('jadwalFormHari'), jam = parseInt(v('jadwalFormJam'), 10), key = v('editJadwalKey');
+      Array.prototype.forEach.call(sel.options, o => {
+        if (!o.value) return;
+        const nama = o.dataset.nama || o.value;
+        const sibuk = allJadwal.find(j => j.hari === hari && j.jam === jam && j.key !== key && j.kelas !== kelas && (j.guruKey === o.value || (!j.guruKey && samaNamaGuru(j.guru, nama))));
+        o.disabled = !!sibuk;
+        o.textContent = sibuk ? `🔒 ${nama} — mengajar ${sibuk.kelas}` : nama;
+      });
+      if (sel.selectedIndex > 0 && sel.options[sel.selectedIndex].disabled) sel.value = '';
+    }
+
+    // ----- SALIN JADWAL -----
+    var _jadwalSalinTerakhir = null;   // { keys: [...] } -- hanya di memori, untuk tombol Urungkan selama halaman belum ditutup
+    function bukaSalinJadwal() {
+      if (!isAdmin()) return toast('Hanya Admin!', true);
+      const kl = jadwalDaftarKelas(), kf = document.getElementById('jadwalKelasFilter').value;
+      const tujuan = kf === JADWAL_SEMUA ? (kl[0] || '') : kf;
+      const hariAwal = JK_HARI.indexOf(document.getElementById('jadwalHariFilter').value) >= 0 ? document.getElementById('jadwalHariFilter').value : 'Senin';
+      const optKelas = (pilih) => kl.map(k => `<option value="${escapeHtml(k)}"${k === pilih ? ' selected' : ''}>${escapeHtml(k)}</option>`).join('');
+      const optHari = (pilih) => JK_HARI.map(x => `<option value="${x}"${x === pilih ? ' selected' : ''}>${x}</option>`).join('');
+      const sumberAwal = kl.find(k => k !== tujuan) || '';
+      document.getElementById('jadwalSalinIsi').innerHTML = `
+        <div style="margin-bottom:12px;"><label class="label">Jenis salinan</label><select id="jadwalSalinJenis" class="field" onchange="jadwalSalinGanti()"><option value="hari">Salin satu hari ke hari lain (dalam satu kelas)</option><option value="kelas">Salin jadwal dari kelas lain</option></select></div>
+        <div style="margin-bottom:12px;"><label class="label" id="jadwalSalinLblTujuan">Kelas</label><select id="jadwalSalinTujuan" class="field" onchange="jadwalSalinHitung()">${optKelas(tujuan)}</select></div>
+        <div id="jadwalSalinBlokHari">
+          <div style="margin-bottom:12px;"><label class="label">Salin dari hari</label><select id="jadwalSalinDari" class="field" onchange="jadwalSalinHitung()">${optHari(hariAwal)}</select></div>
+          <div style="margin-bottom:12px;"><label class="label">Ke hari (boleh lebih dari satu)</label><div>${JK_HARI.map(x => `<label style="display:inline-flex;align-items:center;gap:4px;margin:0 12px 6px 0;font-size:13px;"><input type="checkbox" class="jadwalSalinKe" value="${x}" onchange="jadwalSalinHitung()"> ${x}</label>`).join('')}</div></div>
+        </div>
+        <div id="jadwalSalinBlokKelas" style="display:none;">
+          <div style="margin-bottom:12px;"><label class="label">Salin dari kelas</label><select id="jadwalSalinDariKelas" class="field" onchange="jadwalSalinHitung()">${optKelas(sumberAwal)}</select></div>
+          <div style="margin-bottom:12px;"><label class="label">Hari yang disalin</label><select id="jadwalSalinHariKelas" class="field" onchange="jadwalSalinHitung()"><option value="*">Semua hari</option>${optHari('')}</select></div>
+        </div>
+        <div id="jadwalSalinHasil" style="font-size:13px;line-height:1.5;"></div>`;
+      document.getElementById('jadwalSalinContainer').classList.add('show');
+      jadwalSalinGanti();
+    }
+    function tutupSalinJadwal() { document.getElementById('jadwalSalinContainer').classList.remove('show'); }
+    function jadwalSalinGanti() {
+      const jenis = document.getElementById('jadwalSalinJenis').value;
+      document.getElementById('jadwalSalinBlokHari').style.display = jenis === 'hari' ? '' : 'none';
+      document.getElementById('jadwalSalinBlokKelas').style.display = jenis === 'kelas' ? '' : 'none';
+      document.getElementById('jadwalSalinLblTujuan').textContent = jenis === 'hari' ? 'Kelas' : 'Salin KE kelas';
+      jadwalSalinHitung();
+    }
+    // Rencana salinan: hanya slot kosong yang diisi; slot yang gurunya sudah mengajar di kelas lain pada jam itu dilewati.
+    function jadwalSalinRencana() {
+      const v = id => { const e = document.getElementById(id); return e ? e.value : ''; };
+      const jenis = v('jadwalSalinJenis'), T = v('jadwalSalinTujuan');
+      let sumber = [];
+      if (jenis === 'hari') {
+        const dari = v('jadwalSalinDari');
+        const ke = Array.prototype.map.call(document.querySelectorAll('.jadwalSalinKe:checked'), x => x.value).filter(x => x !== dari);
+        allJadwal.filter(j => j.kelas === T && j.hari === dari).forEach(j => ke.forEach(x => sumber.push({ kelas: T, hari: x, jam: j.jam, mapel: j.mapel, guru: j.guru, guruKey: j.guruKey || null })));
+      } else {
+        const S = v('jadwalSalinDariKelas'), hs = v('jadwalSalinHariKelas');
+        if (S && S !== T) allJadwal.filter(j => j.kelas === S && (hs === '*' || j.hari === hs)).forEach(j => sumber.push({ kelas: T, hari: j.hari, jam: j.jam, mapel: j.mapel, guru: j.guru, guruKey: j.guruKey || null }));
+      }
+      const tambah = [], terisi = [], bentrok = [];
+      sumber.forEach(c => {
+        if (allJadwal.some(j => j.kelas === c.kelas && j.hari === c.hari && j.jam === c.jam)) { terisi.push(c); return; }
+        const b = allJadwal.find(j => j.hari === c.hari && j.jam === c.jam && j.kelas !== c.kelas && jadwalGuruSama(c, j));
+        if (b) { bentrok.push({ c: c, b: b }); return; }
+        tambah.push(c);
+      });
+      return { tambah: tambah, terisi: terisi, bentrok: bentrok, jumlahSumber: sumber.length };
+    }
+    function jadwalSalinHitung() {
+      const box = document.getElementById('jadwalSalinHasil'), btn = document.getElementById('btnSalinJalankan'), und = document.getElementById('btnSalinUrungkan');
+      if (!box) return;
+      const r = jadwalSalinRencana();
+      let html;
+      if (!r.jumlahSumber) html = '<span class="text-muted">Belum ada jadwal sumber. Pilih hari tujuan / kelas sumber yang sudah punya jadwal.</span>';
+      else {
+        html = `<div>✅ <b>${r.tambah.length}</b> jadwal akan ditambahkan.</div>`;
+        if (r.terisi.length) html += `<div>⏭️ ${r.terisi.length} dilewati karena slot sudah terisi (tidak ditimpa).</div>`;
+        if (r.bentrok.length) {
+          html += `<div>⚠️ ${r.bentrok.length} dilewati karena gurunya sudah mengajar di kelas lain pada jam yang sama:</div><ul style="margin:4px 0 0 18px;padding:0;font-size:12px;">` +
+            r.bentrok.slice(0, 6).map(x => `<li>${escapeHtml(x.c.hari)} jam ${x.c.jam} ${escapeHtml(x.c.mapel || '')} — ${escapeHtml(x.c.guru || '')} sedang di ${escapeHtml(x.b.kelas)}</li>`).join('') +
+            (r.bentrok.length > 6 ? `<li>… dan ${r.bentrok.length - 6} lainnya</li>` : '') + '</ul>';
+        }
+      }
+      box.innerHTML = html;
+      if (btn) { btn.disabled = !r.tambah.length; btn.textContent = r.tambah.length ? `📋 Salin ${r.tambah.length} jadwal` : '📋 Salin'; }
+      if (und) { und.style.display = _jadwalSalinTerakhir ? '' : 'none'; if (_jadwalSalinTerakhir) und.textContent = `↩️ Urungkan salinan terakhir (${_jadwalSalinTerakhir.keys.length})`; }
+    }
+    function jadwalSalinJalankan() {
+      if (!isAdmin()) return toast('Hanya Admin!', true);
+      if (isBusy('salinJadwal')) return toast('Sedang menyalin...', false, 1500);
+      const r = jadwalSalinRencana();
+      if (!r.tambah.length) return toast('Tidak ada jadwal yang bisa disalin.', true);
+      const btn = document.getElementById('btnSalinJalankan'), up = {}, keys = [], now = new Date().toISOString();
+      r.tambah.forEach(c => { const k = db.ref('jadwal').push().key; keys.push(k); up[k] = { kelas: c.kelas, hari: c.hari, jam: c.jam, mapel: c.mapel, guru: c.guru, guruKey: c.guruKey || null, updatedAt: now }; });
+      setBusy('salinJadwal', btn);
+      db.ref('jadwal').update(up, err => {
+        clearBusy('salinJadwal', btn);
+        if (err) return toast('Gagal: ' + err.message, true);
+        _jadwalSalinTerakhir = { keys: keys };
+        toast(`✅ ${keys.length} jadwal disalin.`);
+        addLog('salin_jadwal', `${keys.length} jadwal disalin ke ${r.tambah[0].kelas}`);
+        tutupSalinJadwal(); loadJadwal();
+      });
+    }
+    function jadwalSalinUrungkan() {
+      if (!isAdmin()) return toast('Hanya Admin!', true);
+      if (!_jadwalSalinTerakhir || !_jadwalSalinTerakhir.keys.length) return toast('Tidak ada salinan yang bisa diurungkan.', true);
+      if (isBusy('salinJadwal')) return toast('Sedang diproses...', false, 1500);
+      if (!doubleConfirm(`Hapus ${_jadwalSalinTerakhir.keys.length} jadwal hasil salinan terakhir?`)) return;
+      const up = {}; _jadwalSalinTerakhir.keys.forEach(k => { up[k] = null; });
+      const btn = document.getElementById('btnSalinUrungkan');
+      setBusy('salinJadwal', btn);
+      db.ref('jadwal').update(up, err => {
+        clearBusy('salinJadwal', btn);
+        if (err) return toast('Gagal: ' + err.message, true);
+        addLog('urungkan_salin_jadwal', `${_jadwalSalinTerakhir.keys.length} jadwal dihapus`);
+        toast(`↩️ ${_jadwalSalinTerakhir.keys.length} jadwal salinan dihapus.`);
+        _jadwalSalinTerakhir = null; tutupSalinJadwal(); loadJadwal();
+      });
+    }
+    // Tutup pop-up lewat klik latar atau tombol Esc.
+    document.addEventListener('click', function (e) {
+      const id = e.target && e.target.id;
+      if (id === 'jadwalFormContainer') batalJadwal();
+      else if (id === 'jadwalSalinContainer') tutupSalinJadwal();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      const f = document.getElementById('jadwalFormContainer'), sl = document.getElementById('jadwalSalinContainer');
+      if (f && f.classList.contains('show')) batalJadwal();
+      if (sl && sl.classList.contains('show')) tutupSalinJadwal();
+    });
+
+    // ----- RINGKASAN JAM PER MAPEL (di bawah Kalender; pengganti tampilan "Per Mapel") -----
+    // Satu kelas: jam/minggu tiap mapel. Semua Kelas + satu guru: beban mengajar guru itu per kelas & mapel. Semua Kelas tanpa guru: tidak ditampilkan.
+    function jadwalRingkasanHtml(kelas, filterGuru, semua) {
+      if (semua && !filterGuru) return '';
+      const daftar = allJadwal.filter(j => (semua || j.kelas === kelas) && (!filterGuru || jadwalGuruVal(j) === filterGuru));
+      if (!daftar.length) return '';
+      const kl = jadwalDaftarKelas(), urutK = k => { const i = kl.indexOf(k); return i < 0 ? 999 : i; };
+      const grup = new Map();
+      daftar.forEach(j => { const gk = (semua ? j.kelas || '-' : '') + '\u0001' + (j.mapel || '-'); if (!grup.has(gk)) grup.set(gk, { kelas: j.kelas || '-', mapel: j.mapel || '-', items: [] }); grup.get(gk).items.push(j); });
+      const baris = [...grup.values()].sort((a, b) => (semua ? urutK(a.kelas) - urutK(b.kelas) : 0) || COLLATOR_ID.compare(a.mapel, b.mapel));
+      let rows = '';
+      baris.forEach(g => {
+        const [bg, fg] = warnaMapel(g.mapel);
+        const guruUnik = [...new Set(g.items.map(j => j.guru || '-'))];
+        const hari = JK_HARI.map((hn, i) => { const jm = g.items.filter(j => j.hari === hn).map(j => j.jam).filter(Boolean).sort((x, y) => x - y); return jm.length ? `<span class="jr-hari"><b>${JK_HARI_PENDEK[i]}</b> ${jm.join(', ')}</span>` : ''; }).join('');
+        rows += `<tr>${semua ? `<td>${escapeHtml(g.kelas)}</td>` : ''}<td><span class="jr-mapel" style="background:${bg};color:${fg};">${escapeHtml(g.mapel)}</span></td>${filterGuru ? '' : `<td>${guruUnik.map(x => escapeHtml(x)).join('<br>')}</td>`}<td class="jr-jam">${g.items.length}</td><td>${hari}</td></tr>`;
+      });
+      const judul = semua ? '📊 Beban mengajar sepekan' : '📊 Jam per mata pelajaran';
+      return `<details class="jr" open><summary>${judul} — <b>${daftar.length}</b> jam/minggu</summary><div class="jr-scroll"><table class="jr-tbl"><thead><tr>${semua ? '<th>Kelas</th>' : ''}<th>Mata Pelajaran</th>${filterGuru ? '' : '<th>Guru</th>'}<th class="jr-jam">Jam/minggu</th><th>Hari &amp; jam ke-</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
     }
     function tambahJadwalCepat(kelas, hari, jam) {
       if (!isAdmin()) return toast('Hanya Admin!', true);
-      document.getElementById('jadwalFormContainer').style.display = 'block';
+      document.getElementById('jadwalFormContainer').classList.add('show');
+      jadwalTombolHapus(false);
       document.getElementById('jadwalFormTitle').textContent = '➕ Tambah Jadwal';
       document.getElementById('editJadwalKey').value = '';
       document.getElementById('jadwalFormKelas').value = kelas;
@@ -381,7 +572,7 @@
       document.getElementById('jadwalFormJam').value = jam;
       document.getElementById('jadwalFormMapel').value = '';
       document.getElementById('jadwalFormGuru').value = '';
-      document.getElementById('jadwalFormContainer').scrollIntoView({ behavior: 'smooth' });
+      jadwalTandaiGuruSibuk();
     }
     function loadJadwal() {
       db.ref('jadwal').once('value', snap => {
@@ -404,13 +595,17 @@
       // Sekarang value = KEY unik guru (g.key), nama cuma jadi label tampilan. Guru tanpa key
       // (data lama) tetap fallback ke nama supaya tidak hilang dari daftar.
       const select = document.getElementById('jadwalFormGuru');
+      const pilihanLama = select.value;
       select.innerHTML = '<option value="">-- Pilih Guru --</option>';
       allGuru.sort((a,b) => COLLATOR_ID.compare(a.name, b.name));
       allGuru.forEach(g => { const val = g.key || g.name; select.innerHTML += `<option value="${escapeHtml(val)}" data-nama="${escapeHtml(g.name)}">${escapeHtml(g.name)}</option>`; });
+      if (pilihanLama && Array.prototype.some.call(select.options, o => o.value === pilihanLama)) select.value = pilihanLama;
+      jadwalTandaiGuruSibuk();
     }
     function showTambahJadwal() {
       if (!isAdmin()) return toast('Hanya Admin!', true);
-      document.getElementById('jadwalFormContainer').style.display = 'block';
+      document.getElementById('jadwalFormContainer').classList.add('show');
+      jadwalTombolHapus(false);
       document.getElementById('jadwalFormTitle').textContent = '➕ Tambah Jadwal';
       document.getElementById('editJadwalKey').value = '';
       { const kf = document.getElementById('jadwalKelasFilter').value; document.getElementById('jadwalFormKelas').value = kf === JADWAL_SEMUA ? (jadwalDaftarKelas()[0] || '') : kf; }
@@ -418,9 +613,9 @@
       document.getElementById('jadwalFormJam').value = '1';
       document.getElementById('jadwalFormMapel').value = '';
       document.getElementById('jadwalFormGuru').value = '';
-      document.getElementById('jadwalFormContainer').scrollIntoView({ behavior: 'smooth' });
+      jadwalTandaiGuruSibuk();
     }
-    function simpanJadwal() {
+    function simpanJadwal(lanjut) {
       if (!isAdmin()) return toast('Hanya Admin!', true);
       if (isBusy('simpanJadwal')) return toast('Sedang menyimpan...', false, 1500);
       const key = document.getElementById('editJadwalKey').value, kelas = document.getElementById('jadwalFormKelas').value, hari = document.getElementById('jadwalFormHari').value, jam = parseInt(document.getElementById('jadwalFormJam').value), mapel = document.getElementById('jadwalFormMapel').value;
@@ -446,12 +641,12 @@
       if (bentrokGuru) return toast(`⚠️ ${guru} sudah dijadwalkan mengajar ${bentrokGuru.kelas} pada ${hari} jam ke-${jam}! Satu guru tidak bisa mengajar 2 kelas di jam yang sama.`, true);
       const data = { kelas, hari, jam, mapel, guru, guruKey: guruKey || null, updatedAt: new Date().toISOString() };
       const ref = key ? db.ref('jadwal/' + key) : db.ref('jadwal').push();
-      const btnSimpanJadwal = document.getElementById('btnSimpanJadwal');
+      const btnSimpanJadwal = document.getElementById(lanjut === true ? 'btnSimpanLanjutJadwal' : 'btnSimpanJadwal');
       setBusy('simpanJadwal', btnSimpanJadwal);
       ref.set(data, err => {
         clearBusy('simpanJadwal', btnSimpanJadwal);
         if (err) toast('Gagal: '+err.message, true);
-        else { toast('✅ Jadwal tersimpan!'); addLog('simpan_jadwal', `${kelas} - ${hari} - Jam ${jam} - ${mapel}`); batalJadwal(); loadJadwal(); }
+        else { toast('✅ Jadwal tersimpan!'); addLog('simpan_jadwal', `${kelas} - ${hari} - Jam ${jam} - ${mapel}`); const jamLanjut = (lanjut === true && !key) ? jadwalJamKosongBerikut(kelas, hari, jam) : 0; batalJadwal(); loadJadwal(); if (jamLanjut) tambahJadwalCepat(kelas, hari, jamLanjut); }
       });
     }
     function editJadwal(key) {
@@ -459,22 +654,26 @@
       const j = allJadwal.find(item => item.key === key);
       if (!j) return toast('Jadwal tidak ditemukan!', true);
       document.getElementById('editJadwalKey').value = key;
-      document.getElementById('jadwalFormContainer').style.display = 'block';
+      document.getElementById('jadwalFormContainer').classList.add('show');
       document.getElementById('jadwalFormTitle').textContent = '✏️ Edit Jadwal';
+      jadwalTombolHapus(true);
       document.getElementById('jadwalFormKelas').value = j.kelas;
       document.getElementById('jadwalFormHari').value = j.hari;
       document.getElementById('jadwalFormJam').value = j.jam || 1;
       document.getElementById('jadwalFormMapel').value = j.mapel || '';
       document.getElementById('jadwalFormGuru').value = j.guruKey || j.guru || '';
-      document.getElementById('jadwalFormContainer').scrollIntoView({ behavior: 'smooth' });
+      jadwalTandaiGuruSibuk();
     }
-    function batalJadwal() { document.getElementById('jadwalFormContainer').style.display = 'none'; document.getElementById('editJadwalKey').value = ''; }
+    function batalJadwal() { document.getElementById('jadwalFormContainer').classList.remove('show'); document.getElementById('editJadwalKey').value = ''; jadwalTombolHapus(false); }
+    function jadwalTombolHapus(tampil) { const b = document.getElementById('btnHapusJadwalForm'); if (b) b.style.display = tampil ? '' : 'none'; const l = document.getElementById('btnSimpanLanjutJadwal'); if (l) l.style.display = tampil ? 'none' : ''; }
+    // Hapus dari form Edit (tampilan tabel yang punya tombol 🗑️ sudah dihapus). Konfirmasi ganda & log tetap lewat hapusJadwal().
+    function hapusJadwalDariForm() { const k = document.getElementById('editJadwalKey').value; if (k) hapusJadwal(k); }
     function hapusJadwal(key) {
       if (!isAdmin()) return toast('Hanya Admin!', true);
       if (!doubleConfirm('Hapus jadwal ini?')) return;
       db.ref('jadwal/' + key).remove(err => {
         if (err) toast('Gagal: '+err.message, true);
-        else { toast('✅ Jadwal dihapus.'); addLog('hapus_jadwal', 'Jadwal dihapus'); loadJadwal(); }
+        else { toast('✅ Jadwal dihapus.'); addLog('hapus_jadwal', 'Jadwal dihapus'); batalJadwal(); loadJadwal(); }
       });
     }
     function exportJadwalPDF() {

@@ -54,7 +54,7 @@
   <link rel="stylesheet" href="css/styles.css?v=23">
   <!-- Lapisan tampilan tambahan (kartu, topbar, tab, tombol). WAJIB setelah styles.css. -->
   <link rel="stylesheet" href="css/menu-polish.css?v=46">
-  <link rel="stylesheet" href="css/ui-tambahan.css?v=7">
+  <link rel="stylesheet" href="css/ui-tambahan.css?v=8">
   <link rel="stylesheet" href="css/impersonate.css?v=3">
   <!-- [PATCH JARINGAN LEMAH] Google Fonts dimuat NON-blocking (media="print" lalu diganti "all" saat selesai).
        Sebelumnya <link rel="stylesheet"> ini RENDER-BLOCKING: di sinyal lemah, layar tetap kosong sampai CSS font
@@ -137,7 +137,7 @@
   <!-- Hasil pecahan app.js tahap 2 (Materi & Tugas, Kelola Absen Guru + Koreksi Honor Sholat, Jadwal Pelajaran, Rekap/Laporan PDF). WAJIB sesudah app.js, sebelum skrip lain. -->
   <script defer src="js/materi-tugas.js?v=1"></script>
   <script defer src="js/kelola-absen-guru.js?v=7"></script>
-  <script defer src="js/jadwal.js?v=10"></script>
+  <script defer src="js/jadwal.js?v=12"></script>
   <script defer src="js/cek-data.js?v=8"></script>   <!-- Cek Data (Admin): guru ganda, jadwal tanpa guruKey, dampak ke honor; sesudah app.js & jadwal.js -->
   <script defer src="js/laporan-rekap.js?v=7"></script>
   <!-- Hasil pecahan app.js tahap 3 (Honor Guru + PDF Rekap Honor). WAJIB sesudah app.js, sebelum skrip lain. -->
@@ -1823,36 +1823,42 @@
       <div id="page-jadwal" class="page-content hidden">
         <div class="card">
           <h3>Jadwal Pelajaran</h3>
-          <p>Atur dan lihat jadwal pelajaran per kelas atau per guru. <span style="color:#dc2626;font-weight:600;">* Hanya Admin yang bisa mengubah.</span> <span style="color:#2563eb;font-weight:600;">💡 Filter guru & tampilan mingguan tersedia.</span></p>
+          <p>Atur dan lihat jadwal pelajaran per kelas atau per guru. <span style="color:#dc2626;font-weight:600;">* Hanya Admin yang bisa mengubah.</span> <span style="color:#2563eb;font-weight:600;">💡 Geser minggu dengan tombol ← →; filter guru tersedia.</span></p>
           <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px;align-items:end;">
             <div style="flex:1;min-width:130px;"><label class="label">Pilih Kelas</label><select id="jadwalKelasFilter" class="field" onchange="renderJadwal()"></select></div>
-            <div style="flex:1;min-width:130px;"><label class="label">Hari</label><select id="jadwalHariFilter" class="field" onchange="renderJadwal()"><option value="Senin">Senin</option><option value="Selasa">Selasa</option><option value="Rabu">Rabu</option><option value="Kamis">Kamis</option><option value="Jumat">Jumat</option><option value="Sabtu">Sabtu</option></select></div>
+            <div style="display:none;"><label class="label">Hari</label><select id="jadwalHariFilter" class="field" onchange="renderJadwal()"><option value="Senin">Senin</option><option value="Selasa">Selasa</option><option value="Rabu">Rabu</option><option value="Kamis">Kamis</option><option value="Jumat">Jumat</option><option value="Sabtu">Sabtu</option></select></div>
             <div style="flex:1;min-width:150px;"><label class="label">Filter Guru</label><select id="jadwalGuruFilter" class="field" onchange="renderJadwal()"><option value="">Semua Guru</option></select></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn btn-soft" onclick="setJadwalView('harian')" id="btnViewHarian" style="padding:6px 12px;font-size:12px;background:#2563eb;color:white;">🔄 Harian</button>
-              <button class="btn btn-soft" onclick="setJadwalView('mingguan')" id="btnViewMingguan" style="padding:6px 12px;font-size:12px;">📅 Mingguan</button>
-              <button class="btn btn-soft" onclick="setJadwalView('permapel')" id="btnViewPerMapel" style="padding:6px 12px;font-size:12px;">📚 Per Mapel</button>
-              <button class="btn btn-soft" onclick="setJadwalView('kalender')" id="btnViewKalender" style="padding:6px 12px;font-size:12px;">🗓️ Kalender</button>
               <button class="btn btn-primary" onclick="showTambahJadwal()" id="btnTambahJadwal" style="display:none;">➕ Tambah</button>
+              <button class="btn btn-soft" onclick="bukaSalinJadwal()" id="btnSalinJadwal" style="display:none;">📋 Salin</button>
               <button class="btn btn-success" onclick="exportJadwalPDF()">📥 Export PDF</button>
             </div>
           </div>
           <div id="jadwalContainer" style="overflow-x:auto;"><div id="jadwalTableWrapper"></div></div>
           <div id="jadwalPagination" class="pagination"></div>
-          <div id="jadwalFormContainer" style="display:none;margin-top:20px;padding:16px;background:#f8fafc;border-radius:12px;border:1px solid #e5e7eb;">
+          <div id="jadwalFormContainer" class="modal-overlay"><div class="modal-box">
             <h4 id="jadwalFormTitle" style="font-weight:700;margin-bottom:12px;">➕ Tambah Jadwal</h4>
             <input type="hidden" id="editJadwalKey">
             <div class="grid-2" style="margin-bottom:12px;">
-              <div><label class="label">Kelas</label><select id="jadwalFormKelas" class="field"></select></div>
-              <div><label class="label">Hari</label><select id="jadwalFormHari" class="field"><option value="Senin">Senin</option><option value="Selasa">Selasa</option><option value="Rabu">Rabu</option><option value="Kamis">Kamis</option><option value="Jumat">Jumat</option><option value="Sabtu">Sabtu</option></select></div>
+              <div><label class="label">Kelas</label><select id="jadwalFormKelas" class="field" onchange="jadwalTandaiGuruSibuk()"></select></div>
+              <div><label class="label">Hari</label><select id="jadwalFormHari" class="field" onchange="jadwalTandaiGuruSibuk()"><option value="Senin">Senin</option><option value="Selasa">Selasa</option><option value="Rabu">Rabu</option><option value="Kamis">Kamis</option><option value="Jumat">Jumat</option><option value="Sabtu">Sabtu</option></select></div>
             </div>
             <div class="grid-3" style="margin-bottom:12px;">
-              <div><label class="label">Jam ke-</label><select id="jadwalFormJam" class="field"><option value="1">Jam ke-1</option><option value="2">Jam ke-2</option><option value="3">Jam ke-3</option><option value="4">Jam ke-4</option><option value="5">Jam ke-5</option><option value="6">Jam ke-6</option><option value="7">Jam ke-7</option><option value="8">Jam ke-8</option></select></div>
+              <div><label class="label">Jam ke-</label><select id="jadwalFormJam" class="field" onchange="jadwalTandaiGuruSibuk()"><option value="1">Jam ke-1</option><option value="2">Jam ke-2</option><option value="3">Jam ke-3</option><option value="4">Jam ke-4</option><option value="5">Jam ke-5</option><option value="6">Jam ke-6</option><option value="7">Jam ke-7</option><option value="8">Jam ke-8</option></select></div>
               <div><label class="label">Mata Pelajaran</label><select id="jadwalFormMapel" class="field"><optgroup label="📚 Umum"><option value="Pendidikan Pancasila">Pendidikan Pancasila</option><option value="Bahasa Indonesia">Bahasa Indonesia</option><option value="Matematika">Matematika</option><option value="Ilmu Pengetahuan Alam dan Sosial">Ilmu Pengetahuan Alam dan Sosial</option><option value="Pendidikan Jasmani, Olahraga, dan Kesehatan">Penjasorkes</option><option value="Seni dan Budaya">Seni dan Budaya</option><option value="Bahasa Inggris">Bahasa Inggris</option><option value="Koding dan Kecerdasan Artifisial">Koding dan Kecerdasan Artifisial</option><option value="Muatan Lokal">Muatan Lokal</option></optgroup><optgroup label="🕌 Keagamaan"><option value="Al-Qur'an Hadis">Al-Qur'an Hadis</option><option value="Akidah Akhlak">Akidah Akhlak</option><option value="Fikih">Fikih</option><option value="Sejarah Kebudayaan Islam">Sejarah Kebudayaan Islam</option><option value="Bahasa Arab">Bahasa Arab</option></optgroup><optgroup label="📖 Tahfidz"><option value="Tahfidzul Quran">Tahfidzul Quran</option></optgroup></select></div>
               <div><label class="label">Guru</label><select id="jadwalFormGuru" class="field"><option value="">-- Pilih Guru --</option></select></div>
             </div>
-            <div style="display:flex;gap:8px;"><button class="btn btn-success" id="btnSimpanJadwal" onclick="simpanJadwal()">💾 Simpan</button><button class="btn btn-soft" onclick="batalJadwal()">✖️ Batal</button></div>
-          </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-success" id="btnSimpanJadwal" onclick="simpanJadwal()">💾 Simpan</button><button class="btn btn-soft" id="btnSimpanLanjutJadwal" onclick="simpanJadwal(true)" title="Simpan lalu langsung isi jam kosong berikutnya di hari yang sama">💾 Simpan &amp; lanjut</button><button class="btn btn-soft" onclick="batalJadwal()">✖️ Batal</button><button class="btn btn-danger" id="btnHapusJadwalForm" style="display:none;margin-left:auto;" onclick="hapusJadwalDariForm()">🗑️ Hapus</button></div>
+          </div></div>
+          <div id="jadwalSalinContainer" class="modal-overlay"><div class="modal-box">
+            <h4 style="font-weight:700;margin-bottom:12px;">📋 Salin Jadwal</h4>
+            <div id="jadwalSalinIsi"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+              <button class="btn btn-success" id="btnSalinJalankan" onclick="jadwalSalinJalankan()" disabled>📋 Salin</button>
+              <button class="btn btn-soft" onclick="tutupSalinJadwal()">✖️ Tutup</button>
+              <button class="btn btn-danger" id="btnSalinUrungkan" style="display:none;margin-left:auto;" onclick="jadwalSalinUrungkan()">↩️ Urungkan</button>
+            </div>
+          </div></div>
         </div>
       </div>
 

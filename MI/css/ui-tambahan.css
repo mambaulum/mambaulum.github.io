@@ -204,3 +204,16 @@ body.dark-mode .jk-c-ujian { color: #c4b5fd; }
   .jk-hnama { display: block; }
   .jk-item { padding: 8px; font-size: 13.5px; }
 }
+
+/* ---------- Jadwal: ringkasan jam per mapel (v8.730) ---------- */
+.jr { margin-top: 14px; border: 1px solid var(--mp-line, #e3e8eb); border-radius: 12px; overflow: hidden; }
+.jr > summary { padding: 11px 14px; font-size: 14px; cursor: pointer; background: var(--c-slate-100, #f1f5f9); }
+body.dark-mode .jr > summary { background: var(--c-slate-700, #334155); }
+.jr-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.jr-tbl { width: 100%; min-width: 420px; border-collapse: collapse; font-size: 13px; }
+.jr-tbl th { padding: 8px 12px; text-align: left; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--mp-sub, #5b6776); border-bottom: 1px solid var(--mp-line, #e3e8eb); }
+.jr-tbl td { padding: 8px 12px; vertical-align: top; border-top: 1px solid var(--mp-line, #e3e8eb); }
+.jr-tbl tbody tr:first-child td { border-top: 0; }
+.jr-tbl .jr-jam { text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.jr-mapel { display: inline-block; padding: 2px 10px; border-radius: 8px; font-weight: 600; }
+.jr-hari { display: inline-block; margin: 1px 10px 1px 0; white-space: nowrap; }
