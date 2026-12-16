@@ -325,3 +325,9 @@ body.dark-mode .aa-l3 { color: #34d399; background: rgba(16, 185, 129, .2); }
 .aa-v1 { color: #b91c1c; } .aa-v2 { color: #b45309; } .aa-v3 { color: #047857; }
 body.dark-mode .aa-v1 { color: #fca5a5; } body.dark-mode .aa-v2 { color: #fcd34d; } body.dark-mode .aa-v3 { color: #34d399; }
 @media (max-width: 480px) { .aa-opt span { font-size: 11.5px; padding: 4px 3px; } }
+
+/* ===== Asesmen Awal v8.734: dua tombol bagian (orang tua / siswa) per baris siswa ===== */
+.sr-row.aa-row { flex-wrap: wrap; }
+.aa-bag { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.aa-bag .btn { min-height: 40px; }
+@media (max-width: 480px) { .aa-bag { width: 100%; margin-left: 0; } .aa-bag .btn { flex: 1 1 0; } }

@@ -45,7 +45,7 @@
    index.html serta PRECACHE_URLS di bawah. Angka ?v= di kedua tempat harus sama.
 ============================================================ */
 
-const APP_VERSION = 'v8.733';
+const APP_VERSION = 'v8.734';
 const SHELL_CACHE = `si-mamba-shell-${APP_VERSION}`;
 const RUNTIME_CACHE = `si-mamba-runtime-${APP_VERSION}`;
 const ALL_CACHES = [SHELL_CACHE, RUNTIME_CACHE];
@@ -73,7 +73,7 @@ const PRECACHE_URLS = [
   './manifest.json',
   './manifest-ortu.json',                    // manifest PWA khusus Wali Murid (?app=ortu)
   './css/styles.css?v=23',
-  './css/ui-tambahan.css?v=11',               // Input Nilai, Rekap Jurnal, Rekap Guru (samakan dengan ?v= di index.html)
+  './css/ui-tambahan.css?v=12',               // Input Nilai, Rekap Jurnal, Rekap Guru (samakan dengan ?v= di index.html)
   './css/menu-polish.css?v=46',              // samakan dengan ?v= di index.html
   './css/impersonate.css?v=3',            // gaya spanduk & modal impersonasi (samakan dengan ?v= di index.html)
   './js/logo-fallback.js',
@@ -101,7 +101,7 @@ const PRECACHE_URLS = [
   './js/v4-pengaturan-notif-rapor.js?v=34',  // V4: tarif honor, pengaturan Absen QR, notifikasi, persetujuan, Rapor (dipecah dari app.js; dimuat SESUDAH app.js)
   './js/rekap-nilai.js?v=10',                // Rekap Nilai + ekspor PDF/Excel (dipecah dari app.js; dimuat SESUDAH app.js)
   './js/survei-raport.js?v=1',               // Survei Raport: wali kelas mengisi survei orang tua saat pengambilan raport (dimuat SESUDAH app.js)
-  './js/asesmen-awal.js?v=1',               // Asesmen Awal: pemetaan awal siswa MI, wali kelas mengisi dengan klik (dimuat SESUDAH app.js)
+  './js/asesmen-awal.js?v=2',               // Asesmen Awal: pemetaan awal siswa MI, wali kelas mengisi dengan klik (dimuat SESUDAH app.js)
   './js/rapor-pendidikan.js?v=1',            // Analisis Rapor Pendidikan: data per tahun, perbandingan, prioritas, rencana -> RKT, laporan cetak (SESUDAH app.js)
   './js/rekap-absensi-kelas.js?v=2',                // Rekap Nilai + ekspor PDF/Excel (dipecah dari app.js; dimuat SESUDAH app.js)
   './js/kalender-akademik.js?v=10',          // Kalender Akademik/Nasional + panel "Hari Ini" (dipecah dari app.js; dimuat SESUDAH app.js)
