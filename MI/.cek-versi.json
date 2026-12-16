@@ -1,6 +1,6 @@
 {
-  "appVersion": "v8.734",
-  "disimpan": "2026-12-16T02:54:54.866Z",
+  "appVersion": "v8.735",
+  "disimpan": "2026-12-16T03:08:25.107Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
@@ -141,6 +141,10 @@
     "js/survei-raport.js": {
       "v": "v=1",
       "hash": "37d71238ccdfca63da669784f5822e2f3523550e"
+    },
+    "js/absensi-raport.js": {
+      "v": "v=1",
+      "hash": "3b50c89b903843c4b1167cfda286d81a29b4b956"
     },
     "js/asesmen-awal.js": {
       "v": "v=2",
