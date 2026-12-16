@@ -45,7 +45,7 @@
    index.html serta PRECACHE_URLS di bawah. Angka ?v= di kedua tempat harus sama.
 ============================================================ */
 
-const APP_VERSION = 'v8.730';
+const APP_VERSION = 'v8.733';
 const SHELL_CACHE = `si-mamba-shell-${APP_VERSION}`;
 const RUNTIME_CACHE = `si-mamba-runtime-${APP_VERSION}`;
 const ALL_CACHES = [SHELL_CACHE, RUNTIME_CACHE];
@@ -73,7 +73,7 @@ const PRECACHE_URLS = [
   './manifest.json',
   './manifest-ortu.json',                    // manifest PWA khusus Wali Murid (?app=ortu)
   './css/styles.css?v=23',
-  './css/ui-tambahan.css?v=8',               // Input Nilai, Rekap Jurnal, Rekap Guru (samakan dengan ?v= di index.html)
+  './css/ui-tambahan.css?v=11',               // Input Nilai, Rekap Jurnal, Rekap Guru (samakan dengan ?v= di index.html)
   './css/menu-polish.css?v=46',              // samakan dengan ?v= di index.html
   './css/impersonate.css?v=3',            // gaya spanduk & modal impersonasi (samakan dengan ?v= di index.html)
   './js/logo-fallback.js',
@@ -81,7 +81,7 @@ const PRECACHE_URLS = [
   './js/kas.js?v=12',
   './js/administrasi-ujian.js?v=73',
   './js/ba-per-ruang.js?v=2',
-  './js/app.js?v=194',
+  './js/app.js?v=196',
   './js/kalender-jawa.js?v=4',
   './js/mode-ortu.js?v=7',                   // Mode Wali Murid: sembunyikan login guru, kotak "Pasang aplikasi" (dimuat SESUDAH portal-ortu.js)
   './js/portal-ortu.js?v=54',                // Portal Orang Tua: login, PIN, dashboard (dipecah dari app.js; dimuat SESUDAH app.js)
@@ -100,6 +100,9 @@ const PRECACHE_URLS = [
   './js/v4-tahfidz-pramuka-ekskul.js?v=7',  // V4: panel siswa, Tahfidz, Pramuka, Ekskul (dipecah dari app.js; dimuat SESUDAH app.js)
   './js/v4-pengaturan-notif-rapor.js?v=34',  // V4: tarif honor, pengaturan Absen QR, notifikasi, persetujuan, Rapor (dipecah dari app.js; dimuat SESUDAH app.js)
   './js/rekap-nilai.js?v=10',                // Rekap Nilai + ekspor PDF/Excel (dipecah dari app.js; dimuat SESUDAH app.js)
+  './js/survei-raport.js?v=1',               // Survei Raport: wali kelas mengisi survei orang tua saat pengambilan raport (dimuat SESUDAH app.js)
+  './js/asesmen-awal.js?v=1',               // Asesmen Awal: pemetaan awal siswa MI, wali kelas mengisi dengan klik (dimuat SESUDAH app.js)
+  './js/rapor-pendidikan.js?v=1',            // Analisis Rapor Pendidikan: data per tahun, perbandingan, prioritas, rencana -> RKT, laporan cetak (SESUDAH app.js)
   './js/rekap-absensi-kelas.js?v=2',                // Rekap Nilai + ekspor PDF/Excel (dipecah dari app.js; dimuat SESUDAH app.js)
   './js/kalender-akademik.js?v=10',          // Kalender Akademik/Nasional + panel "Hari Ini" (dipecah dari app.js; dimuat SESUDAH app.js)
   './js/kalender-rekap.js?v=2',          // Kalender Akademik/Nasional + panel "Hari Ini" (dipecah dari app.js; dimuat SESUDAH app.js)
@@ -123,7 +126,7 @@ const PRECACHE_URLS = [
   './js/portal-ortu-ui.js?v=10',               // Tampilan ramah pengguna Portal Ortu: satu lembar gaya (dimuat SESUDAH portal-tab.js)
   './js/kredensial.js?v=11',               // verifikasi PIN guru + panel Keamanan Login (dimuat sesudah app.js)
   './js/ttd-digital.js?v=11',              // tanda tangan QR/gambar + halaman verifikasi publik (dimuat SESUDAH app.js)
-  './js/menu-hub.js?v=21',
+  './js/menu-hub.js?v=23',
   './js/menu-polish.js?v=32',
   './js/rekap-jurnal.js?v=2',            // halaman Rekap Jurnal Mengajar (menu Pembelajaran; dimuat SESUDAH app.js & menu-hub.js)
   './js/dashboard-sikap.js?v=6',          // kartu Sikap & Kedisiplinan di Dashboard + donat SVG (dimuat SESUDAH app.js)

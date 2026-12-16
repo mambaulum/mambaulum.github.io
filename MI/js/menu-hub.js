@@ -28,12 +28,12 @@
     { id: 'ujian',     label: 'Ujian',               pages: ['ujian', 'administrasi-ujian'] },
     { id: 'honor',     label: 'Honor',               pages: ['honor', 'honor-slip'] },
     { id: 'kas',       label: 'Kas & Infaq',         pages: ['kas-umum', 'infaq-madrasah'] },
-    { id: 'raport',    label: 'Raport & Dokumen',    pages: ['raport-v4', 'laporan', 'pengaturan-raport'] },
+    { id: 'raport',    label: 'Raport & Dokumen',    pages: ['raport-v4', 'laporan', 'pengaturan-raport', 'survei-raport'] },
     { id: 'notif',     label: 'Notifikasi & Tugas',  pages: ['notifications-v4', 'tasks-v4', 'approval-v4', 'saran-kritik'] },
     { id: 'admin',     label: 'Admin & Ringkasan',   pages: ['admin', 'user-management', 'rekap'] },
     // v8.725: tiga hub baru. 'anchor' = anggota yang dipakai sebagai letak & ikon entri hub di sidebar (bila bukan anggota pertama di DOM).
     { id: 'jadwalkal', label: 'Jadwal & Kalender',   pages: ['jadwal', 'kalender-akademik'], anchor: 'jadwal' },
-    { id: 'kepala',    label: 'Kepala Madrasah',     pages: ['kpi', 'dokumen-kepala'] },
+    { id: 'kepala',    label: 'Kepala Madrasah',     pages: ['kpi', 'dokumen-kepala', 'rapor-pendidikan'] },
     { id: 'sistem',    label: 'Data & Sistem',       pages: ['cek-data', 'setting-jam', 'monitor-petugas'] }
   ];
 

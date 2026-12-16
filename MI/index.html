@@ -54,7 +54,7 @@
   <link rel="stylesheet" href="css/styles.css?v=23">
   <!-- Lapisan tampilan tambahan (kartu, topbar, tab, tombol). WAJIB setelah styles.css. -->
   <link rel="stylesheet" href="css/menu-polish.css?v=46">
-  <link rel="stylesheet" href="css/ui-tambahan.css?v=8">
+  <link rel="stylesheet" href="css/ui-tambahan.css?v=11">
   <link rel="stylesheet" href="css/impersonate.css?v=3">
   <!-- [PATCH JARINGAN LEMAH] Google Fonts dimuat NON-blocking (media="print" lalu diganti "all" saat selesai).
        Sebelumnya <link rel="stylesheet"> ini RENDER-BLOCKING: di sinyal lemah, layar tetap kosong sampai CSS font
@@ -125,7 +125,7 @@
        jalan berurutan sesuai posisi di dokumen, tepat sebelum DOMContentLoaded). Tetap aman:
        app.js hanya mengakses elemen DOM di dalam fungsi yang dipanggil setelah halaman siap,
        bukan langsung di top-level saat script pertama kali dieksekusi. -->
-  <script defer src="js/app.js?v=194"></script>
+  <script defer src="js/app.js?v=196"></script>
   <script defer src="js/kalender-jawa.js?v=4"></script>
   <!-- Portal Orang Tua (dipecah dari app.js). WAJIB tepat SESUDAH app.js dan sebelum skrip lain. -->
   <script defer src="js/portal-ortu.js?v=54"></script>
@@ -151,6 +151,9 @@
   <script defer src="js/v4-pengaturan-notif-rapor.js?v=34"></script>
   <!-- Hasil pecahan app.js tahap 6 (Rekap Nilai; Kalender Akademik + "Hari Ini"; Saran & Kritik; akun Ortu sisi Admin). WAJIB sesudah app.js, sebelum skrip lain. -->
   <script defer src="js/rekap-nilai.js?v=10"></script>
+  <script defer src="js/survei-raport.js?v=1"></script>
+  <script defer src="js/asesmen-awal.js?v=1"></script>
+  <script defer src="js/rapor-pendidikan.js?v=1"></script>
   <script defer src="js/rekap-absensi-kelas.js?v=2"></script>
   <script defer src="js/kalender-akademik.js?v=10"></script>
   <script defer src="js/kalender-rekap.js?v=2"></script>
@@ -185,7 +188,7 @@
   <script defer src="js/kredensial.js?v=11"></script>
   <!-- Tanda tangan digital (QR verifikasi + gambar) untuk semua cetak PDF/HTML + halaman verifikasi publik (?verifikasi=KODE). WAJIB sesudah app.js. Dipakai kas.js, rapat.js, administrasi-ujian.js, modul-ajar.js, perangkat-*.js saat mencetak. -->
   <script defer src="js/ttd-digital.js?v=11"></script>
-  <script defer src="js/menu-hub.js?v=21"></script>
+  <script defer src="js/menu-hub.js?v=23"></script>
   <!-- Cari menu (Ctrl+K) + menu aksi topbar. WAJIB sesudah app.js & menu-hub.js. -->
   <script defer src="js/menu-polish.js?v=32"></script>
   <!-- Penampil versi aplikasi + Cek pembaruan (footer menu samping, #versiAppInfo). Berdiri sendiri, tidak memakai app.js. -->
@@ -455,6 +458,7 @@
           <div class="menu-group-header" onclick="toggleMenuGroup('siswa-ortu-v4')">Siswa & Orang Tua <span class="chevron">▲</span></div>
           <div class="menu-group-items">
             <div class="menu-item" data-page="students"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-students"/></svg></span> Siswa</div>
+            <div class="menu-item hidden-tab" data-page="asesmen-awal"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-sikap-siswa"/></svg></span> Asesmen Awal</div>
             <div class="menu-item" data-page="promotion"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-promotion"/></svg></span> Kenaikan Kelas</div>
             <div class="menu-item" data-page="buku-penghubung"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-buku-penghubung"/></svg></span> Buku Penghubung</div>
             <div class="menu-item notif-badge" data-page="ijin-ortu"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-surat"/></svg></span> Ijin/Sakit Ortu <span class="badge" id="ijinOrtuMenuBadge" style="display:none;"></span></div>
@@ -477,6 +481,7 @@
             <div class="menu-item" data-page="raport-v4"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-raport-v4"/></svg></span> Raport</div>
             <div class="menu-item" data-page="laporan"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-laporan"/></svg></span> Laporan Resmi</div>
             <div class="menu-item hidden-tab" data-page="pengaturan-raport"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-raport-v4"/></svg></span> Pengaturan Raport</div>
+            <div class="menu-item hidden-tab" data-page="survei-raport"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-saran-kritik"/></svg></span> Survei Raport</div>
           </div>
         </div>
 
@@ -523,6 +528,7 @@
             <div class="menu-item" data-page="rekap"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-rekap"/></svg></span> Ringkasan Sekolah</div>
             <div class="menu-item hidden-tab" data-page="kpi"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-rekap"/></svg></span> KPI Madrasah</div>
             <div class="menu-item hidden-tab" data-page="dokumen-kepala"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-journal"/></svg></span> Dokumen Kepala</div>
+            <div class="menu-item hidden-tab" data-page="rapor-pendidikan"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-laporan"/></svg></span> Rapor Pendidikan</div>
             <div class="menu-item hidden-tab" data-page="monitor-petugas" style="display:none;"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-user-management"/></svg></span> Petugas &amp; PJ</div>
             <div class="menu-item" data-page="setting-jam"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-setting-jam"/></svg></span> Setting Jam</div>
           </div>
@@ -2334,6 +2340,19 @@ body.dark-mode .amalan-isi-ringkas{background:#1f2937;}
       ============================================================ -->
       <div id="page-kpi" class="page-content hidden"></div>
       <div id="page-dokumen-kepala" class="page-content hidden"></div>
+
+      <!-- ============================================================
+           PAGE: RAPOR PENDIDIKAN (js/rapor-pendidikan.js): analisis hasil Rapor Pendidikan per tahun, prioritas, rencana -> RKT, laporan cetak.
+           Admin & Kepala. Anggota hub "Kepala Madrasah". Data: rapor_pendidikan/<tahun> (Rules: rules-rapor-pendidikan_v8.732.txt).
+      ============================================================ -->
+      <div id="page-rapor-pendidikan" class="page-content hidden">
+        <div class="card">
+          <h3 style="font-size:16px;font-weight:700;margin-bottom:4px;">📈 Analisis Rapor Pendidikan</h3>
+          <p id="rpSub" class="text-muted" style="font-size:13px;margin-bottom:12px;"></p>
+          <div id="rpRoot"></div>
+        </div>
+        <div id="rpModal" class="modal-overlay"><div class="modal-box sr-modal"><div id="rpModalIsi"></div></div></div>
+      </div>
       <div id="page-catatan-nilai" class="page-content hidden"></div>
       <div id="page-angket" class="page-content hidden">
         <div id="angketTabBar" class="akq-tabs hidden" style="margin-bottom:12px;"></div>
@@ -2380,6 +2399,32 @@ body.dark-mode .amalan-isi-ringkas{background:#1f2937;}
             <div class="rp-set-item"><div class="rp-set-txt"><b>Kunci Raport Lama</b><span>Beri penanda kunci pada raport yang difinalisasi sebelum fitur pengunci ada. Aman dijalankan berulang.</span></div><div id="rpSlotKunci" class="rp-set-aksi"></div></div>
           </div>
         </div>
+      </div>
+
+      <!-- ============================================================
+           PAGE: SURVEI RAPORT (js/survei-raport.js): wali kelas/Admin mengisi survei orang tua saat pengambilan raport; Kepala/Admin melihat hasil.
+           Anggota hub "Raport & Dokumen". Data: survei_raport/<periode>/<siswaKey> (Rules: rules-survei-raport_v8.731.txt).
+      ============================================================ -->
+      <div id="page-survei-raport" class="page-content hidden">
+        <div class="card">
+          <h3 style="font-size:16px;font-weight:700;margin-bottom:4px;">📝 Survei Orang Tua — Pengambilan Raport</h3>
+          <p id="srPeriode" class="text-muted" style="font-size:13px;margin-bottom:12px;"></p>
+          <div id="srRoot"></div>
+        </div>
+        <div id="srModal" class="modal-overlay"><div class="modal-box sr-modal"><div id="srModalIsi"></div></div></div>
+      </div>
+
+      <!-- ============================================================
+           PAGE: ASESMEN AWAL (js/asesmen-awal.js): pemetaan awal siswa MI; wali kelas/Admin mengisi dengan klik, Kepala/Admin melihat rekap.
+           Menu "Siswa & Orang Tua". Data: asesmen_awal/<tahunAjaran>/<siswaKey> (Rules: rules-asesmen-awal_v8.733.txt).
+      ============================================================ -->
+      <div id="page-asesmen-awal" class="page-content hidden">
+        <div class="card">
+          <h3 style="font-size:16px;font-weight:700;margin-bottom:4px;">🧭 Asesmen Awal — Pemetaan Awal Siswa</h3>
+          <p id="aaPeriode" class="text-muted" style="font-size:13px;margin-bottom:12px;"></p>
+          <div id="aaRoot"></div>
+        </div>
+        <div id="aaModal" class="modal-overlay"><div class="modal-box sr-modal"><div id="aaModalIsi"></div></div></div>
       </div>
 
     </div> <!-- end main-content -->
