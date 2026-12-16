@@ -1,6 +1,6 @@
 {
-  "appVersion": "v8.730",
-  "disimpan": "2026-12-14T03:09:10.702Z",
+  "appVersion": "v8.733",
+  "disimpan": "2026-12-16T02:31:17.280Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
@@ -11,8 +11,8 @@
       "hash": "d1739414a1d403bf50142af2d1914489994d1a3d"
     },
     "css/ui-tambahan.css": {
-      "v": "v=8",
-      "hash": "9f2dfe4ef696de33e68aa046dc43c7268bd6e36e"
+      "v": "v=11",
+      "hash": "89cf03288dbe67dbc96f4b9e6dcf3d2480e1895c"
     },
     "css/impersonate.css": {
       "v": "v=3",
@@ -67,8 +67,8 @@
       "hash": "5e88bdbcedde88a3a747e92ecfd64c204ac4d92c"
     },
     "js/app.js": {
-      "v": "v=194",
-      "hash": "040c58dd76356cc634948f0c545aa86676c959c7"
+      "v": "v=196",
+      "hash": "64e6e686695a06be54433c91ebac5294d552b974"
     },
     "js/kalender-jawa.js": {
       "v": "v=4",
@@ -137,6 +137,18 @@
     "js/rekap-nilai.js": {
       "v": "v=10",
       "hash": "32a98212be4b3ccd49ab6bb6f349945e18850520"
+    },
+    "js/survei-raport.js": {
+      "v": "v=1",
+      "hash": "37d71238ccdfca63da669784f5822e2f3523550e"
+    },
+    "js/asesmen-awal.js": {
+      "v": "v=1",
+      "hash": "c83d7ffe311a60441e793ec3dd220a27de49a9d3"
+    },
+    "js/rapor-pendidikan.js": {
+      "v": "v=1",
+      "hash": "9a371a4ee81769c5eceadaa7b4f8d0ec4e16d7d6"
     },
     "js/rekap-absensi-kelas.js": {
       "v": "v=2",
@@ -231,8 +243,8 @@
       "hash": "743c3cbc8ee28febdc2a5f4000f89e77f360175c"
     },
     "js/menu-hub.js": {
-      "v": "v=21",
-      "hash": "9c7f24e74e4e4a05063c4cb6dd36267dca229336"
+      "v": "v=23",
+      "hash": "0282c31f3ff4e8b78919ee370f6ea34dc7c34d49"
     },
     "js/menu-polish.js": {
       "v": "v=32",
