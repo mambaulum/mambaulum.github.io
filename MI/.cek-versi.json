@@ -1,6 +1,6 @@
 {
-  "appVersion": "v8.733",
-  "disimpan": "2026-12-16T02:31:17.280Z",
+  "appVersion": "v8.734",
+  "disimpan": "2026-12-16T02:54:54.866Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
@@ -11,8 +11,8 @@
       "hash": "d1739414a1d403bf50142af2d1914489994d1a3d"
     },
     "css/ui-tambahan.css": {
-      "v": "v=11",
-      "hash": "89cf03288dbe67dbc96f4b9e6dcf3d2480e1895c"
+      "v": "v=12",
+      "hash": "c654a631810f96c4768d0500e463a2689cfecc01"
     },
     "css/impersonate.css": {
       "v": "v=3",
@@ -143,8 +143,8 @@
       "hash": "37d71238ccdfca63da669784f5822e2f3523550e"
     },
     "js/asesmen-awal.js": {
-      "v": "v=1",
-      "hash": "c83d7ffe311a60441e793ec3dd220a27de49a9d3"
+      "v": "v=2",
+      "hash": "71eb814c7d84fc6d98d0bba69a2244b96abe0b8f"
     },
     "js/rapor-pendidikan.js": {
       "v": "v=1",
