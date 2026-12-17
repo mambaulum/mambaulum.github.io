@@ -1,7 +1,8 @@
-/* Absensi Pengambilan Raport (v8.745): wali kelas menceklis orang tua yang hadir.
+/* Absensi Pengambilan Raport (v8.747): wali kelas menceklis orang tua yang hadir.
    Data: raport_hadir/<tahun-ajaran>_<semester>/<siswaKey>. Tampil di atas halaman Survei Raport.
    Baris orang tua yang SUDAH hadir menampilkan tombol Asesmen (= bagian orang tua dari Asesmen Awal; js/asesmen-awal.js). Survei diisi orang tua
    sendiri lewat Portal; kolom Survei pada cetak hanya menandai yang sudah mengisi.
+   Info pelaksanaan pembagian raport (v8.747): form Admin/Kepala -> raport_info; kartu di Portal Ortu (js/raport-info-ortu.js); isian bawaan Ingatkan.
    Lencana status per siswa + pencatatan tombol WA/Ingatkan (v8.745; node raport_wa, Rules: rules-raport-wa_v8.745.txt).
    Tombol Ingatkan (v8.744): pengingat jadwal pengambilan raport lewat WA untuk orang tua yang BELUM hadir.
    Rekap semua kelas (v8.743, Admin/Kepala): hadir, asesmen ortu, survei diisi per kelas + cetak.
@@ -24,6 +25,52 @@
   function jam(ms) {
     return typeof ms === 'number' ? new Date(ms).toLocaleString('id-ID', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
   }
+  // ---------- INFO PELAKSANAAN PEMBAGIAN RAPORT (raport_info/<periode>) ----------
+  // Diisi Admin/Kepala; tampil sebagai kartu di Portal Orang Tua (js/raport-info-ortu.js) dan jadi isian bawaan tombol Ingatkan.
+  var I = { data: null, ref: null };
+  var NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  var NAMA_HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  function fmtTanggal(t) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t || ''); if (!m) return t || '';
+    return NAMA_HARI[new Date(+m[1], +m[2] - 1, +m[3]).getDay()] + ', ' + (+m[3]) + ' ' + NAMA_BULAN[+m[2] - 1] + ' ' + m[1];
+  }
+  function fmtInfo(d) { return (d && d.tanggal) ? fmtTanggal(d.tanggal) + (d.jam ? ' pukul ' + d.jam : '') + (d.tempat ? ', ' + d.tempat : '') : ''; }
+  function mulaiInfo() {
+    if (I.ref) { I.ref.off(); I.ref = null; }
+    I.ref = db.ref('raport_info/' + periode());
+    I.ref.on('value', function (x) { I.data = x.val(); renderInfo(); if (el('ahKartu') && !H.muat) render(); },
+      function () { I.data = null; renderInfo(); });
+  }
+  function renderInfo() {
+    var c = el('ahInfo'); if (!c || c.querySelector(':focus')) return;   // jangan menimpa isian yang sedang diketik
+    var d = I.data || {};
+    var f = function (id, label, nilai, ph, maks) { return '<label style="font-size:12px;font-weight:600;display:block;">' + label + '<input id="' + id + '" class="field" maxlength="' + maks + '" placeholder="' + ph + '" value="' + esc(nilai || '') + '" style="font-weight:400;margin-top:2px;"></label>'; };
+    c.innerHTML = '<h3 style="font-size:16px;font-weight:700;margin-bottom:4px;">Info Pelaksanaan Pembagian Raport</h3>' +
+      '<p class="text-muted" style="font-size:12px;margin-bottom:8px;">Tampil sebagai kartu di Portal Orang Tua sampai tanggalnya lewat, dan menjadi isian bawaan tombol Ingatkan.</p>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;">' +
+        '<label style="font-size:12px;font-weight:600;display:block;">Tanggal<input id="ahInfoTgl" type="date" class="field" value="' + esc(d.tanggal || '') + '" style="font-weight:400;margin-top:2px;"></label>' +
+        f('ahInfoJam', 'Jam', d.jam, '08.00 - selesai', 40) + f('ahInfoTempat', 'Tempat', d.tempat, 'Ruang kelas masing-masing', 100) + '</div>' +
+      '<div style="margin-top:8px;">' + f('ahInfoCatatan', 'Catatan (opsional)', d.catatan, 'Contoh: mohon membawa kartu pembagian raport', 300) + '</div>' +
+      '<div class="sr-kepala" style="margin-top:8px;"><button type="button" class="btn btn-primary" data-a="info-simpan">Simpan</button>' +
+      (I.data ? '<button type="button" class="btn btn-soft" data-a="info-hapus">Hapus info</button><span class="text-muted" style="font-size:12px;">Diperbarui oleh ' + esc(d.oleh || '-') + '</span>' : '<span class="text-muted" style="font-size:12px;">Belum ada info. Orang tua belum melihat kartu apa pun.</span>') + '</div>';
+  }
+  function nilaiInfo(id) { var x = el(id); return x ? String(x.value || '').trim() : ''; }
+  function klikInfo(e) {
+    var b = e.target.closest('[data-a]'); if (!b) return;
+    var a = b.getAttribute('data-a'), ref = db.ref('raport_info/' + periode());
+    var siap = (v4IsAdmin() && typeof window.kredAdminSiap === 'function') ? window.kredAdminSiap() : Promise.resolve(true);
+    var gagal = function (err) { toast('Gagal menyimpan: ' + ((err && err.message) || err), true); };
+    if (a === 'info-simpan') {
+      var tgl = nilaiInfo('ahInfoTgl');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(tgl)) { toast('Isi tanggal pelaksanaan dulu.', true); return; }
+      var d = { tanggal: tgl, jam: nilaiInfo('ahInfoJam').slice(0, 40), tempat: nilaiInfo('ahInfoTempat').slice(0, 100), catatan: nilaiInfo('ahInfoCatatan').slice(0, 300),
+        oleh: String((currentUser && currentUser.name) || '').slice(0, 100), waktu: firebase.database.ServerValue.TIMESTAMP };
+      siap.then(function () { return ref.set(d); }).then(function () { toast('Info pembagian raport disimpan. Orang tua akan melihatnya di Portal.'); }).catch(gagal);
+    } else if (a === 'info-hapus') {
+      if (confirm('Hapus info pelaksanaan pembagian raport? Kartu di Portal Orang Tua akan hilang.')) siap.then(function () { return ref.remove(); }).then(function () { toast('Info dihapus.'); }).catch(gagal);
+    }
+  }
+
   function lepas() { if (H.ref) { H.ref.off(); H.ref = null; } if (H.refWa) { H.refWa.off(); H.refWa = null; } }
 
   function buka() {
@@ -42,9 +89,17 @@
       page.insertBefore(rk, page.firstChild);
       rk.addEventListener('click', klikRekap);
     } else if (!semua() && rk) { rk.remove(); rk = null; }
+    var inf = el('ahInfo');
+    if (semua() && !inf) {
+      inf = document.createElement('div');
+      inf.className = 'card'; inf.id = 'ahInfo';
+      page.insertBefore(inf, el('ahKartu'));
+      inf.addEventListener('click', klikInfo);
+    } else if (!semua() && inf) { inf.remove(); inf = null; }
     if (!semua()) H.kelas = wali();
     else if (!H.kelas) H.kelas = wali() || KELAS_LIST[0] || '';
     muat();
+    mulaiInfo();
     if (rk) muatRekap();
   }
 
@@ -166,6 +221,7 @@
     var list = siswa();
     var n = list.filter(function (s) { return H.data[s.key]; }).length;
     var h = '<h3 style="font-size:16px;font-weight:700;margin-bottom:8px;">Daftar Hadir Pengambilan Raport</h3>' +
+      (I.data && I.data.tanggal ? '<p class="text-muted" style="font-size:12px;margin:-4px 0 8px;">📅 Pembagian raport: <b>' + esc(fmtInfo(I.data)) + '</b></p>' : '') +
       '<div class="sr-kepala">' + (semua()
         ? '<select id="ahKelas" class="field" style="max-width:220px;">' + KELAS_LIST.map(function (k) { return '<option' + (k === H.kelas ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') + '</select>'
         : '<b>' + esc(H.kelas) + '</b>') +
@@ -232,7 +288,7 @@
   // Pengingat untuk orang tua yang BELUM hadir. Jadwal diketik sekali (diingat selama aplikasi terbuka), boleh dikosongkan.
   function ingatkanWa(s) {
     var wa = nomorWa(s); if (!wa) return;
-    var j = prompt('Jadwal pengambilan raport (contoh: Sabtu, 20 Desember 2026 pukul 08.00).\nKosongkan bila tidak ingin mencantumkan jadwal:', H.jadwal || '');
+    var j = prompt('Jadwal pengambilan raport (contoh: Sabtu, 20 Desember 2026 pukul 08.00).\nKosongkan bila tidak ingin mencantumkan jadwal:', H.jadwal || fmtInfo(I.data));
     if (j === null) return;
     H.jadwal = j.trim().slice(0, 120);
     var t = "Assalamu'alaikum Bapak/Ibu wali dari " + s.name + ".\n\nKami mengingatkan bahwa pengambilan raport " + s.name + " (Kelas " + s.kelas + ", Semester " + currentSemesterAktif + " " + getTahunAjaran() + ")" +

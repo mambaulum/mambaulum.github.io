@@ -1049,6 +1049,7 @@
           </div>
           ${gagalMuat.length ? '<div class="card" style="margin-bottom:8px;border-left:4px solid #d97706;font-size:13px;">⚠️ Sebagian data belum bisa dimuat. Tarik ke bawah untuk muat ulang, atau hubungi Admin bila berulang.</div>' : ''}
           <div id="persetujuanOrtuSlot"></div>
+          <div id="raportInfoOrtuSlot"></div>
           ${ringkasHtml}
           <div id="ijinOrtuSlot"></div>
           ${poAcc('📝 Tugas', belumTugas ? poBadge(belumTugas + ' belum', 'warn') : (tugasList.length ? poBadge('Selesai', 'ok') : poBadge('Kosong')), tugasRows, belumTugas > 0, 'poAccTugas')}
@@ -1083,6 +1084,7 @@
         try { if (typeof bsOrtuRender === 'function') bsOrtuRender(siswa); } catch (e) { console.warn('[SI MAMBA] Bacaan Shalat (Portal Ortu) gagal dirender:', e); }
         try { if (typeof angketProfilOrtuRender === 'function') angketProfilOrtuRender(siswa); } catch (e) { console.warn('[SI MAMBA] Angket Profil Lulusan (Portal Ortu) gagal dirender:', e); }
         try { if (typeof surveiRaportOrtuRender === 'function') surveiRaportOrtuRender(siswa); } catch (e) { console.warn('[SI MAMBA] Survei Raport (Portal Ortu) gagal dirender:', e); }
+        try { if (typeof raportInfoOrtuRender === 'function') raportInfoOrtuRender(siswa); } catch (e) { console.warn('[SI MAMBA] Info Pembagian Raport (Portal Ortu) gagal dirender:', e); }
         try { angketOrtuMuat(siswa); angketSiswaMuat(siswa); } catch (e) { console.warn('[SI MAMBA] Angket Kurikulum (Portal Ortu) gagal dimuat:', e); }
         try { angketKeunggulanMuat('ortu', siswa); angketKeunggulanMuat('siswa', siswa); } catch (e) { console.warn('[SI MAMBA] Angket Keunggulan (Portal Ortu) gagal dimuat:', e); }
         try { if (typeof persetujuanOrtuMuat === 'function') persetujuanOrtuMuat(siswa); } catch (e) { console.warn('[SI MAMBA] Persetujuan (Portal Ortu) gagal dimuat:', e); }

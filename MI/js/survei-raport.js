@@ -53,6 +53,7 @@
     else if (!SR.kelas) SR.kelas = kelasDaftar()[0] || '';
     SR.hasilKelas = '*';
     var t = el('pageTitle'); if (t) t.innerHTML = 'Daftar Hadir Raport';
+    var det = el('srDetail'); if (det) { det.open = false; det.removeAttribute('open'); }   // hasil survei tertutup secara bawaan; daftar hadir yang utama
     muat();
   };
 
