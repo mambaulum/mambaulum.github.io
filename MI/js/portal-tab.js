@@ -119,7 +119,7 @@
   function el(id) { return document.getElementById(id); }
   // Tiga angket di Portal Ortu: Kurikulum (ortu & siswa), Profil Lulusan, Keunggulan (ortu & siswa). Slot kosong = angket ditutup.
   // Urutan di sini = urutan tampil di tab Angket (diatur lewat CSS order di bawah): Kurikulum, Keunggulan, lalu Profil Lulusan.
-  var ID_ANGKET = ['angketOrtuSlot', 'angketSiswaSlot', 'angketKeunggulanOrtuSlot', 'angketKeunggulanSiswaSlot', 'p8OrtuBox'];
+  var ID_ANGKET = ['angketOrtuSlot', 'angketSiswaSlot', 'angketKeunggulanOrtuSlot', 'angketKeunggulanSiswaSlot', 'p8OrtuBox', 'surveiRaportOrtuSlot'];   // surveiRaportOrtuSlot = Survei Layanan Madrasah (js/survei-raport-ortu.js), tampil di tab Lainnya bersama angket
   function tabUntuk(c) {
     var id = c.id || '';
     if (id === 'poKopKehadiran' || id === 'poRingkas' || id === 'poPengingatBeranda' || id === 'persetujuanOrtuSlot' || id === 'ijinOrtuSlot' || id === 'poJadwalRingkas') return 'home';   // v8.432: kartu persetujuan (belum mengisi/tarik) tampil di Beranda; baris kecil 'persetujuanOrtuBawah' sengaja ikut tab Lainnya
@@ -380,7 +380,7 @@
     + '#poTabBar button.on{background:#d1fae5;color:#00543f}#poTabBar button.on .pt-l{font-weight:800}'
     + '#poTabBar .pt-dot{position:absolute;top:2px;left:calc(50% + 6px);width:8px;height:8px;border-radius:50%;background:#dc2626}#poTabBar .pt-dot[hidden]{display:none}'
     + '#portalOrtuContent[data-pt="home"]>:not([data-ptab="home"]):not(style),#portalOrtuContent[data-pt="amalan"]>:not([data-ptab="amalan"]):not(style),#portalOrtuContent[data-pt="belajar"]>:not([data-ptab="belajar"]):not(style),#portalOrtuContent[data-pt="jadwal"]>:not([data-ptab="jadwal"]):not(style),#portalOrtuContent[data-pt="lain"]>:not([data-ptab="lain"]):not(style){display:none!important}'
-    + '#portalOrtuContent[data-pt="lain"]{display:flex;flex-direction:column}#angketOrtuSlot{order:-5}#angketSiswaSlot{order:-4}#angketKeunggulanOrtuSlot{order:-3}#angketKeunggulanSiswaSlot{order:-2}#p8OrtuBox{order:-1}'
+    + '#portalOrtuContent[data-pt="lain"]{display:flex;flex-direction:column}#angketOrtuSlot{order:-5}#angketSiswaSlot{order:-4}#angketKeunggulanOrtuSlot{order:-3}#angketKeunggulanSiswaSlot{order:-2}#p8OrtuBox{order:-1}#surveiRaportOrtuSlot{order:-1}'
     + '#portalOrtuContent[data-pt="amalan"]{display:flex;flex-direction:column}#portalOrtuContent[data-pt="amalan"]>#bsLp_sikap{order:-1}'
     + '}';
   document.head.appendChild(css);

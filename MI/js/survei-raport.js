@@ -26,7 +26,7 @@
   ];
   var SR_SKALA = [{ v: 1, l: 'Kurang' }, { v: 2, l: 'Cukup' }, { v: 3, l: 'Baik' }, { v: 4, l: 'Sangat Baik' }];
 
-  var SR = { tab: 'isi', kelas: '', hasilKelas: '*', data: {}, memuat: false, formKey: null };
+  var SR = { tab: 'isi', kelas: '', hasilKelas: '*', data: {}, memuat: false, formKey: null, portalAktif: false };
   function el(id) { return document.getElementById(id); }
   function esc(s) { return (typeof escapeHtml === 'function') ? escapeHtml(s == null ? '' : String(s)) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function periodeKey() {
@@ -48,6 +48,9 @@
       .sort(function (a, b) { return COLLATOR_ID.compare(a.name || '', b.name || ''); });
   }
 
+  // Dipakai js/survei-raport-ortu.js (kartu di Portal Orang Tua) supaya pertanyaan dan periode SAMA dengan sisi wali kelas.
+  window.surveiRaportKonfig = function () { return { pertanyaan: SR_PERTANYAAN, skala: SR_SKALA, periodeKey: periodeKey(), periodeLabel: periodeLabel() }; };
+
   window.surveiRaportBolehBuka = function () { return v4IsAdmin() || v4IsHead() || adaWali(); };
 
   window.surveiRaportBuka = function () {
@@ -65,6 +68,8 @@
     // Wali kelas hanya mengunduh kelasnya (hemat kuota Firebase); Admin/Kepsek mengunduh satu periode penuh.
     var q = canLihatSemua() ? ref : ref.orderByChild('kelas').equalTo(SR.kelas);
     SR.memuat = true; render();
+    // Status kartu survei di Portal Orang Tua (default DITUTUP; Admin/Kepala yang membuka)
+    db.ref('survei_raport_status/aktif').once('value').then(function (x) { SR.portalAktif = x.val() === true; render(); }, function () { SR.portalAktif = false; });
     q.once('value').then(function (s) {
       SR.data = s.val() || {};
       SR.memuat = false; render();
@@ -74,6 +79,8 @@
     });
   }
   window.surveiRaportMuat = muat;
+  // Dipakai js/absensi-raport.js untuk kolom Survei pada cetak Daftar Hadir.
+  window.surveiRaportSudah = function (key) { return !!(SR.data && SR.data[key]); };
 
   window.surveiRaportTab = function (t) { SR.tab = t; render(); };
   window.surveiRaportKelas = function (k) { SR.kelas = k; render(); };
@@ -83,11 +90,13 @@
     var root = el('srRoot'); if (!root) return;
     var per = el('srPeriode'); if (per) per.textContent = periodeLabel() + ' — diisi wali kelas bersama orang tua yang mengambil raport.';
     var tabs = '<div class="sr-tabs">' +
-      (canInput() ? '<button type="button" class="btn ' + (SR.tab === 'isi' ? 'btn-primary' : 'btn-soft') + '" onclick="surveiRaportTab(\'isi\')">✍️ Isi Survei</button>' : '') +
-      '<button type="button" class="btn ' + (SR.tab === 'hasil' ? 'btn-primary' : 'btn-soft') + '" onclick="surveiRaportTab(\'hasil\')">📊 Hasil</button>' +
-      '<button type="button" class="btn btn-soft" onclick="surveiRaportMuat()" title="Muat ulang data">🔄</button></div>';
+      (canInput() ? '<button type="button" class="btn ' + (SR.tab === 'isi' ? 'btn-primary' : 'btn-soft') + '" onclick="surveiRaportTab(\'isi\')">Isi Survei</button>' : '') +
+      '<button type="button" class="btn ' + (SR.tab === 'hasil' ? 'btn-primary' : 'btn-soft') + '" onclick="surveiRaportTab(\'hasil\')">Hasil</button>' +
+      '<button type="button" class="btn btn-soft" onclick="surveiRaportMuat()" title="Muat ulang data"></button></div>';
+    var portal = '<div class="sr-kepala"><span>Isi dari Portal Orang Tua: <b>' + (SR.portalAktif ? 'DIBUKA' : 'DITUTUP') + '</b></span>' +
+      (canLihatSemua() ? '<button type="button" class="btn ' + (SR.portalAktif ? 'btn-soft' : 'btn-primary') + '" onclick="surveiRaportPortalToggle()">' + (SR.portalAktif ? 'Tutup' : 'Buka') + '</button>' : '') + '</div>';
     var isi = SR.memuat ? '<p class="nilai-kosong">Memuat…</p>' : (SR.tab === 'isi' ? renderIsi() : renderHasil());
-    root.innerHTML = tabs + isi;
+    root.innerHTML = tabs + portal + isi;
   }
 
   // ---------- TAB ISI ----------
@@ -106,7 +115,7 @@
     sis.forEach(function (s) {
       var ok = !!SR.data[s.key];
       h += '<div class="sr-row"><div class="sr-nama">' + esc(s.name) + '</div>' +
-        '<span class="sr-chip' + (ok ? ' sr-ok' : '') + '">' + (ok ? '✅ Sudah' : 'Belum') + '</span>' +
+        '<span class="sr-chip' + (ok ? ' sr-ok' : '') + '">' + (ok ? (SR.data[s.key].via === 'portal' ? 'Sudah (portal)' : 'Sudah') : 'Belum') + '</span>' +
         '<button type="button" class="btn ' + (ok ? 'btn-soft' : 'btn-primary') + '" onclick="surveiRaportForm(\'' + (typeof escapeJs === 'function' ? escapeJs(s.key) : s.key) + '\')">' + (ok ? 'Ubah' : 'Isi') + '</button></div>';
     });
     return h + '</div>';
@@ -118,7 +127,7 @@
     if (!bolehIsi(s.kelas)) return toast('Hanya Admin atau wali kelasnya yang bisa mengisi.', true);
     SR.formKey = key;
     var lama = SR.data[key] || null, jaw = (lama && lama.jawaban) || {};
-    var h = '<h4 style="font-weight:700;margin-bottom:2px;">📝 ' + esc(s.name) + '</h4><div class="text-muted" style="font-size:12.5px;margin-bottom:12px;">' + esc(s.kelas) + ' — jawaban orang tua, diisi oleh wali kelas</div>';
+    var h = '<h4 style="font-weight:700;margin-bottom:2px;">' + esc(s.name) + '</h4><div class="text-muted" style="font-size:12.5px;margin-bottom:12px;">' + esc(s.kelas) + ' — jawaban orang tua, diisi oleh wali kelas</div>';
     SR_PERTANYAAN.forEach(function (q, i) {
       h += '<div class="sr-q"><div class="sr-qt">' + (i + 1) + '. ' + esc(q.t) + '</div><div class="sr-skala" role="radiogroup">';
       SR_SKALA.forEach(function (o) {
@@ -128,10 +137,10 @@
     });
     h += '<label class="label" style="margin-top:12px;">Yang sudah baik (opsional)</label><textarea id="srBaik" class="field" rows="2" maxlength="500">' + esc(lama && lama.baik || '') + '</textarea>' +
       '<label class="label" style="margin-top:8px;">Saran perbaikan (opsional)</label><textarea id="srSaran" class="field" rows="2" maxlength="500">' + esc(lama && lama.saran || '') + '</textarea>' +
-      '<div class="sr-aksi"><button type="button" id="srBtnSimpan" class="btn btn-success" onclick="surveiRaportSimpan(false)">💾 Simpan</button>' +
-      '<button type="button" id="srBtnLanjut" class="btn btn-primary" onclick="surveiRaportSimpan(true)">💾 Simpan &amp; berikutnya</button>' +
-      '<button type="button" class="btn btn-soft" onclick="surveiRaportTutup()">✖️ Batal</button>' +
-      (lama ? '<button type="button" class="btn btn-danger" style="margin-left:auto;" onclick="surveiRaportHapus()">🗑️ Hapus</button>' : '') + '</div>';
+      '<div class="sr-aksi"><button type="button" id="srBtnSimpan" class="btn btn-success" onclick="surveiRaportSimpan(false)">Simpan</button>' +
+      '<button type="button" id="srBtnLanjut" class="btn btn-primary" onclick="surveiRaportSimpan(true)">Simpan &amp; berikutnya</button>' +
+      '<button type="button" class="btn btn-soft" onclick="surveiRaportTutup()">Batal</button>' +
+      (lama ? '<button type="button" class="btn btn-danger" style="margin-left:auto;" onclick="surveiRaportHapus()">Hapus</button>' : '') + '</div>';
     el('srModalIsi').innerHTML = h;
     el('srModal').classList.add('show');
     var box = el('srModal').querySelector('.modal-box'); if (box) box.scrollTop = 0;
@@ -144,6 +153,19 @@
       : ((typeof window.kredGuruSiap === 'function') ? window.kredGuruSiap() : Promise.resolve(true));
   }
   function pathSiswa(key) { return 'survei_raport/' + periodeKey() + '/' + key; }
+
+  // Admin/Kepala membuka atau menutup kartu Survei di Portal Orang Tua.
+  window.surveiRaportPortalToggle = function () {
+    if (!canLihatSemua()) return toast('Hanya Admin atau Kepala Madrasah yang bisa mengatur ini.', true);
+    var baru = SR.portalAktif !== true;
+    var siap = v4IsAdmin() ? ((typeof window.kredAdminSiap === 'function') ? window.kredAdminSiap() : Promise.resolve(true)) : Promise.resolve(true);
+    siap.then(function () {
+      return db.ref('survei_raport_status').set({ aktif: baru, diubahOleh: String((currentUser && currentUser.name) || '').slice(0, 100), diubahAt: new Date().toISOString() });
+    }).then(function () {
+      SR.portalAktif = baru; render();
+      toast(baru ? 'Survei dibuka di Portal Orang Tua.' : 'Survei ditutup di Portal Orang Tua.');
+    }).catch(function (e) { toast('Gagal mengubah pengaturan: ' + ((e && e.message) || e), true); });
+  };
 
   window.surveiRaportSimpan = function (lanjut) {
     var key = SR.formKey, s = allSiswa.find(function (x) { return x.key === key; });
@@ -165,7 +187,7 @@
       clearBusy('srSimpan', btn);
       SR.data[key] = data;
       if (typeof addLog === 'function') addLog('isi_survei_raport', s.name + ' - ' + s.kelas);
-      toast('✅ Tersimpan');
+      toast('Tersimpan');
       var berikut = null;
       if (lanjut) {
         var daftar = siswaKelas(s.kelas), i = daftar.findIndex(function (x) { return x.key === key; });
@@ -173,7 +195,7 @@
       }
       render();
       if (berikut) window.surveiRaportForm(berikut);
-      else { window.surveiRaportTutup(); if (lanjut) toast('🎉 Semua orang tua di kelas ini sudah mengisi.'); }
+      else { window.surveiRaportTutup(); if (lanjut) toast('Semua orang tua di kelas ini sudah mengisi.'); }
     }).catch(function (e) {
       clearBusy('srSimpan', btn);
       toast('Gagal menyimpan: ' + ((e && e.message) || e), true);
@@ -188,7 +210,7 @@
     siapTulis().then(function () { return db.ref(pathSiswa(key)).remove(); }).then(function () {
       delete SR.data[key];
       if (typeof addLog === 'function') addLog('hapus_survei_raport', s.name + ' - ' + s.kelas);
-      toast('🗑️ Isian dihapus.'); window.surveiRaportTutup(); render();
+      toast('Isian dihapus.'); window.surveiRaportTutup(); render();
     }).catch(function (e) { toast('Gagal menghapus: ' + ((e && e.message) || e), true); });
   };
 
@@ -241,7 +263,7 @@
       return '<h4 class="sr-judul">' + judul + ' <span class="text-muted">(' + it.length + ')</span></h4><ul class="sr-komentar">' +
         it.map(function (r) { return '<li><span class="sr-kls">' + esc(r.kelas) + '</span>' + esc(r[field]) + '</li>'; }).join('') + '</ul>';
     }
-    h += daftarKomentar('💬 Saran perbaikan', 'saran') + daftarKomentar('👍 Yang sudah baik', 'baik');
+    h += daftarKomentar('Saran perbaikan', 'saran') + daftarKomentar('Yang sudah baik', 'baik');
     return h;
   }
 

@@ -1,12 +1,10 @@
 /* ============================================================
-   ASESMEN AWAL (v8.734) -- pemetaan awal siswa MI, DUA BAGIAN YANG DIISI TERPISAH:
-   1) Bagian ORANG TUA  (7 pertanyaan + kondisi khusus + harapan): diisi orang tua sendiri di Portal Orang Tua,
-      atau oleh wali kelas/Admin bila orang tua tidak mengisi sendiri.   Data: asesmen_awal_ortu/<tahunAjaran>/<siswaKey>
-   2) Bagian SISWA      (6 pertanyaan cek langsung ke anak): diisi wali kelas/Admin.  Data: asesmen_awal/<tahunAjaran>/<siswaKey>
-   Semua jawaban cukup DIKLIK (3 pilihan). Label per bidang (Perlu Bimbingan / Berkembang / Mahir) baru muncul bila SEMUA
-   pertanyaan pada bidang itu sudah terjawab; bidang Ibadah & BTQ butuh kedua bagian.
-   - Rules: rules-asesmen-awal_v8.734.txt (blok "asesmen_awal" dari v8.733 tetap dipakai; tambah blok "asesmen_awal_ortu").
-   - Data lama v8.733 (semua jawaban di asesmen_awal) tetap terbaca: bagian orang tua memakai asesmen_awal_ortu bila ada, bila tidak memakai jawaban o* lama.
+   ASESMEN AWAL (v8.735) -- pemetaan awal siswa MI, DUA BAGIAN YANG DIISI TERPISAH oleh wali kelas (atau Admin):
+   1) Bagian ORANG TUA (7 pertanyaan + kondisi khusus + harapan): wali kelas mewawancarai orang tua. Orang tua TIDAK mengisi sendiri.
+   2) Bagian SISWA     (6 pertanyaan cek langsung ke anak): wali kelas mengecek kemampuan anak.
+   Semua jawaban cukup DIKLIK (3 pilihan). Kedua bagian disimpan di satu node: asesmen_awal/<tahunAjaran>/<siswaKey>
+   (Rules: blok "asesmen_awal" dari v8.733, TIDAK berubah). Label per bidang (Perlu Bimbingan / Berkembang / Mahir) baru muncul
+   bila SEMUA pertanyaan pada bidang itu terjawab; bidang Ibadah & BTQ butuh kedua bagian.
    - Yang boleh melihat: Admin & Kepala (semua kelas), wali kelas (kelasnya sendiri). Guru lain tidak.
    - Daftar pertanyaan ada di AA_PERTANYAAN: id (o1.., a1..) jangan diubah artinya setelah ada jawaban; pertanyaan baru pakai id baru.
    - Batas label (AA_BATAS) usulan, bukan standar resmi: rata-rata di bawah 1,7 = Perlu Bimbingan, di bawah 2,4 = Berkembang.
@@ -33,8 +31,8 @@
     { id: 'a6', g: 'anak', t: 'Percaya diri',                   o: ['Pemalu', 'Cukup', 'Berani'] }
   ];
   var AA_BAGIAN = {
-    ortu: { l: 'Orang tua', ikon: '👨‍👩‍👧', judul: 'Wawancara orang tua' },
-    anak: { l: 'Siswa',     ikon: '🧒',     judul: 'Cek langsung ke anak' }
+    ortu: { l: 'Orang tua', ikon: '', judul: 'Wawancara orang tua' },
+    anak: { l: 'Siswa',     ikon: '',     judul: 'Cek langsung ke anak' }
   };
   var AA_BIDANG = [
     { id: 'rumah',     l: 'Belajar di rumah',       q: ['o1', 'o2', 'o5'] },
@@ -45,7 +43,7 @@
   var AA_LABEL = ['Perlu Bimbingan', 'Berkembang', 'Mahir'];
   var AA_BATAS = [1.7, 2.4];
 
-  var AA = { tab: 'isi', kelas: '', rekapKelas: '*', data: {}, ortu: {}, memuat: false, formKey: null, formBagian: null };
+  var AA = { tab: 'isi', kelas: '', rekapKelas: '*', data: {}, memuat: false, formKey: null, formBagian: null };
   function el(id) { return document.getElementById(id); }
   function esc(s) { return (typeof escapeHtml === 'function') ? escapeHtml(s == null ? '' : String(s)) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function js(s) { return (typeof escapeJs === 'function') ? escapeJs(s) : String(s); }
@@ -64,12 +62,8 @@
 
   // ---------- Gabungan data dua bagian (termasuk data lama v8.733) ----------
   function jawabanBagian(key, bagian) {
-    var hasil = {}, lama = (AA.data[key] && AA.data[key].jawaban) || {}, baru = (AA.ortu[key] && AA.ortu[key].jawaban) || {};
-    AA_PERTANYAAN.forEach(function (q) {
-      if (q.g !== bagian) return;
-      var v = (bagian === 'ortu' && AA.ortu[key]) ? baru[q.id] : lama[q.id];
-      if (v >= 1 && v <= 3) hasil[q.id] = v;
-    });
+    var hasil = {}, jaw = (AA.data[key] && AA.data[key].jawaban) || {};
+    AA_PERTANYAAN.forEach(function (q) { if (q.g === bagian && jaw[q.id] >= 1 && jaw[q.id] <= 3) hasil[q.id] = jaw[q.id]; });
     return hasil;
   }
   function jawabanGabung(key) {
@@ -83,7 +77,7 @@
     return AA_PERTANYAAN.every(function (q) { return q.g !== bagian || jaw[q.id]; });
   }
   function bagianAda(key, bagian) { return Object.keys(jawabanBagian(key, bagian)).length > 0; }
-  function teksOrtu(key, field) { return (AA.ortu[key] && AA.ortu[key][field]) || (!AA.ortu[key] && AA.data[key] && AA.data[key][field]) || ''; }
+  function teksOrtu(key, field) { return (AA.data[key] && AA.data[key][field]) || ''; }
   function adaData(key) { return bagianAda(key, 'ortu') || bagianAda(key, 'anak'); }
 
   // Rata-rata satu bidang; null bila ada pertanyaan pada bidang itu yang belum terjawab (bagian lain belum diisi).
@@ -98,9 +92,6 @@
     return lv < 0 ? '<span class="sr-chip" title="Menunggu bagian orang tua / siswa untuk bidang ini">menunggu</span>' : '<span class="aa-lv aa-l' + (lv + 1) + '">' + AA_LABEL[lv] + '</span>';
   }
 
-  // Dipakai Portal Orang Tua untuk menampilkan formulir bagian orang tua.
-  window.asesmenAwalPertanyaanOrtu = function () { return AA_PERTANYAAN.filter(function (q) { return q.g === 'ortu'; }); };
-
   window.asesmenAwalBolehBuka = function () { return v4IsAdmin() || v4IsHead() || adaWali(); };
 
   window.asesmenAwalBuka = function () {
@@ -113,15 +104,12 @@
   };
 
   function muat() {
-    var th = tahunKey();
-    var refA = db.ref('asesmen_awal/' + th), refO = db.ref('asesmen_awal_ortu/' + th);
+    var ref = db.ref('asesmen_awal/' + tahunKey());
     // Wali kelas hanya mengunduh kelasnya (sesuai Rules); Admin/Kepala mengunduh satu tahun ajaran penuh.
-    var qA = canLihatSemua() ? refA : refA.orderByChild('kelas').equalTo(AA.kelas);
-    var qO = canLihatSemua() ? refO : refO.orderByChild('kelas').equalTo(AA.kelas);
+    var q = canLihatSemua() ? ref : ref.orderByChild('kelas').equalTo(AA.kelas);
     AA.memuat = true; render();
-    Promise.all([qA.once('value'), qO.once('value')]).then(function (r) {
-      AA.data = r[0].val() || {};
-      AA.ortu = r[1].val() || {};
+    return q.once('value').then(function (r) {
+      AA.data = r.val() || {};
       AA.memuat = false; render();
     }).catch(function (e) {
       AA.memuat = false; render();
@@ -136,21 +124,32 @@
 
   function render() {
     var root = el('aaRoot'); if (!root) return;
-    var per = el('aaPeriode'); if (per) per.textContent = tahunLabel() + ' — bagian orang tua dan bagian siswa diisi terpisah.';
+    var per = el('aaPeriode'); if (per) per.textContent = tahunLabel() + ' — wali kelas mengisi bagian orang tua dan bagian siswa secara terpisah.';
     var tabs = '<div class="sr-tabs">' +
-      (canInput() ? '<button type="button" class="btn ' + (AA.tab === 'isi' ? 'btn-primary' : 'btn-soft') + '" onclick="asesmenAwalTab(\'isi\')">✍️ Isi Asesmen</button>' : '') +
-      '<button type="button" class="btn ' + (AA.tab === 'rekap' ? 'btn-primary' : 'btn-soft') + '" onclick="asesmenAwalTab(\'rekap\')">📊 Rekap Kelas</button>' +
-      '<button type="button" class="btn btn-soft" onclick="asesmenAwalMuat()" title="Muat ulang data">🔄</button></div>';
+      (canInput() ? '<button type="button" class="btn ' + (AA.tab === 'isi' ? 'btn-primary' : 'btn-soft') + '" onclick="asesmenAwalTab(\'isi\')">Isi Asesmen</button>' : '') +
+      '<button type="button" class="btn ' + (AA.tab === 'rekap' ? 'btn-primary' : 'btn-soft') + '" onclick="asesmenAwalTab(\'rekap\')">Rekap Kelas</button>' +
+      '<button type="button" class="btn btn-soft" onclick="asesmenAwalMuat()" title="Muat ulang data"></button></div>';
     var isi = AA.memuat ? '<p class="nilai-kosong">Memuat…</p>' : (AA.tab === 'isi' ? renderIsi() : renderRekap());
     root.innerHTML = tabs + isi;
+    beriTahuLuar();
   }
+
+  // ---------- Dipakai halaman lain (js/absensi-raport.js: tombol Asesmen di baris orang tua yang hadir) ----------
+  function beriTahuLuar() { if (typeof window.asesmenAwalPadaUbah === 'function') { try { window.asesmenAwalPadaUbah(); } catch (e) { console.warn('[SI MAMBA] asesmenAwalPadaUbah gagal:', e); } } }
+  // Jendela isian aslinya ada di dalam halaman Asesmen Awal (tersembunyi bila halaman lain aktif); pindahkan ke <body> supaya bisa tampil di mana saja.
+  function pastikanModal() { var m = el('aaModal'); if (m && m.parentNode !== document.body) document.body.appendChild(m); }
+  window.asesmenAwalSiapkan = function (kelas) {
+    if (adaWali() && !v4IsAdmin()) AA.kelas = currentUser.waliKelasOf; else if (kelas) AA.kelas = kelas;
+    return muat();
+  };
+  window.asesmenAwalStatus = function (key) { return { ortu: bagianLengkap(key, 'ortu'), anak: bagianLengkap(key, 'anak'), ortuAda: bagianAda(key, 'ortu') }; };
+  window.asesmenAwalFormDari = function (key, bagian) { pastikanModal(); window.asesmenAwalForm(key, bagian); };
 
   // ---------- TAB ISI ----------
   function tombolBagian(s, bagian) {
     var ok = bagianLengkap(s.key, bagian), ada = bagianAda(s.key, bagian);
-    var portal = bagian === 'ortu' && AA.ortu[s.key] && AA.ortu[s.key].via === 'portal';
-    var label = AA_BAGIAN[bagian].ikon + ' ' + AA_BAGIAN[bagian].l + (ok ? ' ✅' : (ada ? ' …' : '')) + (portal ? ' 📱' : '');
-    return '<button type="button" class="btn ' + (ok ? 'btn-soft' : 'btn-primary') + '" title="' + (portal ? 'Diisi sendiri oleh orang tua lewat portal' : '') + '" onclick="asesmenAwalForm(\'' + js(s.key) + '\',\'' + bagian + '\')">' + label + '</button>';
+    var label = AA_BAGIAN[bagian].l + (ok ? ' ✓' : (ada ? ' …' : ''));
+    return '<button type="button" class="btn ' + (ok ? 'btn-soft' : 'btn-primary') + '" onclick="asesmenAwalForm(\'' + js(s.key) + '\',\'' + bagian + '\')">' + label + '</button>';
   }
 
   function renderIsi() {
@@ -163,7 +162,7 @@
       : '<b>' + esc(AA.kelas) + '</b>';
     var h = '<div class="sr-kepala">' + pilihKelas + '<span class="text-muted">Orang tua ' + nOrtu + '/' + sis.length + ' · Siswa ' + nAnak + '/' + sis.length + '</span></div>' +
       '<div class="sr-prog"><div class="sr-prog-bar" style="width:' + pct + '%"></div></div>' +
-      '<p class="nilai-info"><b>👨‍👩‍👧 Orang tua</b>: orang tua bisa mengisi sendiri di Portal Orang Tua (tanda 📱); bila belum, wali kelas bisa mengisikan sambil bertanya. <b>🧒 Siswa</b>: diisi wali kelas setelah mengecek langsung kemampuan anak. Ketuk salah satu tombol di samping nama.</p>';
+      '<p class="nilai-info"><b>Orang tua</b>: tanyakan langsung kepada orang tua, lalu klik jawabannya. <b>Siswa</b>: cek kemampuan anak, lalu klik hasilnya. Kedua bagian diisi terpisah; ketuk salah satu tombol di samping nama.</p>';
     if (!sis.length) return h + '<p class="nilai-kosong">Belum ada siswa aktif di ' + esc(AA.kelas || 'kelas ini') + '.</p>';
     h += '<div class="sr-daftar">';
     sis.forEach(function (s) {
@@ -174,15 +173,13 @@
 
   window.asesmenAwalForm = function (key, bagian) {
     bagian = (bagian === 'ortu') ? 'ortu' : 'anak';
+    pastikanModal();
     var s = allSiswa.find(function (x) { return x.key === key; });
     if (!s) return toast('Siswa tidak ditemukan.', true);
     if (!bolehIsi(s.kelas)) return toast('Hanya Admin atau wali kelasnya yang bisa mengisi.', true);
     AA.formKey = key; AA.formBagian = bagian;
-    var jaw = jawabanBagian(key, bagian), meta = bagian === 'ortu' ? AA.ortu[key] : AA.data[key];
-    var h = '<h4 style="font-weight:700;margin-bottom:2px;">' + AA_BAGIAN[bagian].ikon + ' ' + esc(s.name) + '</h4><div class="text-muted" style="font-size:12.5px;margin-bottom:12px;">' + esc(s.kelas) + ' — bagian ' + AA_BAGIAN[bagian].l.toLowerCase() + ': ' + AA_BAGIAN[bagian].judul.toLowerCase() + '</div>';
-    if (bagian === 'ortu' && AA.ortu[key] && AA.ortu[key].via === 'portal') {
-      h += '<p class="nilai-info">📱 Bagian ini sudah diisi sendiri oleh orang tua lewat portal. Menyimpan di sini akan menimpa isian mereka.</p>';
-    }
+    var jaw = jawabanBagian(key, bagian);
+    var h = '<h4 style="font-weight:700;margin-bottom:2px;">' + esc(s.name) + '</h4><div class="text-muted" style="font-size:12.5px;margin-bottom:12px;">' + esc(s.kelas) + ' — bagian ' + AA_BAGIAN[bagian].l.toLowerCase() + ': ' + AA_BAGIAN[bagian].judul.toLowerCase() + '</div>';
     AA_PERTANYAAN.forEach(function (q) {
       if (q.g !== bagian) return;
       h += '<div class="sr-q"><div class="sr-qt">' + esc(q.t) + '</div><div class="aa-skala" role="radiogroup" aria-label="' + esc(q.t) + '">';
@@ -196,11 +193,11 @@
       h += '<label class="label" style="margin-top:12px;">Kondisi khusus yang perlu diketahui guru (opsional)</label><textarea id="aaKondisi" class="field" rows="2" maxlength="500">' + esc(teksOrtu(key, 'kondisi')) + '</textarea>' +
         '<label class="label" style="margin-top:8px;">Harapan orang tua (opsional)</label><textarea id="aaHarapan" class="field" rows="2" maxlength="500">' + esc(teksOrtu(key, 'harapan')) + '</textarea>';
     }
-    var adaIsian = bagianAda(key, bagian) || !!meta;
-    h += '<div class="sr-aksi"><button type="button" id="aaBtnSimpan" class="btn btn-success" onclick="asesmenAwalSimpan(false)">💾 Simpan</button>' +
-      '<button type="button" id="aaBtnLanjut" class="btn btn-primary" onclick="asesmenAwalSimpan(true)">💾 Simpan &amp; berikutnya</button>' +
-      '<button type="button" class="btn btn-soft" onclick="asesmenAwalTutup()">✖️ Batal</button>' +
-      (adaIsian ? '<button type="button" class="btn btn-danger" style="margin-left:auto;" onclick="asesmenAwalHapus()">🗑️ Hapus</button>' : '') + '</div>';
+    var adaIsian = bagianAda(key, bagian) || (bagian === 'ortu' && (teksOrtu(key, 'kondisi') || teksOrtu(key, 'harapan')));
+    h += '<div class="sr-aksi"><button type="button" id="aaBtnSimpan" class="btn btn-success" onclick="asesmenAwalSimpan(false)">Simpan</button>' +
+      '<button type="button" id="aaBtnLanjut" class="btn btn-primary" onclick="asesmenAwalSimpan(true)">Simpan &amp; berikutnya</button>' +
+      '<button type="button" class="btn btn-soft" onclick="asesmenAwalTutup()">Batal</button>' +
+      (adaIsian ? '<button type="button" class="btn btn-danger" style="margin-left:auto;" onclick="asesmenAwalHapus()">Hapus</button>' : '') + '</div>';
     el('aaModalIsi').innerHTML = h;
     el('aaModal').classList.add('show');
     var box = el('aaModal').querySelector('.modal-box'); if (box) box.scrollTop = 0;
@@ -212,8 +209,7 @@
       ? ((typeof window.kredAdminSiap === 'function') ? window.kredAdminSiap() : Promise.resolve(true))
       : ((typeof window.kredGuruSiap === 'function') ? window.kredGuruSiap() : Promise.resolve(true));
   }
-  function pathAnak(key) { return 'asesmen_awal/' + tahunKey() + '/' + key; }
-  function pathOrtu(key) { return 'asesmen_awal_ortu/' + tahunKey() + '/' + key; }
+  function pathSiswa(key) { return 'asesmen_awal/' + tahunKey() + '/' + key; }
 
   window.asesmenAwalSimpan = function (lanjut) {
     var key = AA.formKey, bagian = AA.formBagian, s = allSiswa.find(function (x) { return x.key === key; });
@@ -227,31 +223,28 @@
     });
     if (kosong) return toast('Masih ada ' + kosong + ' pertanyaan yang belum dipilih.', true);
     var waktu = new Date().toISOString(), oleh = (currentUser && currentUser.name) || '', guruKey = (currentUser && currentUser.key) || '';
-    var tulis;
+    // update (bukan set) supaya jawaban bagian lain di node yang sama tidak terhapus
+    var upd = { siswaNama: s.name || '', kelas: s.kelas, guruKey: guruKey, oleh: oleh, waktu: waktu };
+    Object.keys(jaw).forEach(function (id) { upd['jawaban/' + id] = jaw[id]; });
+    var kondisi = null, harapan = null;
     if (bagian === 'ortu') {
-      var data = { siswaNama: s.name || '', kelas: s.kelas, jawaban: jaw, guruKey: guruKey, oleh: oleh, via: 'wali', waktu: waktu };
-      var kondisi = (el('aaKondisi').value || '').trim(), harapan = (el('aaHarapan').value || '').trim();
-      if (kondisi) data.kondisi = kondisi.slice(0, 500);
-      if (harapan) data.harapan = harapan.slice(0, 500);
-      tulis = function () { return db.ref(pathOrtu(key)).set(data).then(function () { AA.ortu[key] = data; }); };
-    } else {
-      // update (bukan set) supaya jawaban lama di node yang sama tidak terhapus
-      var upd = { siswaNama: s.name || '', kelas: s.kelas, guruKey: guruKey, oleh: oleh, waktu: waktu };
-      Object.keys(jaw).forEach(function (id) { upd['jawaban/' + id] = jaw[id]; });
-      tulis = function () {
-        return db.ref(pathAnak(key)).update(upd).then(function () {
-          var rec = AA.data[key] || (AA.data[key] = { jawaban: {} });
-          rec.siswaNama = upd.siswaNama; rec.kelas = upd.kelas; rec.guruKey = guruKey; rec.oleh = oleh; rec.waktu = waktu;
-          rec.jawaban = rec.jawaban || {}; Object.keys(jaw).forEach(function (id) { rec.jawaban[id] = jaw[id]; });
-        });
-      };
+      kondisi = (el('aaKondisi').value || '').trim().slice(0, 500); harapan = (el('aaHarapan').value || '').trim().slice(0, 500);
+      upd.kondisi = kondisi || null; upd.harapan = harapan || null;
     }
+    var tulis = function () {
+      return db.ref(pathSiswa(key)).update(upd).then(function () {
+        var rec = AA.data[key] || (AA.data[key] = { jawaban: {} });
+        rec.siswaNama = upd.siswaNama; rec.kelas = upd.kelas; rec.guruKey = guruKey; rec.oleh = oleh; rec.waktu = waktu;
+        rec.jawaban = rec.jawaban || {}; Object.keys(jaw).forEach(function (id) { rec.jawaban[id] = jaw[id]; });
+        if (bagian === 'ortu') { if (kondisi) rec.kondisi = kondisi; else delete rec.kondisi; if (harapan) rec.harapan = harapan; else delete rec.harapan; }
+      });
+    };
     if (isBusy('aaSimpan')) return toast('Sedang menyimpan…', false, 1500);
     var btn = el(lanjut ? 'aaBtnLanjut' : 'aaBtnSimpan'); setBusy('aaSimpan', btn);
     siapTulis().then(tulis).then(function () {
       clearBusy('aaSimpan', btn);
       if (typeof addLog === 'function') addLog('isi_asesmen_awal_' + bagian, s.name + ' - ' + s.kelas);
-      toast('✅ Tersimpan');
+      toast('Tersimpan');
       var berikut = null;
       if (lanjut) {
         var daftar = siswaKelas(s.kelas), i = daftar.findIndex(function (x) { return x.key === key; });
@@ -259,7 +252,7 @@
       }
       render();
       if (berikut) window.asesmenAwalForm(berikut, bagian);
-      else { window.asesmenAwalTutup(); if (lanjut) toast('🎉 Bagian ' + AA_BAGIAN[bagian].l.toLowerCase() + ' di kelas ini sudah lengkap.'); }
+      else { window.asesmenAwalTutup(); if (lanjut) toast('Bagian ' + AA_BAGIAN[bagian].l.toLowerCase() + ' di kelas ini sudah lengkap.'); }
     }).catch(function (e) {
       clearBusy('aaSimpan', btn);
       toast('Gagal menyimpan: ' + ((e && e.message) || e), true);
@@ -271,21 +264,23 @@
     if (!s || !bagian) return;
     if (!bolehIsi(s.kelas)) return toast('Hanya Admin atau wali kelasnya yang bisa menghapus.', true);
     if (typeof doubleConfirm === 'function' && !doubleConfirm('Hapus bagian ' + AA_BAGIAN[bagian].l.toLowerCase() + ' asesmen awal ' + s.name + '?')) return;
+    var rec = AA.data[key] || {}, awal = bagian === 'ortu' ? 'o' : 'a';
+    var sisa = Object.keys(rec.jawaban || {}).filter(function (id) { return id.charAt(0) !== awal; });
     var hapus;
-    if (bagian === 'ortu') {
-      hapus = function () { return db.ref(pathOrtu(key)).remove().then(function () { delete AA.ortu[key]; }); };
+    if (sisa.length) {
+      var nul = {}; Object.keys(rec.jawaban || {}).forEach(function (id) { if (id.charAt(0) === awal) nul['jawaban/' + id] = null; });
+      if (bagian === 'ortu') { nul.kondisi = null; nul.harapan = null; }
+      hapus = function () {
+        return db.ref(pathSiswa(key)).update(nul).then(function () {
+          Object.keys(nul).forEach(function (p) { if (p.indexOf('jawaban/') === 0) delete rec.jawaban[p.slice(8)]; else delete rec[p]; });
+        });
+      };
     } else {
-      var rec = AA.data[key] || {}, sisa = Object.keys(rec.jawaban || {}).filter(function (id) { return id.charAt(0) !== 'a'; });
-      if (sisa.length) {
-        var nul = {}; Object.keys(rec.jawaban || {}).forEach(function (id) { if (id.charAt(0) === 'a') nul['jawaban/' + id] = null; });
-        hapus = function () { return db.ref(pathAnak(key)).update(nul).then(function () { Object.keys(nul).forEach(function (p) { delete rec.jawaban[p.slice(8)]; }); }); };
-      } else {
-        hapus = function () { return db.ref(pathAnak(key)).remove().then(function () { delete AA.data[key]; }); };
-      }
+      hapus = function () { return db.ref(pathSiswa(key)).remove().then(function () { delete AA.data[key]; }); };
     }
     siapTulis().then(hapus).then(function () {
       if (typeof addLog === 'function') addLog('hapus_asesmen_awal_' + bagian, s.name + ' - ' + s.kelas);
-      toast('🗑️ Isian dihapus.'); window.asesmenAwalTutup(); render();
+      toast('Isian dihapus.'); window.asesmenAwalTutup(); render();
     }).catch(function (e) { toast('Gagal menghapus: ' + ((e && e.message) || e), true); });
   };
 
@@ -323,7 +318,7 @@
     var kepala = '<th>Siswa</th>' + (filterKelas === '*' ? '<th>Kelas</th>' : '') + '<th>Bagian terisi</th>' + AA_BIDANG.map(function (b) { return '<th>' + esc(b.l) + '</th>'; }).join('') + '<th></th>';
     var baris = terisi.map(function (s) {
       var jaw = jawabanGabung(s.key);
-      var tanda = (bagianLengkap(s.key, 'ortu') ? '👨‍👩‍👧✅' : (bagianAda(s.key, 'ortu') ? '👨‍👩‍👧…' : '👨‍👩‍👧–')) + ' ' + (bagianLengkap(s.key, 'anak') ? '🧒✅' : (bagianAda(s.key, 'anak') ? '🧒…' : '🧒–'));
+      var tanda = 'Ortu ' + (bagianLengkap(s.key, 'ortu') ? '✓' : (bagianAda(s.key, 'ortu') ? '…' : '–')) + ' · Siswa ' + (bagianLengkap(s.key, 'anak') ? '✓' : (bagianAda(s.key, 'anak') ? '…' : '–'));
       return '<tr><td><b>' + esc(s.name) + '</b></td>' + (filterKelas === '*' ? '<td>' + esc(s.kelas) + '</td>' : '') + '<td class="sr-ang">' + tanda + '</td>' +
         AA_BIDANG.map(function (b) { return '<td>' + chipLevel(rataBidang(jaw, b)) + '</td>'; }).join('') +
         '<td><button type="button" class="btn btn-soft" onclick="asesmenAwalLihat(\'' + js(s.key) + '\')">Detail</button></td></tr>';
@@ -334,23 +329,23 @@
   }
 
   function infoPengisi(key, bagian) {
-    var rec = bagian === 'ortu' ? (AA.ortu[key] || (bagianAda(key, 'ortu') ? AA.data[key] : null)) : AA.data[key];
+    var rec = AA.data[key];
     if (!rec || !bagianAda(key, bagian)) return '<span class="text-muted">belum diisi</span>';
     var tgl = tglPendek(rec.waktu);
-    if (bagian === 'ortu' && rec.via === 'portal') return '<span class="text-muted">diisi sendiri oleh orang tua (portal)' + (tgl ? ', ' + esc(tgl) : '') + '</span>';
-    return '<span class="text-muted">diisi ' + esc(rec.oleh || 'wali kelas') + (tgl ? ', ' + esc(tgl) : '') + '</span>';
+    return '<span class="text-muted">terakhir diisi ' + esc(rec.oleh || 'wali kelas') + (tgl ? ', ' + esc(tgl) : '') + '</span>';
   }
 
   window.asesmenAwalLihat = function (key) {
     if (!adaData(key)) return;
+    pastikanModal();
     var s = allSiswa.find(function (x) { return x.key === key; });
-    var nama = (s && s.name) || (AA.data[key] && AA.data[key].siswaNama) || (AA.ortu[key] && AA.ortu[key].siswaNama) || '';
-    var kelas = (s && s.kelas) || (AA.data[key] && AA.data[key].kelas) || (AA.ortu[key] && AA.ortu[key].kelas) || '';
+    var nama = (s && s.name) || (AA.data[key] && AA.data[key].siswaNama) || '';
+    var kelas = (s && s.kelas) || (AA.data[key] && AA.data[key].kelas) || '';
     var jaw = jawabanGabung(key);
-    var h = '<h4 style="font-weight:700;margin-bottom:2px;">🧭 ' + esc(nama) + '</h4><div class="text-muted" style="font-size:12.5px;margin-bottom:10px;">' + esc(kelas) + '</div>';
+    var h = '<h4 style="font-weight:700;margin-bottom:2px;">' + esc(nama) + '</h4><div class="text-muted" style="font-size:12.5px;margin-bottom:10px;">' + esc(kelas) + '</div>';
     h += '<div class="aa-bidang">' + AA_BIDANG.map(function (b) { return '<div><span>' + esc(b.l) + '</span>' + chipLevel(rataBidang(jaw, b)) + '</div>'; }).join('') + '</div>';
     ['ortu', 'anak'].forEach(function (bg) {
-      h += '<h4 class="sr-judul">' + AA_BAGIAN[bg].ikon + ' Bagian ' + AA_BAGIAN[bg].l.toLowerCase() + '</h4><div style="font-size:12px;margin-bottom:4px;">' + infoPengisi(key, bg) + '</div>';
+      h += '<h4 class="sr-judul">' + 'Bagian ' + AA_BAGIAN[bg].l.toLowerCase() + '</h4><div style="font-size:12px;margin-bottom:4px;">' + infoPengisi(key, bg) + '</div>';
       AA_PERTANYAAN.forEach(function (q) {
         if (q.g !== bg) return;
         var v = jaw[q.id];
