@@ -1,6 +1,7 @@
 /* Absensi Pengambilan Raport (v8.738): wali kelas menceklis orang tua yang hadir.
    Data: raport_hadir/<tahun-ajaran>_<semester>/<siswaKey>. Tampil di atas halaman Survei Raport.
-   Baris orang tua yang SUDAH hadir menampilkan tombol Survei dan Asesmen (Asesmen = bagian orang tua dari Asesmen Awal; js/asesmen-awal.js).
+   Baris orang tua yang SUDAH hadir menampilkan tombol Asesmen (= bagian orang tua dari Asesmen Awal; js/asesmen-awal.js). Survei diisi orang tua
+   sendiri lewat Portal; kolom Survei pada cetak hanya menandai yang sudah mengisi.
    Dimuat SESUDAH survei-raport.js dan asesmen-awal.js. */
 (function () {
   'use strict';
@@ -61,7 +62,7 @@
       var d = H.data[s.key], k = ' data-k="' + esc(s.key) + '"';
       var aksi = d
         ? '<span class="sr-chip sr-ok">' + esc(d.oleh) + (d.nama ? ' (' + esc(d.nama) + ')' : '') + ' · ' + jam(d.waktu) + '</span>' +
-          (boleh() ? '<button type="button" class="btn btn-soft" data-a="batal"' + k + '>Batal</button><button type="button" class="btn btn-soft" data-a="survei"' + k + '>Survei</button>' + tombolAsesmen(s.key, k) : '')
+          (boleh() ? '<button type="button" class="btn btn-soft" data-a="batal"' + k + '>Batal</button>' + tombolAsesmen(s.key, k) : '')
         : (boleh() ? SIAPA.map(function (p) { return '<button type="button" class="btn btn-soft" data-a="hadir" data-p="' + p + '"' + k + '>' + p + '</button>'; }).join('') : '<span class="sr-chip">Belum</span>');
       return '<div class="sr-row" style="flex-wrap:wrap;"><div class="sr-nama">' + esc(s.name) + '</div>' + aksi + '</div>';
     }).join('') + '</div>';
@@ -81,7 +82,6 @@
     if (a === 'cetak') return cetak();
     var s = siswa().filter(function (x) { return x.key === key; })[0];
     if (!s || !boleh()) return;
-    if (a === 'survei') { window.surveiRaportKelas(H.kelas); window.surveiRaportForm(key); return; }
     if (a === 'asesmen') { if (typeof window.asesmenAwalFormDari === 'function') window.asesmenAwalFormDari(key, 'ortu'); else toast('Modul Asesmen Awal belum dimuat.', true); return; }
     var ref = db.ref('raport_hadir/' + periode() + '/' + key);
     var gagal = function (err) { toast('Gagal menyimpan: ' + err.message, true); };

@@ -151,9 +151,9 @@
   <script defer src="js/v4-pengaturan-notif-rapor.js?v=34"></script>
   <!-- Hasil pecahan app.js tahap 6 (Rekap Nilai; Kalender Akademik + "Hari Ini"; Saran & Kritik; akun Ortu sisi Admin). WAJIB sesudah app.js, sebelum skrip lain. -->
   <script defer src="js/rekap-nilai.js?v=10"></script>
-  <script defer src="js/survei-raport.js?v=4"></script>
+  <script defer src="js/survei-raport.js?v=5"></script>
   <script defer src="js/survei-raport-ortu.js?v=2"></script>
-  <script defer src="js/absensi-raport.js?v=2"></script>
+  <script defer src="js/absensi-raport.js?v=3"></script>
   <script defer src="js/asesmen-awal.js?v=4"></script>
   <script defer src="js/rapor-pendidikan.js?v=1"></script>
   <script defer src="js/rekap-absensi-kelas.js?v=2"></script>
@@ -2404,12 +2404,12 @@ body.dark-mode .amalan-isi-ringkas{background:#1f2937;}
       </div>
 
       <!-- ============================================================
-           PAGE: SURVEI RAPORT (js/survei-raport.js): wali kelas/Admin mengisi survei orang tua saat pengambilan raport; Kepala/Admin melihat hasil.
-           Anggota hub "Raport & Dokumen". Data: survei_raport/<periode>/<siswaKey> (Rules: rules-survei-raport_v8.731.txt).
+           PAGE: SURVEI RAPORT (js/survei-raport.js): HASIL survei yang diisi orang tua lewat Portal; Admin/Kepala membuka-menutup survei. Wali kelas tidak mengisi.
+           Anggota hub "Raport & Dokumen". Data: survei_raport/<periode>/<siswaKey> (Rules: rules-survei-raport_v8.740.txt).
       ============================================================ -->
       <div id="page-survei-raport" class="page-content hidden">
         <div class="card">
-          <h3 style="font-size:16px;font-weight:700;margin-bottom:4px;">📝 Survei Orang Tua — Pengambilan Raport</h3>
+          <h3 style="font-size:16px;font-weight:700;margin-bottom:4px;">📝 Survei Orang Tua — Hasil</h3>
           <p id="srPeriode" class="text-muted" style="font-size:13px;margin-bottom:12px;"></p>
           <div id="srRoot"></div>
         </div>
