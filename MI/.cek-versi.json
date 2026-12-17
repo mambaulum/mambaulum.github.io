@@ -1,6 +1,6 @@
 {
-  "appVersion": "v8.745",
-  "disimpan": "2026-12-17T01:45:59.730Z",
+  "appVersion": "v8.747",
+  "disimpan": "2026-12-17T02:04:50.360Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
@@ -75,8 +75,8 @@
       "hash": "7cc1d0196599219e61ed54c75f5c43942193a480"
     },
     "js/portal-ortu.js": {
-      "v": "v=55",
-      "hash": "c9f99668a96861ea652c50f46153b33747be1fdc"
+      "v": "v=56",
+      "hash": "33e88c4e3adb2bcb60b52d9263f955684d93b894"
     },
     "js/mode-ortu.js": {
       "v": "v=7",
@@ -139,16 +139,20 @@
       "hash": "32a98212be4b3ccd49ab6bb6f349945e18850520"
     },
     "js/survei-raport.js": {
-      "v": "v=7",
-      "hash": "12b43886d577959b0b8f1e83074f6ec279e3c7e3"
+      "v": "v=8",
+      "hash": "b0b35a721aa1223f1b5501b069fe56aeac73b9e5"
     },
     "js/survei-raport-ortu.js": {
       "v": "v=2",
       "hash": "4a42d56f61e0bb78d5f2bf62a8e4cb95dba57bf2"
     },
+    "js/raport-info-ortu.js": {
+      "v": "v=1",
+      "hash": "9bc54734372b269df1dc88eb0c649e0c57d8f1c1"
+    },
     "js/absensi-raport.js": {
-      "v": "v=7",
-      "hash": "0e21fedfd8edabca218d0267f9b32882197c709a"
+      "v": "v=8",
+      "hash": "34324bff38b08b339cdb64c3b87a620647de6416"
     },
     "js/asesmen-awal.js": {
       "v": "v=4",
