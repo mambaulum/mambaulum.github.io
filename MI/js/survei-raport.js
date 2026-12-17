@@ -52,7 +52,7 @@
     if (adaWali() && !v4IsAdmin()) SR.kelas = currentUser.waliKelasOf;
     else if (!SR.kelas) SR.kelas = kelasDaftar()[0] || '';
     SR.hasilKelas = '*';
-    var t = el('pageTitle'); if (t) t.innerHTML = 'Survei Raport';
+    var t = el('pageTitle'); if (t) t.innerHTML = 'Daftar Hadir Raport';
     muat();
   };
 
@@ -67,6 +67,7 @@
     q.once('value').then(function (s) {
       SR.data = s.val() || {};
       SR.memuat = false; render();
+      if (typeof window.surveiRaportPadaMuat === 'function') window.surveiRaportPadaMuat();   // js/absensi-raport.js: segarkan lencana Survei
     }).catch(function (e) {
       SR.memuat = false; render();
       toast('Gagal memuat survei: ' + ((e && e.message) || e), true);

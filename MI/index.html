@@ -151,9 +151,9 @@
   <script defer src="js/v4-pengaturan-notif-rapor.js?v=34"></script>
   <!-- Hasil pecahan app.js tahap 6 (Rekap Nilai; Kalender Akademik + "Hari Ini"; Saran & Kritik; akun Ortu sisi Admin). WAJIB sesudah app.js, sebelum skrip lain. -->
   <script defer src="js/rekap-nilai.js?v=10"></script>
-  <script defer src="js/survei-raport.js?v=5"></script>
+  <script defer src="js/survei-raport.js?v=7"></script>
   <script defer src="js/survei-raport-ortu.js?v=2"></script>
-  <script defer src="js/absensi-raport.js?v=3"></script>
+  <script defer src="js/absensi-raport.js?v=7"></script>
   <script defer src="js/asesmen-awal.js?v=4"></script>
   <script defer src="js/rapor-pendidikan.js?v=1"></script>
   <script defer src="js/rekap-absensi-kelas.js?v=2"></script>
@@ -483,7 +483,7 @@
             <div class="menu-item" data-page="raport-v4"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-raport-v4"/></svg></span> Raport</div>
             <div class="menu-item" data-page="laporan"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-laporan"/></svg></span> Laporan Resmi</div>
             <div class="menu-item hidden-tab" data-page="pengaturan-raport"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-raport-v4"/></svg></span> Pengaturan Raport</div>
-            <div class="menu-item hidden-tab" data-page="survei-raport"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-saran-kritik"/></svg></span> Survei Raport</div>
+            <div class="menu-item hidden-tab" data-page="survei-raport"><span class="icon"><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-saran-kritik"/></svg></span> Daftar Hadir Raport</div>
           </div>
         </div>
 
@@ -2404,15 +2404,15 @@ body.dark-mode .amalan-isi-ringkas{background:#1f2937;}
       </div>
 
       <!-- ============================================================
-           PAGE: SURVEI RAPORT (js/survei-raport.js): HASIL survei yang diisi orang tua lewat Portal; Admin/Kepala membuka-menutup survei. Wali kelas tidak mengisi.
+           PAGE: DAFTAR HADIR RAPORT (kartu daftar hadir: js/absensi-raport.js; di bawahnya hasil survei, js/survei-raport.js): HASIL survei yang diisi orang tua lewat Portal; Admin/Kepala membuka-menutup survei. Wali kelas tidak mengisi.
            Anggota hub "Raport & Dokumen". Data: survei_raport/<periode>/<siswaKey> (Rules: rules-survei-raport_v8.740.txt).
       ============================================================ -->
       <div id="page-survei-raport" class="page-content hidden">
-        <div class="card">
-          <h3 style="font-size:16px;font-weight:700;margin-bottom:4px;">📝 Survei Orang Tua — Hasil</h3>
-          <p id="srPeriode" class="text-muted" style="font-size:13px;margin-bottom:12px;"></p>
+        <details class="card" id="srDetail">
+          <summary style="font-size:15px;font-weight:700;cursor:pointer;">📝 Hasil Survei Orang Tua (opsional)</summary>
+          <p id="srPeriode" class="text-muted" style="font-size:13px;margin:8px 0 12px;"></p>
           <div id="srRoot"></div>
-        </div>
+        </details>
         <div id="srModal" class="modal-overlay"><div class="modal-box sr-modal"><div id="srModalIsi"></div></div></div>
       </div>
 
