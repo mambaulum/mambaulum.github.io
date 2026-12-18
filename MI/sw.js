@@ -45,7 +45,7 @@
    index.html serta PRECACHE_URLS di bawah. Angka ?v= di kedua tempat harus sama.
 ============================================================ */
 
-const APP_VERSION = 'v8.752';
+const APP_VERSION = 'v8.753';
 const SHELL_CACHE = `si-mamba-shell-${APP_VERSION}`;
 const RUNTIME_CACHE = `si-mamba-runtime-${APP_VERSION}`;
 const ALL_CACHES = [SHELL_CACHE, RUNTIME_CACHE];
@@ -81,7 +81,7 @@ const PRECACHE_URLS = [
   './js/kas.js?v=12',
   './js/administrasi-ujian.js?v=73',
   './js/ba-per-ruang.js?v=2',
-  './js/app.js?v=196',
+  './js/app.js?v=197',
   './js/kalender-jawa.js?v=4',
   './js/mode-ortu.js?v=7',                   // Mode Wali Murid: sembunyikan login guru, kotak "Pasang aplikasi" (dimuat SESUDAH portal-ortu.js)
   './js/portal-ortu.js?v=57',                // Portal Orang Tua: login, PIN, dashboard (dipecah dari app.js; dimuat SESUDAH app.js)
@@ -121,6 +121,7 @@ const PRECACHE_URLS = [
   './js/dokumen-kepala-audit.js?v=5',      // tab Audit: pemeriksaan otomatis, hasil EDM/SKPM, riwayat perubahan (SESUDAH dokumen-kepala.js)
   './js/nilai-harian.js?v=9',               // Catatan Nilai Harian -> NH1/NH2/NH3 (dimuat SESUDAH app.js)                        // KPI Madrasah: dashboard Admin & Kepala (dimuat SESUDAH app.js & infaq.js)
   './js/ekspor-rdm.js?v=15',                 // Ekspor ke RDM: isi template Sumatif/SAS RDM dari nilai (dimuat SESUDAH nilai-harian.js)
+  './js/impor-legger-rdm.js?v=1',          // Impor Legger Nilai RDM -> data.akhirRdm (SESUDAH impor-rdm.js)
   './js/impor-rdm.js?v=2',                 // Ekspor ke RDM: isi template Sumatif/SAS RDM dari nilai (dimuat SESUDAH nilai-harian.js)
   './js/ortu-akun-admin.js?v=6',            // Akun Portal Ortu sisi Admin + Reset PIN (dipecah dari app.js; dimuat SESUDAH app.js)
   './js/link-ortu.js?v=6',                  // Link masuk Portal Ortu lewat WhatsApp tanpa PIN (dimuat SESUDAH app.js & portal-ortu.js)

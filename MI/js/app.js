@@ -4249,6 +4249,7 @@
               } else {
                 (e.koreksi || []).forEach(c => koreksi.push(Object.assign({}, c, { siswaName: e.siswaName })));
               }
+              if (cur.data && cur.data.akhirRdm != null && String(cur.data.akhirRdm).trim() !== '') data.akhirRdm = cur.data.akhirRdm;   // v8.753: jaga nilai akhir impor legger RDM
               const pre = 'grades/' + e.gradeKey + '/';
               updates[pre + 'data'] = data;
               updates[pre + 'guru'] = p.guru;
@@ -5856,7 +5857,7 @@
         const st = statusRapor(data);
         html += st.nilai === null
           ? `<td class="nilai-rapor text-muted">-</td></tr>`
-          : (st.final ? `<td class="nilai-rapor nilai-final">${st.nilai}</td></tr>` : `<td class="nilai-rapor">${raporSementaraHtml(st.nilai)}</td></tr>`);
+          : (st.final ? `<td class="nilai-rapor nilai-final">${st.nilai}${(nilaiAngka((data || {}).akhirRdm) !== null && !['h1','h2','h3','mid','pas'].some(f => nilaiAngka((data || {})[f]) !== null)) ? ' <small title="Nilai akhir dari impor Legger RDM" style="color:#6b7280;font-weight:400;">RDM</small>' : ''}</td></tr>` : `<td class="nilai-rapor">${raporSementaraHtml(st.nilai)}</td></tr>`);
       });
       html += '</tbody></table></div>';
       const aksiNilai = [];
@@ -6038,6 +6039,10 @@
     // Return { nilai: angka|null, final: bool }. nilai null = belum ada komponen sama sekali.
     function statusRapor(data) {
       data = data || {};
+      // v8.753: nilai akhir hasil impor legger RDM (data.akhirRdm). Dipakai HANYA bila tidak ada komponen NH/MID/PAS yang terisi;
+      // begitu komponen diisi, rumus biasa di atas yang berlaku.
+      const akhirRdm = nilaiAngka(data.akhirRdm);
+      if (akhirRdm !== null && akhirRdm >= 0 && akhirRdm <= 100 && ![data.h1, data.h2, data.h3, data.mid, data.pas].some(v => nilaiAngka(v) !== null)) return { nilai: Math.round(akhirRdm), final: true };
       const nh = [data.h1, data.h2, data.h3].map(nilaiAngka).filter(n => n !== null);
       const mid = nilaiAngka(data.mid), pas = nilaiAngka(data.pas);
       if (nh.length > 0 && mid !== null && pas !== null) return { nilai: calculateRapor(data), final: true };
@@ -6207,6 +6212,7 @@
             } else {
               (e.koreksi || []).forEach(c => koreksiDisimpan.push({ ...c, siswaName: e.siswaName }));
             }
+            if (cur.data && cur.data.akhirRdm != null && String(cur.data.akhirRdm).trim() !== '') e.data.akhirRdm = cur.data.akhirRdm;   // v8.753: jangan hilangkan nilai akhir impor legger RDM
             const p = 'grades/' + e.gradeKey + '/';
             updates[p + 'data'] = e.data;
             updates[p + 'guru'] = currentUser.name;
