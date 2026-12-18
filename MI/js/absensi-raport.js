@@ -1,4 +1,4 @@
-/* Absensi Pengambilan Raport (v8.747): wali kelas menceklis orang tua yang hadir.
+/* Absensi Pengambilan Raport (v8.748): wali kelas menceklis orang tua yang hadir.
    Data: raport_hadir/<tahun-ajaran>_<semester>/<siswaKey>. Tampil di atas halaman Survei Raport.
    Baris orang tua yang SUDAH hadir menampilkan tombol Asesmen (= bagian orang tua dari Asesmen Awal; js/asesmen-awal.js). Survei diisi orang tua
    sendiri lewat Portal; kolom Survei pada cetak hanya menandai yang sudah mengisi.
@@ -42,7 +42,7 @@
       function () { I.data = null; renderInfo(); });
   }
   function renderInfo() {
-    var c = el('ahInfo'); if (!c || c.querySelector(':focus')) return;   // jangan menimpa isian yang sedang diketik
+    var c = el('ahInfo'); if (!c || c.querySelector('input:focus')) return;   // jangan menimpa isian yang sedang diketik (tombol tidak dihitung)
     var d = I.data || {};
     var f = function (id, label, nilai, ph, maks) { return '<label style="font-size:12px;font-weight:600;display:block;">' + label + '<input id="' + id + '" class="field" maxlength="' + maks + '" placeholder="' + ph + '" value="' + esc(nilai || '') + '" style="font-weight:400;margin-top:2px;"></label>'; };
     c.innerHTML = '<h3 style="font-size:16px;font-weight:700;margin-bottom:4px;">Info Pelaksanaan Pembagian Raport</h3>' +

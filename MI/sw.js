@@ -45,7 +45,7 @@
    index.html serta PRECACHE_URLS di bawah. Angka ?v= di kedua tempat harus sama.
 ============================================================ */
 
-const APP_VERSION = 'v8.747';
+const APP_VERSION = 'v8.749';
 const SHELL_CACHE = `si-mamba-shell-${APP_VERSION}`;
 const RUNTIME_CACHE = `si-mamba-runtime-${APP_VERSION}`;
 const ALL_CACHES = [SHELL_CACHE, RUNTIME_CACHE];
@@ -103,7 +103,7 @@ const PRECACHE_URLS = [
   './js/survei-raport.js?v=8',               // Survei Raport: hasil survei yang diisi orang tua di Portal (dimuat SESUDAH app.js)
   './js/survei-raport-ortu.js?v=2',          // Survei Raport di Portal Orang Tua (SESUDAH survei-raport.js)
   './js/raport-info-ortu.js?v=1',            // kartu Info Pembagian Raport di Portal Orang Tua (SESUDAH survei-raport.js)
-  './js/absensi-raport.js?v=8',             // Daftar hadir pengambilan raport (SESUDAH survei-raport.js)
+  './js/absensi-raport.js?v=9',             // Daftar hadir pengambilan raport (SESUDAH survei-raport.js)
   './js/asesmen-awal.js?v=4',               // Asesmen Awal: pemetaan awal siswa MI, wali kelas mengisi dengan klik (dimuat SESUDAH app.js)
   './js/rapor-pendidikan.js?v=1',            // Analisis Rapor Pendidikan: data per tahun, perbandingan, prioritas, rencana -> RKT, laporan cetak (SESUDAH app.js)
   './js/rekap-absensi-kelas.js?v=2',                // Rekap Nilai + ekspor PDF/Excel (dipecah dari app.js; dimuat SESUDAH app.js)
@@ -125,7 +125,7 @@ const PRECACHE_URLS = [
   './js/link-ortu.js?v=6',                  // Link masuk Portal Ortu lewat WhatsApp tanpa PIN (dimuat SESUDAH app.js & portal-ortu.js)
   './js/amalan-kegiatan.js?v=47',          // menu Amalan Yaumiyah (dimuat SESUDAH app.js)
   './js/bacaan-shalat.js?v=43',            // menu Bacaan Shalat + checklist amalan Portal Ortu + Mode Anak (dimuat SESUDAH app.js)
-  './js/portal-tab.js?v=22',                // Tab Portal Ortu di HP: Beranda/Amalan/Belajar/Angket/Lainnya (dimuat SESUDAH portal-ortu.js)
+  './js/portal-tab.js?v=23',                // Tab Portal Ortu di HP: Beranda/Amalan/Belajar/Angket/Lainnya (dimuat SESUDAH portal-ortu.js)
   './js/portal-ortu-ui.js?v=10',               // Tampilan ramah pengguna Portal Ortu: satu lembar gaya (dimuat SESUDAH portal-tab.js)
   './js/kredensial.js?v=11',               // verifikasi PIN guru + panel Keamanan Login (dimuat sesudah app.js)
   './js/ttd-digital.js?v=11',              // tanda tangan QR/gambar + halaman verifikasi publik (dimuat SESUDAH app.js)

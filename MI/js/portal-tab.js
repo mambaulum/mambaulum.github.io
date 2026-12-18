@@ -122,7 +122,7 @@
   var ID_ANGKET = ['angketOrtuSlot', 'angketSiswaSlot', 'angketKeunggulanOrtuSlot', 'angketKeunggulanSiswaSlot', 'p8OrtuBox', 'surveiRaportOrtuSlot'];   // surveiRaportOrtuSlot = Survei Layanan Madrasah (js/survei-raport-ortu.js), tampil di tab Lainnya bersama angket
   function tabUntuk(c) {
     var id = c.id || '';
-    if (id === 'poKopKehadiran' || id === 'poRingkas' || id === 'poPengingatBeranda' || id === 'persetujuanOrtuSlot' || id === 'ijinOrtuSlot' || id === 'poJadwalRingkas') return 'home';   // v8.432: kartu persetujuan (belum mengisi/tarik) tampil di Beranda; baris kecil 'persetujuanOrtuBawah' sengaja ikut tab Lainnya
+    if (id === 'poKopKehadiran' || id === 'poRingkas' || id === 'poPengingatBeranda' || id === 'persetujuanOrtuSlot' || id === 'ijinOrtuSlot' || id === 'poJadwalRingkas' || id === 'raportInfoOrtuSlot') return 'home';   // v8.432: kartu persetujuan (belum mengisi/tarik) tampil di Beranda; baris kecil 'persetujuanOrtuBawah' sengaja ikut tab Lainnya
     if (id === 'bsOrtuBox' || id === 'portalOrtuSholatCard' || id === 'bsLp_sikap') return 'amalan';   // bsLp_sikap = kartu Sikap & Kedisiplinan bergaya Mode Anak
     if (id === 'poAccNilai') return 'belajar';
     if (id === 'poAccJadwal' || id === 'poAccUjian') return 'jadwal';   // v14: jadwal pelajaran hari ini tampil di Beranda; v18: Jadwal Ujian kartu terpisah (poAccUjian), tampil di atas Jadwal Pelajaran
