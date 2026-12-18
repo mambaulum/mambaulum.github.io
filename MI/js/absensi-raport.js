@@ -1,7 +1,9 @@
-/* Absensi Pengambilan Raport (v8.748): wali kelas menceklis orang tua yang hadir.
+/* Absensi Pengambilan Raport (v8.752): wali kelas menceklis orang tua yang hadir.
    Data: raport_hadir/<tahun-ajaran>_<semester>/<siswaKey>. Tampil di atas halaman Survei Raport.
    Baris orang tua yang SUDAH hadir menampilkan tombol Asesmen (= bagian orang tua dari Asesmen Awal; js/asesmen-awal.js). Survei diisi orang tua
    sendiri lewat Portal; kolom Survei pada cetak hanya menandai yang sudah mengisi.
+   Rincian konfirmasi per siswa + kolom Belum konfirmasi di rekap (v8.752).
+   Konfirmasi hadir dari Portal Ortu (v8.751; node raport_konfirmasi, Rules: rules-raport-konfirmasi_v8.751.txt): lencana di daftar + kolom rekap.
    Info pelaksanaan pembagian raport (v8.747): form Admin/Kepala -> raport_info; kartu di Portal Ortu (js/raport-info-ortu.js); isian bawaan Ingatkan.
    Lencana status per siswa + pencatatan tombol WA/Ingatkan (v8.745; node raport_wa, Rules: rules-raport-wa_v8.745.txt).
    Tombol Ingatkan (v8.744): pengingat jadwal pengambilan raport lewat WA untuk orang tua yang BELUM hadir.
@@ -10,7 +12,7 @@
    Dimuat SESUDAH survei-raport.js dan asesmen-awal.js. */
 (function () {
   'use strict';
-  var H = { kelas: '', data: {}, muat: false, ref: null, wa: {}, refWa: null };
+  var H = { kelas: '', data: {}, muat: false, ref: null, wa: {}, refWa: null, konf: {}, refKonf: null };
   var SIAPA = ['Ayah', 'Ibu', 'Wali'];
   function el(id) { return document.getElementById(id); }
   function esc(s) { return escapeHtml(String(s == null ? '' : s)); }
@@ -71,7 +73,7 @@
     }
   }
 
-  function lepas() { if (H.ref) { H.ref.off(); H.ref = null; } if (H.refWa) { H.refWa.off(); H.refWa = null; } }
+  function lepas() { if (H.ref) { H.ref.off(); H.ref = null; } if (H.refWa) { H.refWa.off(); H.refWa = null; } if (H.refKonf) { H.refKonf.off(); H.refKonf = null; } }
 
   function buka() {
     var page = el('page-survei-raport'); if (!page) return;
@@ -113,6 +115,17 @@
     var n = 0; Object.keys(obj).forEach(function (k) { if (obj[k] && obj[k].kelas === kelas) n++; });
     return n;
   }
+  function hitungS(obj, kelas, nilai) {
+    if (obj === null) return null;
+    var n = 0; Object.keys(obj).forEach(function (k) { if (obj[k] && obj[k].kelas === kelas && obj[k].s === nilai) n++; });
+    return n;
+  }
+  function konfTampil(h, t) { return (h === null && t === null) ? '-' : (h === null ? '-' : h) + ' / ' + (t === null ? '-' : t); }
+  // Belum konfirmasi = siswa kelas itu yang BELUM ditandai hadir dan BELUM mengonfirmasi (null bila datanya gagal dibaca).
+  function hitungBelum(kelas) {
+    var d = R.data; if (!d || d.hadir === null || d.konf === null) return null;
+    return allSiswa.filter(function (x) { return x.kelas === kelas && !d.hadir[x.key] && !d.konf[x.key]; }).length;
+  }
   function hitungAnak(obj, kelas, anak) {
     if (obj === null) return null;
     var n = 0; Object.keys(obj).forEach(function (k) { if (obj[k] && obj[k].kelas === kelas && obj[k][anak]) n++; });
@@ -129,14 +142,14 @@
     return KELAS_LIST.map(function (k) {
       return { kelas: k, total: allSiswa.filter(function (x) { return x.kelas === k; }).length,
         hadir: hitung(d.hadir, k), asesmen: hitung(d.asesmen, k), survei: hitung(d.survei, k),
-        wa: hitungAnak(d.wa, k, 'terima'), ingat: hitungAnak(d.wa, k, 'ingat') };
+        wa: hitungAnak(d.wa, k, 'terima'), ingat: hitungAnak(d.wa, k, 'ingat'), konfH: hitungS(d.konf, k, 'hadir'), konfT: hitungS(d.konf, k, 'tidak'), belum: hitungBelum(k) };
     });
   }
   function muatRekap() {
     if (!semua()) return;
     R.muat = true; renderRekap();
-    Promise.all([bacaAman('raport_hadir/' + periode()), bacaAman('asesmen_awal_ortu/' + tahunKey()), bacaAman('survei_raport/' + periode()), bacaAman('raport_wa/' + periode())]).then(function (r) {
-      R.data = { hadir: r[0], asesmen: r[1], survei: r[2], wa: r[3] }; R.muat = false; renderRekap();
+    Promise.all([bacaAman('raport_hadir/' + periode()), bacaAman('asesmen_awal_ortu/' + tahunKey()), bacaAman('survei_raport/' + periode()), bacaAman('raport_wa/' + periode()), bacaAman('raport_konfirmasi/' + periode())]).then(function (r) {
+      R.data = { hadir: r[0], asesmen: r[1], survei: r[2], wa: r[3], konf: r[4] }; R.muat = false; renderRekap();
       if (r[0] === null) toast('Rekap kehadiran gagal dimuat (izin baca).', true);
     });
   }
@@ -155,21 +168,29 @@
     Object.keys(H.wa).forEach(function (k) { o[k] = H.wa[k]; });
     renderRekap();
   }
+  function sinkronRekapKonf() {
+    if (!R.data || R.data.konf === null || H.muat) return;
+    var o = R.data.konf;
+    Object.keys(o).forEach(function (k) { if (o[k] && o[k].kelas === H.kelas) delete o[k]; });
+    Object.keys(H.konf).forEach(function (k) { o[k] = H.konf[k]; });
+    renderRekap();
+  }
   function renderRekap() {
     var c = el('ahRekap'); if (!c) return;
     var h = '<h3 style="font-size:16px;font-weight:700;margin-bottom:8px;">Rekap Kehadiran Semua Kelas</h3>' +
       '<div class="sr-kepala"><span class="text-muted">Semester ' + esc(currentSemesterAktif) + ' ' + esc(getTahunAjaran()) + '</span>' +
       '<button type="button" class="btn btn-soft" data-a="rek-muat">Muat ulang</button>' +
+      '<button type="button" class="btn btn-soft" data-a="rek-konf">Rincian konfirmasi</button>' +
       '<button type="button" class="btn btn-soft" data-a="rek-cetak">Cetak rekap</button></div>';
     if (R.muat || !R.data) { c.innerHTML = h + '<p class="nilai-kosong">Memuat…</p>'; return; }
     var b = barisRekap();
-    var T = { total: jumlah(b, 'total'), hadir: jumlah(b, 'hadir'), asesmen: jumlah(b, 'asesmen'), survei: jumlah(b, 'survei'), wa: jumlah(b, 'wa'), ingat: jumlah(b, 'ingat') };
-    h += '<div class="jr-scroll"><table class="jr-tbl"><thead><tr><th>Kelas</th><th class="sr-ang">Hadir / Total</th><th class="sr-ang">%</th><th class="sr-ang">Asesmen ortu</th><th class="sr-ang">Survei diisi</th><th class="sr-ang">WA terima kasih</th><th class="sr-ang">Diingatkan</th></tr></thead><tbody>' +
+    var T = { total: jumlah(b, 'total'), hadir: jumlah(b, 'hadir'), asesmen: jumlah(b, 'asesmen'), survei: jumlah(b, 'survei'), wa: jumlah(b, 'wa'), ingat: jumlah(b, 'ingat'), konfH: jumlah(b, 'konfH'), konfT: jumlah(b, 'konfT'), belum: jumlah(b, 'belum') };
+    h += '<div class="jr-scroll"><table class="jr-tbl"><thead><tr><th>Kelas</th><th class="sr-ang">Hadir / Total</th><th class="sr-ang">%</th><th class="sr-ang">Asesmen ortu</th><th class="sr-ang">Survei diisi</th><th class="sr-ang">WA terima kasih</th><th class="sr-ang">Diingatkan</th><th class="sr-ang">Konfirmasi (hadir / tidak)</th><th class="sr-ang">Belum konfirmasi</th></tr></thead><tbody>' +
       b.map(function (r) {
         var p = pct(r.hadir, r.total), rendah = r.hadir !== null && r.total && p < 50;
-        return '<tr data-a="rek-kelas" data-kelas="' + esc(r.kelas) + '" style="cursor:pointer;' + (rendah ? 'background:#fef9c3;' : '') + '"><td>' + esc(r.kelas) + '</td><td class="sr-ang">' + tampil(r.hadir) + ' / ' + r.total + '</td><td class="sr-ang">' + (r.hadir === null ? '-' : p + '%') + '</td><td class="sr-ang">' + tampil(r.asesmen) + '</td><td class="sr-ang">' + tampil(r.survei) + '</td><td class="sr-ang">' + tampil(r.wa) + '</td><td class="sr-ang">' + tampil(r.ingat) + '</td></tr>';
+        return '<tr data-a="rek-kelas" data-kelas="' + esc(r.kelas) + '" style="cursor:pointer;' + (rendah ? 'background:#fef9c3;' : '') + '"><td>' + esc(r.kelas) + '</td><td class="sr-ang">' + tampil(r.hadir) + ' / ' + r.total + '</td><td class="sr-ang">' + (r.hadir === null ? '-' : p + '%') + '</td><td class="sr-ang">' + tampil(r.asesmen) + '</td><td class="sr-ang">' + tampil(r.survei) + '</td><td class="sr-ang">' + tampil(r.wa) + '</td><td class="sr-ang">' + tampil(r.ingat) + '</td><td class="sr-ang">' + konfTampil(r.konfH, r.konfT) + '</td><td class="sr-ang">' + tampil(r.belum) + '</td></tr>';
       }).join('') +
-      '<tr style="font-weight:700;"><td>Semua</td><td class="sr-ang">' + tampil(T.hadir) + ' / ' + T.total + '</td><td class="sr-ang">' + (T.hadir === null ? '-' : pct(T.hadir, T.total) + '%') + '</td><td class="sr-ang">' + tampil(T.asesmen) + '</td><td class="sr-ang">' + tampil(T.survei) + '</td><td class="sr-ang">' + tampil(T.wa) + '</td><td class="sr-ang">' + tampil(T.ingat) + '</td></tr>' +
+      '<tr style="font-weight:700;"><td>Semua</td><td class="sr-ang">' + tampil(T.hadir) + ' / ' + T.total + '</td><td class="sr-ang">' + (T.hadir === null ? '-' : pct(T.hadir, T.total) + '%') + '</td><td class="sr-ang">' + tampil(T.asesmen) + '</td><td class="sr-ang">' + tampil(T.survei) + '</td><td class="sr-ang">' + tampil(T.wa) + '</td><td class="sr-ang">' + tampil(T.ingat) + '</td><td class="sr-ang">' + konfTampil(T.konfH, T.konfT) + '</td><td class="sr-ang">' + tampil(T.belum) + '</td></tr>' +
       '</tbody></table></div><p class="text-muted" style="font-size:12px;margin-top:6px;">Ketuk baris kelas untuk membuka daftar hadirnya. Baris kuning: kehadiran di bawah 50%.</p>';
     c.innerHTML = h;
   }
@@ -178,10 +199,83 @@
     var a = b.getAttribute('data-a');
     if (a === 'rek-muat') return muatRekap();
     if (a === 'rek-cetak') return cetakRekap();
+    if (a === 'rek-konf') return bukaRincian();
     if (a === 'rek-kelas') {
       H.kelas = b.getAttribute('data-kelas'); muat();
       var k = el('ahKartu'); if (k && k.scrollIntoView) k.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+  }
+  // ---------- RINCIAN KONFIRMASI (per siswa, bisa disaring, bisa dicetak) ----------
+  var F = { kelas: '', st: '' };
+  var ST_LABEL = { akan: 'Akan hadir', tidak: 'Berhalangan', belum: 'Belum konfirmasi', sudah: 'Sudah hadir' };
+  function barisRincian() {
+    var d = R.data || {}, hd = d.hadir || {}, kf = d.konf || {}, urut = KELAS_LIST.slice();
+    return allSiswa.filter(function (x) { return !F.kelas || x.kelas === F.kelas; }).map(function (x) {
+      var k = kf[x.key], st = hd[x.key] ? 'sudah' : (k ? (k.s === 'hadir' ? 'akan' : 'tidak') : 'belum');
+      return { nama: x.name || '', kelas: x.kelas || '', st: st, alasan: (k && k.alasan) || '', waktu: k && k.waktu };
+    }).filter(function (r) { return !F.st || r.st === F.st; }).sort(function (a, b) {
+      return (urut.indexOf(a.kelas) - urut.indexOf(b.kelas)) || String(a.nama).localeCompare(String(b.nama), 'id');
+    });
+  }
+  function gambarRincian() {
+    var m = el('ahRincian'); if (!m) return;
+    var box = el('ahRincianIsi'); if (!box) return;
+    if (!R.data) { box.innerHTML = '<p class="nilai-kosong">Memuat…</p>'; return; }
+    var rows = barisRincian(), hit = { akan: 0, tidak: 0, belum: 0, sudah: 0 };
+    rows.forEach(function (r) { hit[r.st]++; });
+    el('ahRincianInfo').textContent = rows.length + ' siswa · ' + hit.akan + ' akan hadir · ' + hit.tidak + ' berhalangan · ' + hit.belum + ' belum konfirmasi · ' + hit.sudah + ' sudah hadir';
+    box.innerHTML = rows.length ? '<div class="jr-scroll"><table class="jr-tbl"><thead><tr><th>Nama siswa</th><th>Kelas</th><th>Status</th><th>Alasan</th><th>Jam konfirmasi</th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        var warna = r.st === 'akan' ? '#047857' : r.st === 'tidak' ? '#b45309' : '#64748b';
+        return '<tr><td>' + esc(r.nama) + '</td><td>' + esc(r.kelas) + '</td><td style="font-weight:700;color:' + warna + ';">' + ST_LABEL[r.st] + '</td><td>' + esc(r.alasan || '-') + '</td><td>' + esc(r.waktu ? jam(r.waktu) : '-') + '</td></tr>';
+      }).join('') + '</tbody></table></div>' : '<p class="nilai-kosong">Tidak ada data.</p>';
+  }
+  function bukaRincian() {
+    tutupRincian();
+    var m = document.createElement('div');
+    m.id = 'ahRincian';
+    m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center;';
+    var opsiKelas = '<option value="">Semua kelas</option>' + KELAS_LIST.map(function (k) { return '<option value="' + esc(k) + '"' + (F.kelas === k ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('');
+    var opsiSt = '<option value="">Semua status</option>' + Object.keys(ST_LABEL).map(function (k) { return '<option value="' + k + '"' + (F.st === k ? ' selected' : '') + '>' + ST_LABEL[k] + '</option>'; }).join('');
+    m.innerHTML = '<div style="background:#f9fafb;color:#16261f;width:100%;max-width:760px;max-height:92vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;overflow:hidden;">' +
+      '<div style="padding:14px 16px 8px;display:flex;align-items:center;gap:8px;"><h3 style="flex:1;font-size:16px;font-weight:800;margin:0;">Rincian Konfirmasi Hadir</h3>' +
+      '<button type="button" class="btn btn-soft" data-a="rin-cetak" style="padding:4px 12px;">Cetak</button><button type="button" class="btn btn-soft" data-a="rin-tutup" style="padding:4px 12px;">✕</button></div>' +
+      '<p style="font-size:12px;color:#46594f;margin:0 16px 8px;">Konfirmasi dari Portal Orang Tua hanyalah niat hadir. Status "Sudah hadir" berasal dari daftar hadir.</p>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 8px;"><select id="ahRinKelas" class="field" style="width:auto;">' + opsiKelas + '</select><select id="ahRinSt" class="field" style="width:auto;">' + opsiSt + '</select></div>' +
+      '<div id="ahRincianInfo" style="font-size:12px;color:#46594f;padding:0 16px 6px;"></div>' +
+      '<div id="ahRincianIsi" style="padding:0 16px 16px;overflow-y:auto;flex:1;"></div></div>';
+    m.addEventListener('click', function (e) {
+      if (e.target === m) return tutupRincian();
+      var b = e.target.closest('[data-a]'); if (!b) return;
+      var a = b.getAttribute('data-a');
+      if (a === 'rin-tutup') tutupRincian(); else if (a === 'rin-cetak') cetakRincian();
+    });
+    m.addEventListener('change', function (e) {
+      if (e.target.id === 'ahRinKelas') F.kelas = e.target.value;
+      if (e.target.id === 'ahRinSt') F.st = e.target.value;
+      gambarRincian();
+    });
+    document.body.appendChild(m);
+    gambarRincian();
+    if (!R.data && !R.muat) muatRekap();   // data belum ada: muat, lalu isi panel
+    else if (R.muat) { var t = setInterval(function () { if (!R.muat) { clearInterval(t); gambarRincian(); } }, 300); }
+  }
+  function tutupRincian() { var m = el('ahRincian'); if (m) m.remove(); }
+  function cetakRincian() {
+    if (!R.data) { toast('Data belum selesai dimuat.', true); return; }
+    var M = (typeof MADRASAH !== 'undefined') ? MADRASAH : {};
+    var w = window.open('', '_blank');
+    if (!w) { toast('Izinkan pop-up untuk mencetak.', true); return; }
+    var rows = barisRincian();
+    var baris = rows.map(function (r, i) {
+      return '<tr><td>' + (i + 1) + '</td><td>' + esc(r.nama) + '</td><td>' + esc(r.kelas) + '</td><td>' + ST_LABEL[r.st] + '</td><td>' + esc(r.alasan || '-') + '</td><td>' + esc(r.waktu ? jam(r.waktu) : '-') + '</td></tr>';
+    }).join('');
+    w.document.write('<!DOCTYPE html><meta charset="utf-8"><title>Rincian Konfirmasi Hadir</title>' +
+      '<style>@page{size:A4;margin:15mm}body{font:12px Arial,sans-serif}h2,p.t{text-align:center;margin:2px}h2{font-size:16px}hr{border:0;border-top:3px double #000}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #000;padding:5px}</style>' +
+      '<h2>' + esc(M.nama_madrasah || M.nama || 'MI Mambaul Ulum') + '</h2><hr>' +
+      '<p class="t"><b>RINCIAN KONFIRMASI KEHADIRAN PENGAMBILAN RAPORT</b></p><p class="t">Semester ' + esc(currentSemesterAktif) + ' ' + esc(getTahunAjaran()) + ' · ' + esc(F.kelas || 'Semua kelas') + ' · ' + esc(F.st ? ST_LABEL[F.st] : 'Semua status') + '</p>' +
+      '<table><tr><th>No</th><th>Nama Siswa</th><th>Kelas</th><th>Status</th><th>Alasan</th><th>Jam Konfirmasi</th></tr>' + baris + '</table>');
+    w.document.close(); w.focus(); setTimeout(function () { w.print(); }, 400);
   }
   function cetakRekap() {
     if (!R.data) { toast('Rekap belum selesai dimuat.', true); return; }
@@ -189,15 +283,15 @@
     var w = window.open('', '_blank');
     if (!w) { toast('Izinkan pop-up untuk mencetak.', true); return; }
     var b = barisRekap();
-    var T = { total: jumlah(b, 'total'), hadir: jumlah(b, 'hadir'), asesmen: jumlah(b, 'asesmen'), survei: jumlah(b, 'survei'), wa: jumlah(b, 'wa'), ingat: jumlah(b, 'ingat') };
+    var T = { total: jumlah(b, 'total'), hadir: jumlah(b, 'hadir'), asesmen: jumlah(b, 'asesmen'), survei: jumlah(b, 'survei'), wa: jumlah(b, 'wa'), ingat: jumlah(b, 'ingat'), konfH: jumlah(b, 'konfH'), konfT: jumlah(b, 'konfT'), belum: jumlah(b, 'belum') };
     var baris = b.map(function (r, i) {
-      return '<tr><td>' + (i + 1) + '</td><td>' + esc(r.kelas) + '</td><td class="c">' + r.total + '</td><td class="c">' + tampil(r.hadir) + '</td><td class="c">' + (r.hadir === null ? '-' : pct(r.hadir, r.total) + '%') + '</td><td class="c">' + tampil(r.asesmen) + '</td><td class="c">' + tampil(r.survei) + '</td><td class="c">' + tampil(r.wa) + '</td><td class="c">' + tampil(r.ingat) + '</td></tr>';
-    }).join('') + '<tr style="font-weight:bold"><td></td><td>Semua</td><td class="c">' + T.total + '</td><td class="c">' + tampil(T.hadir) + '</td><td class="c">' + (T.hadir === null ? '-' : pct(T.hadir, T.total) + '%') + '</td><td class="c">' + tampil(T.asesmen) + '</td><td class="c">' + tampil(T.survei) + '</td><td class="c">' + tampil(T.wa) + '</td><td class="c">' + tampil(T.ingat) + '</td></tr>';
+      return '<tr><td>' + (i + 1) + '</td><td>' + esc(r.kelas) + '</td><td class="c">' + r.total + '</td><td class="c">' + tampil(r.hadir) + '</td><td class="c">' + (r.hadir === null ? '-' : pct(r.hadir, r.total) + '%') + '</td><td class="c">' + tampil(r.asesmen) + '</td><td class="c">' + tampil(r.survei) + '</td><td class="c">' + tampil(r.wa) + '</td><td class="c">' + tampil(r.ingat) + '</td><td class="c">' + konfTampil(r.konfH, r.konfT) + '</td><td class="c">' + tampil(r.belum) + '</td></tr>';
+    }).join('') + '<tr style="font-weight:bold"><td></td><td>Semua</td><td class="c">' + T.total + '</td><td class="c">' + tampil(T.hadir) + '</td><td class="c">' + (T.hadir === null ? '-' : pct(T.hadir, T.total) + '%') + '</td><td class="c">' + tampil(T.asesmen) + '</td><td class="c">' + tampil(T.survei) + '</td><td class="c">' + tampil(T.wa) + '</td><td class="c">' + tampil(T.ingat) + '</td><td class="c">' + konfTampil(T.konfH, T.konfT) + '</td><td class="c">' + tampil(T.belum) + '</td></tr>';
     w.document.write('<!DOCTYPE html><meta charset="utf-8"><title>Rekap Kehadiran Raport</title>' +
       '<style>@page{size:A4;margin:15mm}body{font:12px Arial,sans-serif}h2,p.t{text-align:center;margin:2px}h2{font-size:16px}hr{border:0;border-top:3px double #000}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #000;padding:6px}td.c{text-align:center}.ttd{display:flex;justify-content:flex-end;margin-top:30px;text-align:center}</style>' +
       '<h2>' + esc(M.nama_madrasah || M.nama || 'MI Mambaul Ulum') + '</h2><hr>' +
       '<p class="t"><b>REKAP KEHADIRAN PENGAMBILAN RAPORT</b></p><p class="t">Semester ' + esc(currentSemesterAktif) + ' ' + esc(getTahunAjaran()) + '</p>' +
-      '<table><tr><th>No</th><th>Kelas</th><th>Jumlah Siswa</th><th>Hadir</th><th>%</th><th>Asesmen Ortu</th><th>Survei Diisi</th><th>WA Terima Kasih</th><th>Diingatkan</th></tr>' + baris + '</table>' +
+      '<table><tr><th>No</th><th>Kelas</th><th>Jumlah Siswa</th><th>Hadir</th><th>%</th><th>Asesmen Ortu</th><th>Survei Diisi</th><th>WA Terima Kasih</th><th>Diingatkan</th><th>Konfirmasi (hadir/tidak)</th><th>Belum Konfirmasi</th></tr>' + baris + '</table>' +
       '<div class="ttd"><div>Mengetahui,<br>Kepala Madrasah<br><br><br><br><u>' + esc(M.kepala_sekolah || '....................') + '</u></div></div>');
     w.document.close(); w.focus(); setTimeout(function () { w.print(); }, 400);
   }
@@ -212,6 +306,9 @@
     H.wa = {};
     H.refWa = db.ref('raport_wa/' + periode()).orderByChild('kelas').equalTo(H.kelas);
     H.refWa.on('value', function (s) { H.wa = s.val() || {}; if (!H.muat) render(); sinkronRekapWa(); }, function () { H.wa = {}; });
+    H.konf = {};
+    H.refKonf = db.ref('raport_konfirmasi/' + periode()).orderByChild('kelas').equalTo(H.kelas);
+    H.refKonf.on('value', function (s) { H.konf = s.val() || {}; if (!H.muat) render(); sinkronRekapKonf(); }, function () { H.konf = {}; });
     H.ref.on('value', function (s) { H.data = s.val() || {}; H.muat = false; render(); sinkronRekap(); },
       function (e) { H.muat = false; render(); toast('Gagal memuat daftar hadir: ' + e.message, true); });
   }
@@ -242,15 +339,20 @@
 
   // Lencana status ringkas di bawah nama: Hadir / Asesmen / Survei / WA, supaya wali kelas langsung tahu siapa yang masih kurang.
   function lencana(s, d) {
-    function b(ok, teks) {
+    function b(ok, teks, nada) {
       return '<span style="display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;margin:3px 4px 0 0;border-radius:999px;' +
-        (ok ? 'background:#d1fae5;color:#047857;' : 'background:#f1f5f9;color:#64748b;') + '">' + (ok ? '✓ ' : '○ ') + teks + '</span>';
+        (nada === 'warn' ? 'background:#fef3c7;color:#b45309;' : ok ? 'background:#d1fae5;color:#047857;' : 'background:#f1f5f9;color:#64748b;') + '">' + (nada === 'warn' ? '✗ ' : ok ? '✓ ' : '○ ') + teks + '</span>';
     }
     var w = H.wa[s.key] || {}, h = '<div style="font-weight:400;">' + b(!!d, d ? 'Hadir' : 'Belum hadir');
     if (d && typeof window.asesmenAwalStatus === 'function') h += b(!!window.asesmenAwalStatus(s.key).ortu, 'Asesmen');
     if (typeof window.surveiRaportSudah === 'function') h += b(!!window.surveiRaportSudah(s.key), 'Survei');
     if (d) h += b(!!w.terima, w.terima ? 'WA ' + jam(w.terima.waktu) : 'WA');
     else if (w.ingat) h += b(true, 'Diingatkan ' + jam(w.ingat.waktu));
+    // Konfirmasi orang tua dari Portal (hanya niat hadir). Hanya untuk yang belum hadir, dan hanya bila jadwal sudah diisi (konfirmasi baru bisa dikirim setelah itu).
+    if (!d && I.data && I.data.tanggal) {
+      var kf = H.konf[s.key];
+      h += kf ? (kf.s === 'hadir' ? b(true, 'Akan hadir') : b(false, 'Berhalangan' + (kf.alasan ? ': ' + esc(String(kf.alasan).slice(0, 40)) : ''), 'warn')) : b(false, 'Belum konfirmasi');
+    }
     return h + '</div>';
   }
   // Catat bahwa tombol WA/Ingatkan ditekan (bukan bukti pesan terkirim atau terbaca). Gagal diam-diam bila Rules raport_wa belum dipasang.
