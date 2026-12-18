@@ -1,6 +1,6 @@
 {
-  "appVersion": "v8.752",
-  "disimpan": "2026-12-18T01:02:13.891Z",
+  "appVersion": "v8.753",
+  "disimpan": "2026-12-18T02:46:25.671Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
@@ -67,8 +67,8 @@
       "hash": "5e88bdbcedde88a3a747e92ecfd64c204ac4d92c"
     },
     "js/app.js": {
-      "v": "v=196",
-      "hash": "64e6e686695a06be54433c91ebac5294d552b974"
+      "v": "v=197",
+      "hash": "09abd2f5c2226b348d73b855b045df614a4ef213"
     },
     "js/kalender-jawa.js": {
       "v": "v=4",
@@ -221,6 +221,10 @@
     "js/impor-rdm.js": {
       "v": "v=2",
       "hash": "3fc4752e19c9c7c7085c9d3980ec696b71a173bc"
+    },
+    "js/impor-legger-rdm.js": {
+      "v": "v=1",
+      "hash": "856af3c80af9e74ab1a4f4884c7a196fd0862262"
     },
     "js/riwayat-login-ortu.js": {
       "v": "v=7",
