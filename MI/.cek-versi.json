@@ -1,6 +1,6 @@
 {
-  "appVersion": "v8.749",
-  "disimpan": "2026-12-18T00:43:46.512Z",
+  "appVersion": "v8.752",
+  "disimpan": "2026-12-18T01:02:13.891Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
@@ -75,8 +75,8 @@
       "hash": "7cc1d0196599219e61ed54c75f5c43942193a480"
     },
     "js/portal-ortu.js": {
-      "v": "v=56",
-      "hash": "33e88c4e3adb2bcb60b52d9263f955684d93b894"
+      "v": "v=57",
+      "hash": "44d3a8eec80029e02f2eeab5e7c735e07f67eb73"
     },
     "js/mode-ortu.js": {
       "v": "v=7",
@@ -146,13 +146,17 @@
       "v": "v=2",
       "hash": "4a42d56f61e0bb78d5f2bf62a8e4cb95dba57bf2"
     },
-    "js/raport-info-ortu.js": {
+    "js/pengumuman-ortu.js": {
       "v": "v=1",
-      "hash": "9bc54734372b269df1dc88eb0c649e0c57d8f1c1"
+      "hash": "849a65f17943ff4282c10892cd079a56f0ea2d10"
+    },
+    "js/raport-info-ortu.js": {
+      "v": "v=2",
+      "hash": "2e855afa90f18b1057e3aed2cfa708cde207dc05"
     },
     "js/absensi-raport.js": {
-      "v": "v=9",
-      "hash": "c9501266ed88ab83471014c6905c65507a49aeed"
+      "v": "v=11",
+      "hash": "fbeb8983136f63184f9f56fd5e5fbe5ba01714c3"
     },
     "js/asesmen-awal.js": {
       "v": "v=4",
@@ -239,8 +243,8 @@
       "hash": "5a9350b474990a2bd2991c41b8d18414560fe3e0"
     },
     "js/portal-tab.js": {
-      "v": "v=23",
-      "hash": "b7117d68eb57fc97b372d1eb87c2a1c8e341151f"
+      "v": "v=24",
+      "hash": "7e50c9d23187fcae7a9d28804ab66ea789f5fb3b"
     },
     "js/portal-ortu-ui.js": {
       "v": "v=10",
