@@ -76,6 +76,7 @@
       (leg.takDikenal.length ? '<p style="color:#b45309;font-size:13px;margin:4px 0;">Kolom tidak dikenali, dilewati: ' + esc(leg.takDikenal.join(', ')) + '</p>' : '') +
       '<div class="l-tabel"></div>' +
       '<label style="display:block;margin:8px 0;"><input type="checkbox" class="l-timpa"> Timpa nilai impor lama yang berbeda (bila tidak dicentang, hanya yang kosong diisi)</label>' +
+      '<label style="display:block;margin:8px 0;"><input type="checkbox" class="l-utama"> Utamakan nilai legger meski mapel itu sudah punya NH/MID/PAS <span class="text-muted" style="font-size:12px;">(NH/MID/PAS tetap tersimpan, tetapi raport memakai nilai legger. Hanya Admin / Wali Kelas kelas itu.)</span></label>' +
       '<button type="button" class="btn btn-success l-simpan">💾 Simpan nilai akhir</button> <button type="button" class="btn btn-soft l-batal">Batal</button><div class="l-hasil" style="margin-top:8px;white-space:pre-line;"></div>';
     const sel = panel.querySelector('.l-kelas'), tabel = panel.querySelector('.l-tabel');
     const gambar = () => {
@@ -102,18 +103,19 @@
       if (!isReallyOnline()) return toast('Impor perlu koneksi internet.', true);
       if (!confirm('Simpan nilai akhir legger ke ' + k + ' semester ' + sem + ' (' + currentTahunAjaran + ')?')) return;
       tombol.disabled = true; tombol.textContent = '⏳ Menyimpan...';
-      simpan(leg, k, sem, panel.querySelector('.l-timpa').checked)
+      simpan(leg, k, sem, panel.querySelector('.l-timpa').checked, panel.querySelector('.l-utama').checked)
         .then(p => { hasil.textContent = p.pesan; tombol.textContent = 'Selesai'; if (p.undo) { const u = document.createElement('button'); u.type = 'button'; u.className = 'btn btn-soft'; u.style.marginTop = '8px'; u.textContent = '↩️ Urungkan impor ini'; u.onclick = () => urungkan(u, hasil); hasil.after(u); } })
         .catch(e => { tombol.disabled = false; tombol.textContent = '💾 Simpan nilai akhir'; hasil.textContent = '❌ Gagal, tidak ada yang tersimpan: ' + (e && e.message ? e.message : e); });
     };
   }
 
-  async function simpan(leg, kelas, semester, timpa) {
+  async function simpan(leg, kelas, semester, timpa, utama) {
     const rapor = await raporTerkunciSet(true);
     const server = (await db.ref('grades').once('value')).val() || {};
     const siswa = allSiswa.filter(s => s.kelas === kelas);
     const tulis = {}, sebelum = [], waktu = new Date().toISOString(), hilang = [], catatan = [];
-    let isi = 0, lewatKomponen = 0, lewatBeda = 0, lewatFinal = 0, tanpaAkses = 0;
+    let isi = 0, lewatKomponen = 0, lewatBeda = 0, lewatFinal = 0, tanpaAkses = 0, tanpaHak = 0, diutamakan = 0;
+    const catatLog = [];
     if (!kelasDiizinkanNilai(kelas)) throw new Error('Anda tidak punya akses menyimpan nilai kelas ' + kelas + '.');
     leg.baris.forEach(b => {
       const s = cocokSiswa(siswa, b);
@@ -126,9 +128,15 @@
         const gk = Object.keys(server).find(g => server[g].siswaKey === s.key && server[g].subject === c.mapel && server[g].semester === semester && (server[g].tahunAjaran || currentTahunAjaran) === currentTahunAjaran);
         if (gk) {
           const cur = server[gk], d = Object.assign({}, cur.data || {});
-          if (dataAda(d)) { lewatKomponen++; return; }   // sudah ada NH/MID/PAS: komponen yang berlaku, legger tidak dipakai
-          const lama = d.akhirRdm;
-          if (lama != null && String(lama).trim() !== '') { if (Number(lama) === n) return; if (!timpa) { lewatBeda++; return; } if (!bolehBukaKunciNilai(kelas, c.mapel)) { lewatBeda++; return; } }
+          const ada = dataAda(d), lama = d.akhirRdm, adaLama = lama != null && String(lama).trim() !== '';
+          if (ada && !utama) { lewatKomponen++; return; }   // sudah ada NH/MID/PAS: komponen yang berlaku, legger tidak dipakai
+          if (ada && !bolehBukaKunciNilai(kelas, c.mapel)) { tanpaHak++; return; }
+          if (adaLama && Number(lama) === n && (!ada || d.rdmUtama === '1')) return;
+          if (adaLama && Number(lama) !== n && (!timpa || !bolehBukaKunciNilai(kelas, c.mapel))) { lewatBeda++; return; }
+          if (ada) {
+            d.rdmUtama = '1'; diutamakan++;
+            catatLog.push(c.mapel + ' ' + semester + ' | ' + s.name + ': komponen [' + ['h1', 'h2', 'h3', 'mid', 'pas'].filter(f => d[f] != null && String(d[f]).trim() !== '').map(f => f.toUpperCase() + '=' + d[f]).join(', ') + '] tidak dipakai, nilai akhir legger ' + n);
+          }
           d.akhirRdm = String(n);
           const p = 'grades/' + gk + '/';
           tulis[p + 'data'] = d; tulis[p + 'guru'] = currentUser.name; tulis[p + 'updatedAt'] = waktu; tulis[p + 'version'] = (cur.version || 0) + 1;
@@ -148,13 +156,14 @@
       const siap = isAdmin() ? window.kredAdminSiap : window.kredGuruSiap;
       if (typeof siap === 'function') await siap();
       await db.ref().update(tulis);
-      addLog('simpan_nilai', 'Impor Legger RDM ' + kelas + ' ' + semester + ': ' + isi + ' nilai akhir');
+      addLog('simpan_nilai', 'Impor Legger RDM ' + kelas + ' ' + semester + ': ' + isi + ' nilai akhir' + (diutamakan ? ' (' + diutamakan + ' mengutamakan legger di atas NH/MID/PAS)' : ''));
+      catatLog.forEach(c => addLog('koreksi_nilai', c));
       reloadDataset('grades');
     }
     terakhir = sebelum.length ? sebelum : null;
     return {
       undo: !!terakhir,
-      pesan: ['✅ ' + isi + ' nilai akhir disimpan.', lewatKomponen ? lewatKomponen + ' dilewati karena sudah punya NH/MID/PAS.' : '', lewatBeda ? lewatBeda + ' nilai impor lama yang berbeda tidak diubah (centang Timpa bila perlu).' : '',
+      pesan: ['✅ ' + isi + ' nilai akhir disimpan.', diutamakan ? diutamakan + ' nilai memakai legger di atas NH/MID/PAS (komponen tetap tersimpan).' : '', lewatKomponen ? lewatKomponen + ' dilewati karena sudah punya NH/MID/PAS (centang "Utamakan nilai legger" bila ingin memakai legger).' : '', tanpaHak ? tanpaHak + ' dilewati: mengutamakan legger hanya untuk Admin / Wali Kelas kelas itu.' : '', lewatBeda ? lewatBeda + ' nilai impor lama yang berbeda tidak diubah (centang Timpa bila perlu).' : '',
         lewatFinal ? lewatFinal + ' siswa dilewati (raport sudah final).' : '', tanpaAkses ? tanpaAkses + ' nilai dilewati (mapel di luar akses Anda sesuai Jadwal).' : ''].concat(catatan).filter(Boolean).join('\n')
     };
   }
