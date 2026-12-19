@@ -45,7 +45,7 @@
    index.html serta PRECACHE_URLS di bawah. Angka ?v= di kedua tempat harus sama.
 ============================================================ */
 
-const APP_VERSION = 'v8.758';
+const APP_VERSION = 'v8.760';
 const SHELL_CACHE = `si-mamba-shell-${APP_VERSION}`;
 const RUNTIME_CACHE = `si-mamba-runtime-${APP_VERSION}`;
 const ALL_CACHES = [SHELL_CACHE, RUNTIME_CACHE];
@@ -104,8 +104,8 @@ const PRECACHE_URLS = [
   './js/survei-raport-ortu.js?v=2',          // Survei Raport di Portal Orang Tua (SESUDAH survei-raport.js)
   './js/pengumuman-ortu.js?v=1',            // kartu Pengumuman di dashboard Portal Orang Tua
   './js/raport-info-ortu.js?v=2',            // kartu Info Pembagian Raport di Portal Orang Tua (SESUDAH survei-raport.js)
-  './js/absensi-raport.js?v=14',             // Daftar hadir pengambilan raport (SESUDAH survei-raport.js)
-  './js/asesmen-awal.js?v=6',               // Asesmen Awal: pemetaan awal siswa MI, wali kelas mengisi dengan klik (dimuat SESUDAH app.js)
+  './js/absensi-raport.js?v=15',             // Daftar hadir pengambilan raport (SESUDAH survei-raport.js)
+  './js/asesmen-awal.js?v=7',               // Asesmen Awal: pemetaan awal siswa MI, wali kelas mengisi dengan klik (dimuat SESUDAH app.js)
   './js/rapor-pendidikan.js?v=1',            // Analisis Rapor Pendidikan: data per tahun, perbandingan, prioritas, rencana -> RKT, laporan cetak (SESUDAH app.js)
   './js/rekap-absensi-kelas.js?v=2',                // Rekap Nilai + ekspor PDF/Excel (dipecah dari app.js; dimuat SESUDAH app.js)
   './js/kalender-akademik.js?v=10',          // Kalender Akademik/Nasional + panel "Hari Ini" (dipecah dari app.js; dimuat SESUDAH app.js)
