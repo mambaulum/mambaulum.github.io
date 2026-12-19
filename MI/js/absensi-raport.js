@@ -106,9 +106,21 @@
   }
 
   // ---------- REKAP SEMUA KELAS (Admin & Kepala) ----------
-  // Membaca raport_hadir/<periode>, asesmen_awal_ortu/<tahun>, survei_raport/<periode> SEKALI (hemat kuota); tombol "Muat ulang" untuk menyegarkan.
+  // Membaca raport_hadir/<periode>, asesmen_awal/<tahun> (bagian ortu lengkap), survei_raport/<periode> SEKALI (hemat kuota); tombol "Muat ulang" untuk menyegarkan.
   var R = { data: null, muat: false };
   function tahunKey() { return String(getTahunAjaran()).replace('/', '-'); }
+  // Asesmen Awal disimpan di asesmen_awal/<tahun>/<siswaKey> (bagian ortu = jawaban o1..o7). Yang dihitung: bagian ortu LENGKAP.
+  function asesmenOrtuLengkap(obj) {
+    if (obj === null) return null;
+    var out = {};
+    Object.keys(obj).forEach(function (k) {
+      var r = obj[k], j = r && r.jawaban;
+      if (!j) return;
+      for (var i = 1; i <= 7; i++) { if (!j['o' + i]) return; }
+      out[k] = r;
+    });
+    return out;
+  }
   function bacaAman(path) { return db.ref(path).once('value').then(function (x) { return x.val() || {}; }, function () { return null; }); }
   function hitung(obj, kelas) {
     if (obj === null) return null;
@@ -148,7 +160,7 @@
   function muatRekap() {
     if (!semua()) return;
     R.muat = true; renderRekap();
-    Promise.all([bacaAman('raport_hadir/' + periode()), bacaAman('asesmen_awal_ortu/' + tahunKey()), bacaAman('survei_raport/' + periode()), bacaAman('raport_wa/' + periode()), bacaAman('raport_konfirmasi/' + periode())]).then(function (r) {
+    Promise.all([bacaAman('raport_hadir/' + periode()), bacaAman('asesmen_awal/' + tahunKey()).then(asesmenOrtuLengkap), bacaAman('survei_raport/' + periode()), bacaAman('raport_wa/' + periode()), bacaAman('raport_konfirmasi/' + periode())]).then(function (r) {
       R.data = { hadir: r[0], asesmen: r[1], survei: r[2], wa: r[3], konf: r[4] }; R.muat = false; renderRekap();
       if (r[0] === null) toast('Rekap kehadiran gagal dimuat (izin baca).', true);
     });
