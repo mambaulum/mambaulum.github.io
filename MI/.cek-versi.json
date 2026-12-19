@@ -1,6 +1,6 @@
 {
-  "appVersion": "v8.758",
-  "disimpan": "2026-12-19T04:55:12.003Z",
+  "appVersion": "v8.760",
+  "disimpan": "2026-12-19T05:11:21.138Z",
   "assets": {
     "css/styles.css": {
       "v": "v=23",
@@ -155,12 +155,12 @@
       "hash": "2e855afa90f18b1057e3aed2cfa708cde207dc05"
     },
     "js/absensi-raport.js": {
-      "v": "v=14",
-      "hash": "4137d59741f3e546e33434342fe1b6341369d8ea"
+      "v": "v=15",
+      "hash": "4c2621c1ebc80047e2e5b5480d8d77d949a676c2"
     },
     "js/asesmen-awal.js": {
-      "v": "v=6",
-      "hash": "5f0ee3842660519b5e0d5534e7f9214c925e1f9d"
+      "v": "v=7",
+      "hash": "6df6ce8a2b34861f98f02db1eca9928a4acf1263"
     },
     "js/rapor-pendidikan.js": {
       "v": "v=1",
