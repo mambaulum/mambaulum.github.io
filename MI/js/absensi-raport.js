@@ -109,6 +109,8 @@
   // Membaca raport_hadir/<periode>, asesmen_awal/<tahun> (bagian ortu lengkap), survei_raport/<periode> SEKALI (hemat kuota); tombol "Muat ulang" untuk menyegarkan.
   var R = { data: null, muat: false };
   function tahunKey() { return String(getTahunAjaran()).replace('/', '-'); }
+  // Asesmen Awal: Ganjil di asesmen_awal/<tahun>, Genap di asesmen_awal/<tahun>-genap (sama dengan js/asesmen-awal.js).
+  function tahunAsesmen() { return tahunKey() + ((typeof currentSemesterAktif !== 'undefined' && currentSemesterAktif === 'Genap') ? '-genap' : ''); }
   // Asesmen Awal disimpan di asesmen_awal/<tahun>/<siswaKey> (bagian ortu = jawaban o1..o7). Yang dihitung: bagian ortu LENGKAP.
   function asesmenOrtuLengkap(obj) {
     if (obj === null) return null;
@@ -160,7 +162,7 @@
   function muatRekap() {
     if (!semua()) return;
     R.muat = true; renderRekap();
-    Promise.all([bacaAman('raport_hadir/' + periode()), bacaAman('asesmen_awal/' + tahunKey()).then(asesmenOrtuLengkap), bacaAman('survei_raport/' + periode()), bacaAman('raport_wa/' + periode()), bacaAman('raport_konfirmasi/' + periode())]).then(function (r) {
+    Promise.all([bacaAman('raport_hadir/' + periode()), bacaAman('asesmen_awal/' + tahunAsesmen()).then(asesmenOrtuLengkap), bacaAman('survei_raport/' + periode()), bacaAman('raport_wa/' + periode()), bacaAman('raport_konfirmasi/' + periode())]).then(function (r) {
       R.data = { hadir: r[0], asesmen: r[1], survei: r[2], wa: r[3], konf: r[4] }; R.muat = false; renderRekap();
       if (r[0] === null) toast('Rekap kehadiran gagal dimuat (izin baca).', true);
     });
@@ -344,7 +346,7 @@
         ? '<span class="sr-chip sr-ok">' + esc(d.oleh) + (d.nama ? ' (' + esc(d.nama) + ')' : '') + ' · ' + jam(d.waktu) + '</span>' +
           (boleh() ? '<button type="button" class="btn btn-soft" data-a="batal"' + k + '>Batal</button>' + tombolAsesmen(s.key, k) + tombolWa(k) : '')
         : (boleh() ? SIAPA.map(function (p) { return '<button type="button" class="btn btn-soft" data-a="hadir" data-p="' + p + '"' + k + '>' + p + '</button>'; }).join('') + '<button type="button" class="btn btn-soft" data-a="ingat"' + k + ' title="Kirim pengingat pengambilan raport lewat WhatsApp">Ingatkan</button>' : '<span class="sr-chip">Belum</span>');
-      return '<div class="sr-row" style="flex-wrap:wrap;"><div class="sr-nama">' + esc(s.name) + lencana(s, d) + '</div>' + aksi + '</div>';
+      return '<div class="sr-row" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;"><div class="sr-nama" style="flex:1 1 100%;min-width:0;">' + esc(s.name) + lencana(s, d) + '</div><div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:1 1 100%;">' + aksi + '</div></div>';
     }).join('') + '</div>';
     c.innerHTML = h;
   }
@@ -352,7 +354,7 @@
   // Lencana status ringkas di bawah nama: Hadir / Asesmen / Survei / WA, supaya wali kelas langsung tahu siapa yang masih kurang.
   function lencana(s, d) {
     function b(ok, teks, nada) {
-      return '<span style="display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;margin:3px 4px 0 0;border-radius:999px;' +
+      return '<span style="display:inline-block;white-space:nowrap;font-size:11px;font-weight:600;padding:1px 8px;margin:3px 4px 0 0;border-radius:999px;' +
         (nada === 'warn' ? 'background:#fef3c7;color:#b45309;' : ok ? 'background:#d1fae5;color:#047857;' : 'background:#f1f5f9;color:#64748b;') + '">' + (nada === 'warn' ? '✗ ' : ok ? '✓ ' : '○ ') + teks + '</span>';
     }
     var w = H.wa[s.key] || {}, h = '<div style="font-weight:400;">' + b(!!d, d ? 'Hadir' : 'Belum hadir');

@@ -1,5 +1,5 @@
 /* ============================================================
-   ASESMEN AWAL (v8.735) -- pemetaan awal siswa MI, DUA BAGIAN YANG DIISI TERPISAH oleh wali kelas (atau Admin):
+   ASESMEN AWAL (v8.735; v8.757: saklar Buka/Tutup per bagian untuk semua kelas, node asesmen_awal_status/tutup) -- pemetaan awal siswa MI, DUA BAGIAN YANG DIISI TERPISAH oleh wali kelas (atau Admin):
    1) Bagian ORANG TUA (7 pertanyaan + kondisi khusus + harapan): wali kelas mewawancarai orang tua. Orang tua TIDAK mengisi sendiri.
    2) Bagian SISWA     (6 pertanyaan cek langsung ke anak): wali kelas mengecek kemampuan anak.
    Semua jawaban cukup DIKLIK (3 pilihan). Kedua bagian disimpan di satu node: asesmen_awal/<tahunAjaran>/<siswaKey>
@@ -43,17 +43,23 @@
   var AA_LABEL = ['Perlu Bimbingan', 'Berkembang', 'Mahir'];
   var AA_BATAS = [1.7, 2.4];
 
-  var AA = { tab: 'isi', kelas: '', rekapKelas: '*', data: {}, memuat: false, formKey: null, formBagian: null };
+  var AA = { tab: 'isi', kelas: '', rekapKelas: '*', data: {}, memuat: false, formKey: null, formBagian: null, tutup: { ortu: false, anak: false }, sem: '' };
   function el(id) { return document.getElementById(id); }
   function esc(s) { return (typeof escapeHtml === 'function') ? escapeHtml(s == null ? '' : String(s)) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function js(s) { return (typeof escapeJs === 'function') ? escapeJs(s) : String(s); }
-  function tahunKey() { return String((typeof getTahunAjaran === 'function') ? getTahunAjaran() : '').replace('/', '-'); }
-  function tahunLabel() { return 'Tahun ajaran ' + ((typeof getTahunAjaran === 'function') ? getTahunAjaran() : ''); }
+  // Semester: Ganjil disimpan di asesmen_awal/<tahun> (seperti sebelumnya); Genap di asesmen_awal/<tahun>-genap, sehingga hasil Ganjil tidak tertimpa.
+  function semAktif() { return (typeof currentSemesterAktif !== 'undefined' && currentSemesterAktif === 'Genap') ? 'Genap' : 'Ganjil'; }
+  function semPilih() { return AA.sem || semAktif(); }
+  function tahunKey() { return String((typeof getTahunAjaran === 'function') ? getTahunAjaran() : '').replace('/', '-') + (semPilih() === 'Genap' ? '-genap' : ''); }
+  function tahunLabel() { return 'Tahun ajaran ' + ((typeof getTahunAjaran === 'function') ? getTahunAjaran() : '') + ' · Semester ' + semPilih(); }
   function kelasDaftar() { return (typeof KELAS_LIST !== 'undefined' && KELAS_LIST.length) ? KELAS_LIST.slice() : []; }
   function adaWali() { return !!(typeof isWaliKelasAssigned === 'function' && isWaliKelasAssigned()); }
   function canInput() { return v4IsAdmin() || adaWali(); }
   function canLihatSemua() { return v4IsAdmin() || v4IsHead(); }
-  function bolehIsi(kelas) { return v4IsAdmin() || (adaWali() && currentUser.waliKelasOf === kelas); }
+  // Saklar tutup (node asesmen_awal_status/tutup/{ortu|anak}, berlaku SEMUA kelas): wali kelas tidak bisa isi/ubah/hapus bagian yang ditutup; Admin selalu bisa.
+  function ditutup(bagian) { return !!(AA.tutup && AA.tutup[bagian]); }
+  function bolehIsi(kelas, bagian) { return v4IsAdmin() || (adaWali() && currentUser.waliKelasOf === kelas && !(bagian && (ditutup(bagian) || semPilih() !== semAktif()))); }
+  function pesanTutup(bagian) { if (semPilih() !== semAktif() && !ditutup(bagian)) return 'Hanya semester ' + semAktif() + ' (semester aktif) yang bisa diisi. Semester ' + semPilih() + ' hanya untuk dilihat.'; return 'Asesmen Awal bagian ' + AA_BAGIAN[bagian].l.toLowerCase() + ' sedang ditutup oleh Admin.'; }
   function siswaKelas(kelas) {
     return allSiswa.filter(function (s) { return s.kelas === kelas; })
       .sort(function (a, b) { return COLLATOR_ID.compare(a.name || '', b.name || ''); });
@@ -95,6 +101,7 @@
   window.asesmenAwalBolehBuka = function () { return v4IsAdmin() || v4IsHead() || adaWali(); };
 
   window.asesmenAwalBuka = function () {
+    AA.sem = semAktif();
     AA.tab = canInput() ? 'isi' : 'rekap';
     if (adaWali() && !v4IsAdmin()) AA.kelas = currentUser.waliKelasOf;
     else if (!AA.kelas) AA.kelas = kelasDaftar()[0] || '';
@@ -108,7 +115,10 @@
     // Wali kelas hanya mengunduh kelasnya (sesuai Rules); Admin/Kepala mengunduh satu tahun ajaran penuh.
     var q = canLihatSemua() ? ref : ref.orderByChild('kelas').equalTo(AA.kelas);
     AA.memuat = true; render();
-    return q.once('value').then(function (r) {
+    // Status tutup dibaca terpisah; bila gagal dibaca dianggap terbuka (perilaku lama).
+    var pStatus = db.ref('asesmen_awal_status/tutup').once('value').then(function (x) { var v = x.val() || {}; AA.tutup = { ortu: v.ortu === true, anak: v.anak === true }; }, function () {});
+    return Promise.all([pStatus, q.once('value')]).then(function (hs) {
+      var r = hs[1];
       AA.data = r.val() || {};
       AA.memuat = false; render();
     }).catch(function (e) {
@@ -119,6 +129,7 @@
   window.asesmenAwalMuat = muat;
 
   window.asesmenAwalTab = function (t) { AA.tab = t; render(); };
+  window.asesmenAwalSemester = function (v) { AA.sem = (v === 'Genap') ? 'Genap' : 'Ganjil'; muat(); };
   window.asesmenAwalKelas = function (k) { AA.kelas = k; render(); };
   window.asesmenAwalRekapKelas = function (k) { AA.rekapKelas = k; render(); };
 
@@ -128,6 +139,7 @@
     var tabs = '<div class="sr-tabs">' +
       (canInput() ? '<button type="button" class="btn ' + (AA.tab === 'isi' ? 'btn-primary' : 'btn-soft') + '" onclick="asesmenAwalTab(\'isi\')">Isi Asesmen</button>' : '') +
       '<button type="button" class="btn ' + (AA.tab === 'rekap' ? 'btn-primary' : 'btn-soft') + '" onclick="asesmenAwalTab(\'rekap\')">Rekap Kelas</button>' +
+      '<select class="field" style="max-width:160px;" onchange="asesmenAwalSemester(this.value)" title="Semester"><option value="Ganjil"' + (semPilih() === 'Ganjil' ? ' selected' : '') + '>Semester Ganjil</option><option value="Genap"' + (semPilih() === 'Genap' ? ' selected' : '') + '>Semester Genap</option></select>' +
       '<button type="button" class="btn btn-soft" onclick="asesmenAwalMuat()" title="Muat ulang data"></button></div>';
     var isi = AA.memuat ? '<p class="nilai-kosong">Memuat…</p>' : (AA.tab === 'isi' ? renderIsi() : renderRekap());
     root.innerHTML = tabs + isi;
@@ -139,6 +151,7 @@
   // Jendela isian aslinya ada di dalam halaman Asesmen Awal (tersembunyi bila halaman lain aktif); pindahkan ke <body> supaya bisa tampil di mana saja.
   function pastikanModal() { var m = el('aaModal'); if (m && m.parentNode !== document.body) document.body.appendChild(m); }
   window.asesmenAwalSiapkan = function (kelas) {
+    AA.sem = semAktif();
     if (adaWali() && !v4IsAdmin()) AA.kelas = currentUser.waliKelasOf; else if (kelas) AA.kelas = kelas;
     return muat();
   };
@@ -149,6 +162,7 @@
   function tombolBagian(s, bagian) {
     var ok = bagianLengkap(s.key, bagian), ada = bagianAda(s.key, bagian);
     var label = AA_BAGIAN[bagian].l + (ok ? ' ✓' : (ada ? ' …' : ''));
+    if (!v4IsAdmin() && (ditutup(bagian) || semPilih() !== semAktif())) return '<button type="button" class="btn btn-soft" disabled title="' + esc(pesanTutup(bagian)) + '">🔒 ' + label + '</button>';
     return '<button type="button" class="btn ' + (ok ? 'btn-soft' : 'btn-primary') + '" onclick="asesmenAwalForm(\'' + js(s.key) + '\',\'' + bagian + '\')">' + label + '</button>';
   }
 
@@ -163,6 +177,7 @@
     var h = '<div class="sr-kepala">' + pilihKelas + '<span class="text-muted">Orang tua ' + nOrtu + '/' + sis.length + ' · Siswa ' + nAnak + '/' + sis.length + '</span></div>' +
       '<div class="sr-prog"><div class="sr-prog-bar" style="width:' + pct + '%"></div></div>' +
       '<p class="nilai-info"><b>Orang tua</b>: tanyakan langsung kepada orang tua, lalu klik jawabannya. <b>Siswa</b>: cek kemampuan anak, lalu klik hasilnya. Kedua bagian diisi terpisah; ketuk salah satu tombol di samping nama.</p>';
+    h = panelSaklar() + h;
     if (!sis.length) return h + '<p class="nilai-kosong">Belum ada siswa aktif di ' + esc(AA.kelas || 'kelas ini') + '.</p>';
     h += '<div class="sr-daftar">';
     sis.forEach(function (s) {
@@ -171,12 +186,38 @@
     return h + '</div>';
   }
 
+  function panelSaklar() {
+    if (v4IsAdmin()) {
+      var baris = ['ortu', 'anak'].map(function (b) {
+        var t = ditutup(b);
+        return '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0;"><span style="flex:1 1 150px;">Bagian ' + AA_BAGIAN[b].l.toLowerCase() + ': <b>' + (t ? '🔒 Ditutup' : 'Terbuka') + '</b></span>' +
+          '<button type="button" class="btn ' + (t ? 'btn-primary' : 'btn-soft') + '" onclick="asesmenAwalSaklar(\'' + b + '\')">' + (t ? 'Buka' : 'Tutup') + '</button></div>';
+      }).join('');
+      return '<div class="nilai-info" style="margin-bottom:10px;"><b>Buka / tutup pengisian (semua kelas)</b>' + baris +
+        '<div class="text-muted" style="font-size:12px;">Berlaku untuk wali kelas; Admin tetap bisa mengisi. Buka lagi bagian Siswa saat asesmen awal semester Genap.</div></div>';
+    }
+    var tutupList = ['ortu', 'anak'].filter(ditutup);
+    if (!tutupList.length) return '';
+    return '<p class="nilai-info">🔒 Pengisian ditutup oleh Admin untuk bagian: <b>' + tutupList.map(function (b) { return AA_BAGIAN[b].l.toLowerCase(); }).join(' dan ') + '</b>. Anda masih bisa melihat hasilnya di tab Rekap Kelas.</p>';
+  }
+  window.asesmenAwalSaklar = function (bagian) {
+    if (!v4IsAdmin() || !AA_BAGIAN[bagian]) return;
+    var baru = !ditutup(bagian);
+    if (typeof doubleConfirm === 'function' && baru && !doubleConfirm('Tutup pengisian Asesmen Awal bagian ' + AA_BAGIAN[bagian].l.toLowerCase() + ' untuk SEMUA kelas?')) return;
+    siapTulis().then(function () { return db.ref('asesmen_awal_status/tutup/' + bagian).set(baru ? true : null); }).then(function () {
+      AA.tutup[bagian] = baru;
+      if (typeof addLog === 'function') addLog((baru ? 'tutup' : 'buka') + '_asesmen_awal_' + bagian, 'semua kelas');
+      toast(baru ? 'Pengisian ditutup.' : 'Pengisian dibuka.'); render();
+    }).catch(function (e) { toast('Gagal mengubah status: ' + ((e && e.message) || e), true); });
+  };
+
   window.asesmenAwalForm = function (key, bagian) {
     bagian = (bagian === 'ortu') ? 'ortu' : 'anak';
     pastikanModal();
     var s = allSiswa.find(function (x) { return x.key === key; });
     if (!s) return toast('Siswa tidak ditemukan.', true);
     if (!bolehIsi(s.kelas)) return toast('Hanya Admin atau wali kelasnya yang bisa mengisi.', true);
+    if (!bolehIsi(s.kelas, bagian)) return toast(pesanTutup(bagian), true);
     AA.formKey = key; AA.formBagian = bagian;
     var jaw = jawabanBagian(key, bagian);
     var h = '<h4 style="font-weight:700;margin-bottom:2px;">' + esc(s.name) + '</h4><div class="text-muted" style="font-size:12.5px;margin-bottom:12px;">' + esc(s.kelas) + ' — bagian ' + AA_BAGIAN[bagian].l.toLowerCase() + ': ' + AA_BAGIAN[bagian].judul.toLowerCase() + '</div>';
@@ -215,6 +256,7 @@
     var key = AA.formKey, bagian = AA.formBagian, s = allSiswa.find(function (x) { return x.key === key; });
     if (!s || !bagian) return toast('Siswa tidak ditemukan.', true);
     if (!bolehIsi(s.kelas)) return toast('Hanya Admin atau wali kelasnya yang bisa mengisi.', true);
+    if (!bolehIsi(s.kelas, bagian)) return toast(pesanTutup(bagian), true);
     var jaw = {}, kosong = 0;
     AA_PERTANYAAN.forEach(function (q) {
       if (q.g !== bagian) return;
@@ -263,6 +305,7 @@
     var key = AA.formKey, bagian = AA.formBagian, s = allSiswa.find(function (x) { return x.key === key; });
     if (!s || !bagian) return;
     if (!bolehIsi(s.kelas)) return toast('Hanya Admin atau wali kelasnya yang bisa menghapus.', true);
+    if (!bolehIsi(s.kelas, bagian)) return toast(pesanTutup(bagian), true);
     if (typeof doubleConfirm === 'function' && !doubleConfirm('Hapus bagian ' + AA_BAGIAN[bagian].l.toLowerCase() + ' asesmen awal ' + s.name + '?')) return;
     var rec = AA.data[key] || {}, awal = bagian === 'ortu' ? 'o' : 'a';
     var sisa = Object.keys(rec.jawaban || {}).filter(function (id) { return id.charAt(0) !== awal; });
