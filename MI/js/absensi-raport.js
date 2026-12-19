@@ -329,6 +329,7 @@
 
   function render() {
     var c = el('ahKartu'); if (!c) return;
+    if (!document.getElementById('ahCompactCss')) { var st = document.createElement('style'); st.id = 'ahCompactCss'; st.textContent = '.ah-aksi .btn{padding:6px 12px;font-size:13px;min-height:0;line-height:1.3}.ah-aksi .sr-chip{font-size:12px}'; document.head.appendChild(st); }
     var list = siswa();
     var n = list.filter(function (s) { return H.data[s.key]; }).length;
     var h = '<h3 style="font-size:16px;font-weight:700;margin-bottom:8px;">Daftar Hadir Pengambilan Raport</h3>' +
@@ -346,7 +347,7 @@
         ? '<span class="sr-chip sr-ok">' + esc(d.oleh) + (d.nama ? ' (' + esc(d.nama) + ')' : '') + ' · ' + jam(d.waktu) + '</span>' +
           (boleh() ? '<button type="button" class="btn btn-soft" data-a="batal"' + k + '>Batal</button>' + tombolAsesmen(s.key, k) + tombolWa(k) : '')
         : (boleh() ? SIAPA.map(function (p) { return '<button type="button" class="btn btn-soft" data-a="hadir" data-p="' + p + '"' + k + '>' + p + '</button>'; }).join('') + '<button type="button" class="btn btn-soft" data-a="ingat"' + k + ' title="Kirim pengingat pengambilan raport lewat WhatsApp">Ingatkan</button>' : '<span class="sr-chip">Belum</span>');
-      return '<div class="sr-row" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;"><div class="sr-nama" style="flex:1 1 100%;min-width:0;">' + esc(s.name) + lencana(s, d) + '</div><div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:1 1 100%;">' + aksi + '</div></div>';
+      return '<div class="sr-row" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;"><div class="sr-nama" style="flex:1 1 100%;min-width:0;">' + esc(s.name) + lencana(s, d) + '</div><div class="ah-aksi" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:1 1 100%;">' + aksi + '</div></div>';
     }).join('') + '</div>';
     c.innerHTML = h;
   }
@@ -357,7 +358,7 @@
       return '<span style="display:inline-block;white-space:nowrap;font-size:11px;font-weight:600;padding:1px 8px;margin:3px 4px 0 0;border-radius:999px;' +
         (nada === 'warn' ? 'background:#fef3c7;color:#b45309;' : ok ? 'background:#d1fae5;color:#047857;' : 'background:#f1f5f9;color:#64748b;') + '">' + (nada === 'warn' ? '✗ ' : ok ? '✓ ' : '○ ') + teks + '</span>';
     }
-    var w = H.wa[s.key] || {}, h = '<div style="font-weight:400;">' + b(!!d, d ? 'Hadir' : 'Belum hadir');
+    var w = H.wa[s.key] || {}, h = '<div style="font-weight:400;">' + (d ? '' : b(false, 'Belum hadir'));
     if (d && typeof window.asesmenAwalStatus === 'function') h += b(!!window.asesmenAwalStatus(s.key).ortu, 'Asesmen');
     if (typeof window.surveiRaportSudah === 'function') h += b(!!window.surveiRaportSudah(s.key), 'Survei');
     if (d) h += b(!!w.terima, w.terima ? 'WA ' + jam(w.terima.waktu) : 'WA');

@@ -1,5 +1,5 @@
 /* ============================================================
-   ASESMEN AWAL (v8.735; v8.757: saklar Buka/Tutup per bagian untuk semua kelas, node asesmen_awal_status/tutup) -- pemetaan awal siswa MI, DUA BAGIAN YANG DIISI TERPISAH oleh wali kelas (atau Admin):
+   ASESMEN AWAL (v8.735; v8.760: durasi wawancara durasiOrtu/durasiAnak (detik); v8.757: saklar Buka/Tutup per bagian untuk semua kelas, node asesmen_awal_status/tutup) -- pemetaan awal siswa MI, DUA BAGIAN YANG DIISI TERPISAH oleh wali kelas (atau Admin):
    1) Bagian ORANG TUA (7 pertanyaan + kondisi khusus + harapan): wali kelas mewawancarai orang tua. Orang tua TIDAK mengisi sendiri.
    2) Bagian SISWA     (6 pertanyaan cek langsung ke anak): wali kelas mengecek kemampuan anak.
    Semua jawaban cukup DIKLIK (3 pilihan). Kedua bagian disimpan di satu node: asesmen_awal/<tahunAjaran>/<siswaKey>
@@ -43,7 +43,7 @@
   var AA_LABEL = ['Perlu Bimbingan', 'Berkembang', 'Mahir'];
   var AA_BATAS = [1.7, 2.4];
 
-  var AA = { tab: 'isi', kelas: '', rekapKelas: '*', data: {}, memuat: false, formKey: null, formBagian: null, tutup: { ortu: false, anak: false }, sem: '' };
+  var AA = { tab: 'isi', kelas: '', rekapKelas: '*', data: {}, memuat: false, formKey: null, formBagian: null, tutup: { ortu: false, anak: false }, sem: '', mulai: 0 };
   function el(id) { return document.getElementById(id); }
   function esc(s) { return (typeof escapeHtml === 'function') ? escapeHtml(s == null ? '' : String(s)) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function js(s) { return (typeof escapeJs === 'function') ? escapeJs(s) : String(s); }
@@ -64,6 +64,9 @@
     return allSiswa.filter(function (s) { return s.kelas === kelas; })
       .sort(function (a, b) { return COLLATOR_ID.compare(a.name || '', b.name || ''); });
   }
+  function fmtDurasi(d) { d = Math.round(d); if (!(d > 0)) return ''; return d < 60 ? d + ' dtk' : Math.floor(d / 60) + ' mnt' + (d % 60 ? ' ' + (d % 60) + ' dtk' : ''); }
+  function fDur(bagian) { return bagian === 'ortu' ? 'durasiOrtu' : 'durasiAnak'; }
+  function durasiRec(key, bagian) { var r = AA.data[key]; var v = r && r[fDur(bagian)]; return (typeof v === 'number' && v > 0) ? v : 0; }
   function tglPendek(w) { return w ? String(w).slice(0, 10) : ''; }
 
   // ---------- Gabungan data dua bagian (termasuk data lama v8.733) ----------
@@ -218,7 +221,7 @@
     if (!s) return toast('Siswa tidak ditemukan.', true);
     if (!bolehIsi(s.kelas)) return toast('Hanya Admin atau wali kelasnya yang bisa mengisi.', true);
     if (!bolehIsi(s.kelas, bagian)) return toast(pesanTutup(bagian), true);
-    AA.formKey = key; AA.formBagian = bagian;
+    AA.formKey = key; AA.formBagian = bagian; AA.mulai = Date.now();   // pencatat durasi wawancara
     var jaw = jawabanBagian(key, bagian);
     var h = '<h4 style="font-weight:700;margin-bottom:2px;">' + esc(s.name) + '</h4><div class="text-muted" style="font-size:12.5px;margin-bottom:12px;">' + esc(s.kelas) + ' — bagian ' + AA_BAGIAN[bagian].l.toLowerCase() + ': ' + AA_BAGIAN[bagian].judul.toLowerCase() + '</div>';
     AA_PERTANYAAN.forEach(function (q) {
@@ -267,6 +270,9 @@
     var waktu = new Date().toISOString(), oleh = (currentUser && currentUser.name) || '', guruKey = (currentUser && currentUser.key) || '';
     // update (bukan set) supaya jawaban bagian lain di node yang sama tidak terhapus
     var upd = { siswaNama: s.name || '', kelas: s.kelas, guruKey: guruKey, oleh: oleh, waktu: waktu };
+    // Durasi wawancara (dari form dibuka sampai Simpan) dicatat HANYA saat bagian ini pertama kali lengkap; ubah isian belakangan tidak menimpanya.
+    var durasi = 0;
+    if (!bagianLengkap(key, bagian) && AA.mulai) { durasi = Math.round((Date.now() - AA.mulai) / 1000); if (durasi < 1) durasi = 0; if (durasi > 10800) durasi = 10800; if (durasi) upd[fDur(bagian)] = durasi; }
     Object.keys(jaw).forEach(function (id) { upd['jawaban/' + id] = jaw[id]; });
     var kondisi = null, harapan = null;
     if (bagian === 'ortu') {
@@ -277,6 +283,7 @@
       return db.ref(pathSiswa(key)).update(upd).then(function () {
         var rec = AA.data[key] || (AA.data[key] = { jawaban: {} });
         rec.siswaNama = upd.siswaNama; rec.kelas = upd.kelas; rec.guruKey = guruKey; rec.oleh = oleh; rec.waktu = waktu;
+        if (durasi) rec[fDur(bagian)] = durasi;
         rec.jawaban = rec.jawaban || {}; Object.keys(jaw).forEach(function (id) { rec.jawaban[id] = jaw[id]; });
         if (bagian === 'ortu') { if (kondisi) rec.kondisi = kondisi; else delete rec.kondisi; if (harapan) rec.harapan = harapan; else delete rec.harapan; }
       });
@@ -313,6 +320,7 @@
     if (sisa.length) {
       var nul = {}; Object.keys(rec.jawaban || {}).forEach(function (id) { if (id.charAt(0) === awal) nul['jawaban/' + id] = null; });
       if (bagian === 'ortu') { nul.kondisi = null; nul.harapan = null; }
+      nul[fDur(bagian)] = null;
       hapus = function () {
         return db.ref(pathSiswa(key)).update(nul).then(function () {
           Object.keys(nul).forEach(function (p) { if (p.indexOf('jawaban/') === 0) delete rec.jawaban[p.slice(8)]; else delete rec[p]; });
@@ -345,6 +353,9 @@
     var nAnak = siswaTampil.filter(function (s) { return bagianLengkap(s.key, 'anak'); }).length;
     var nLengkap = siswaTampil.filter(function (s) { return bagianLengkap(s.key, 'ortu') && bagianLengkap(s.key, 'anak'); }).length;
     h += '<div class="sr-ringkas"><div><b>' + nOrtu + ' / ' + siswaTampil.length + '</b><span>orang tua sudah mengisi</span></div><div><b>' + nAnak + ' / ' + siswaTampil.length + '</b><span>siswa sudah dicek</span></div><div><b>' + nLengkap + '</b><span>kedua bagian lengkap</span></div></div>';
+    var rataDur = function (bg) { var a = siswaTampil.map(function (x) { return durasiRec(x.key, bg); }).filter(function (v) { return v > 0; }); return a.length ? fmtDurasi(a.reduce(function (t, v) { return t + v; }, 0) / a.length) + ' (' + a.length + ' siswa)' : ''; };
+    var dO = rataDur('ortu'), dA = rataDur('anak');
+    if (dO || dA) h += '<p class="text-muted" style="font-size:12.5px;margin:6px 0;">⏱ Rata-rata durasi pengisian: ' + (dO ? 'orang tua ' + dO : '') + (dO && dA ? ' · ' : '') + (dA ? 'siswa ' + dA : '') + '</p>';
     if (!terisi.length) return h + '<p class="nilai-kosong">Belum ada isian asesmen awal untuk ' + (filterKelas === '*' ? 'tahun ajaran ini' : esc(filterKelas)) + '.</p>';
 
     var rows = '';
@@ -358,11 +369,11 @@
     });
     h += '<h4 class="sr-judul">Jumlah siswa per bidang</h4><div class="jr-scroll"><table class="jr-tbl"><thead><tr><th>Bidang</th><th class="sr-ang">' + AA_LABEL[0] + '</th><th class="sr-ang">' + AA_LABEL[1] + '</th><th class="sr-ang">' + AA_LABEL[2] + '</th><th class="sr-ang">Menunggu</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
 
-    var kepala = '<th>Siswa</th>' + (filterKelas === '*' ? '<th>Kelas</th>' : '') + '<th>Bagian terisi</th>' + AA_BIDANG.map(function (b) { return '<th>' + esc(b.l) + '</th>'; }).join('') + '<th></th>';
+    var kepala = '<th>Siswa</th>' + (filterKelas === '*' ? '<th>Kelas</th>' : '') + '<th>Bagian terisi</th><th>Durasi</th>' + AA_BIDANG.map(function (b) { return '<th>' + esc(b.l) + '</th>'; }).join('') + '<th></th>';
     var baris = terisi.map(function (s) {
       var jaw = jawabanGabung(s.key);
       var tanda = 'Ortu ' + (bagianLengkap(s.key, 'ortu') ? '✓' : (bagianAda(s.key, 'ortu') ? '…' : '–')) + ' · Siswa ' + (bagianLengkap(s.key, 'anak') ? '✓' : (bagianAda(s.key, 'anak') ? '…' : '–'));
-      return '<tr><td><b>' + esc(s.name) + '</b></td>' + (filterKelas === '*' ? '<td>' + esc(s.kelas) + '</td>' : '') + '<td class="sr-ang">' + tanda + '</td>' +
+      return '<tr><td><b>' + esc(s.name) + '</b></td>' + (filterKelas === '*' ? '<td>' + esc(s.kelas) + '</td>' : '') + '<td class="sr-ang">' + tanda + '</td><td class="sr-ang">' + ([['ortu', 'Ortu'], ['anak', 'Siswa']].map(function (x) { var d = fmtDurasi(durasiRec(s.key, x[0])); return d ? x[1] + ' ' + d : ''; }).filter(Boolean).join(' · ') || '–') + '</td>' +
         AA_BIDANG.map(function (b) { return '<td>' + chipLevel(rataBidang(jaw, b)) + '</td>'; }).join('') +
         '<td><button type="button" class="btn btn-soft" onclick="asesmenAwalLihat(\'' + js(s.key) + '\')">Detail</button></td></tr>';
     }).join('');
@@ -374,8 +385,8 @@
   function infoPengisi(key, bagian) {
     var rec = AA.data[key];
     if (!rec || !bagianAda(key, bagian)) return '<span class="text-muted">belum diisi</span>';
-    var tgl = tglPendek(rec.waktu);
-    return '<span class="text-muted">terakhir diisi ' + esc(rec.oleh || 'wali kelas') + (tgl ? ', ' + esc(tgl) : '') + '</span>';
+    var tgl = tglPendek(rec.waktu), dd = fmtDurasi(durasiRec(key, bagian));
+    return '<span class="text-muted">terakhir diisi ' + esc(rec.oleh || 'wali kelas') + (tgl ? ', ' + esc(tgl) : '') + (dd ? ' · durasi ' + dd : '') + '</span>';
   }
 
   window.asesmenAwalLihat = function (key) {
